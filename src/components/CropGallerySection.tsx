@@ -36,6 +36,7 @@ interface CropGallerySectionProps {
   crop: Crop;
   photos: CropPhoto[];
   isOwner: boolean;
+  isSignedIn?: boolean;
   onOpenPhoto: (index: number) => void;
   onAddPhotos: (
     crop: Crop,
@@ -43,7 +44,7 @@ interface CropGallerySectionProps {
   ) => Promise<void> | void;
   onUpdatePhoto: (crop: Crop, photo: CropPhoto) => Promise<void> | void;
   onDeletePhoto: (crop: Crop, photo: CropPhoto) => Promise<void> | void;
-  onRequestOwnerMode?: () => void;
+  onRequestSignIn?: () => void;
 }
 
 const FALLBACK_IMAGE =
@@ -53,11 +54,12 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
   crop,
   photos,
   isOwner,
+  isSignedIn = false,
   onOpenPhoto,
   onAddPhotos,
   onUpdatePhoto,
   onDeletePhoto,
-  onRequestOwnerMode
+  onRequestSignIn
 }) => {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addModeTab, setAddModeTab] = useState<'device' | 'presets'>('device');
@@ -250,14 +252,15 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
             <span>{isAddOpen ? 'Close Uploader' : 'Add Photos'}</span>
           </button>
         ) : (
-          onRequestOwnerMode && (
+          !isSignedIn &&
+          onRequestSignIn && (
             <button
               type="button"
-              onClick={onRequestOwnerMode}
+              onClick={onRequestSignIn}
               className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Admin: Manage Photos</span>
+              <span>Owner Sign-In</span>
             </button>
           )
         )}

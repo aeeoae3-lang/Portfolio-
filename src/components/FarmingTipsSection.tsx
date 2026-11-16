@@ -34,20 +34,19 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
   };
 
   return (
-    <section className="py-12 sm:py-16 bg-stone-50/70 border-t border-emerald-100">
+    <section className="py-10 sm:py-14 bg-[#F5F3E8] border-t border-[#E5E8DD]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-2">
-              <Lightbulb className="w-3.5 h-3.5" />
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B] mb-1.5">
               Agronomic Practices & Field Science
-            </div>
-            <h2 className="text-2xl sm:text-4xl font-black text-stone-900 tracking-tight">
-              Farming Tips & Student Knowledge
+            </p>
+            <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#26352D] tracking-tight">
+              Farming Guide & Field Practices
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-stone-600 max-w-2xl">
+            <p className="mt-2 text-sm sm:text-base text-[#26352D]/75 max-w-2xl">
               Practical guides bridging soil chemistry, water conservation methods like AWD, and eco-friendly integrated pest management.
             </p>
           </div>
@@ -55,7 +54,7 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
           {isOwner && (
             <button
               onClick={onAddTip}
-              className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer self-start md:self-auto"
+              className="flex items-center gap-2 px-4 py-2.5 bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer self-start md:self-auto"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Farming Tip</span>
@@ -66,15 +65,15 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
         {/* Category & Audience Filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           {/* Category Chips */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
             {categories.map(cat => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-white text-stone-700 border border-stone-200 hover:bg-emerald-50'
+                    ? 'bg-[#174D35] text-white shadow-2xs'
+                    : 'bg-white text-[#26352D] border border-[#E5E8DD] hover:border-[#72A85B]'
                 }`}
               >
                 {cat}
@@ -83,8 +82,8 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
           </div>
 
           {/* Audience Filter */}
-          <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-stone-200 self-start sm:self-auto">
-            <span className="text-xs font-semibold text-stone-400 pl-2 pr-1 flex items-center gap-1">
+          <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-[#E5E8DD] self-start sm:self-auto">
+            <span className="text-xs font-semibold text-[#26352D]/60 pl-2 pr-1 flex items-center gap-1">
               <Users className="w-3.5 h-3.5" /> Audience:
             </span>
             {(['All', 'Farmers', 'Students'] as const).map(aud => (
@@ -93,8 +92,8 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                 onClick={() => setSelectedAudience(aud)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   selectedAudience === aud
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-[#174D35] text-white'
+                    : 'text-[#26352D]/75 hover:text-[#174D35]'
                 }`}
               >
                 {aud}

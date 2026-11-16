@@ -46,10 +46,20 @@ service cloud.firestore {
 
     // Entity Validations
     function isValidCrop(data) {
-      return data.id is string && isValidId(data.id) &&
+      return data.keys().hasAll(['id', 'commonName']) &&
+             data.keys().hasOnly([
+               'id', 'commonName', 'scientificName', 'family', 'botanical_family', 'cropCategory', 'category', 'subcategory',
+               'colour', 'shape', 'size', 'description', 'imageUrl', 'seedImageUrl', 'floweringImageUrl',
+               'matureImageUrl', 'season', 'soilType', 'waterRequirement', 'growthDuration',
+               'origin', 'climate', 'seedRate', 'spacing', 'sowingTime', 'sowingMethod', 'fertilizerRequirements',
+               'irrigation', 'harvesting', 'yield', 'uses', 'featured',
+               'createdAt', 'updatedAt', 'authorId'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
              data.commonName is string && data.commonName.size() > 0 && data.commonName.size() <= 150 &&
              (!('scientificName' in data) || (data.scientificName is string && data.scientificName.size() <= 150)) &&
              (!('family' in data) || (data.family is string && data.family.size() <= 150)) &&
+             (!('botanical_family' in data) || (data.botanical_family is string && data.botanical_family.size() <= 100)) &&
              (!('cropCategory' in data) || (data.cropCategory is string && data.cropCategory.size() <= 100)) &&
              (!('category' in data) || (data.category is string && data.category.size() <= 100)) &&
              (!('subcategory' in data) || (data.subcategory is string && data.subcategory.size() <= 100)) &&
@@ -62,9 +72,20 @@ service cloud.firestore {
              (!('floweringImageUrl' in data) || (data.floweringImageUrl is string && data.floweringImageUrl.size() <= 350000)) &&
              (!('matureImageUrl' in data) || (data.matureImageUrl is string && data.matureImageUrl.size() <= 350000)) &&
              (!('season' in data) || (data.season is string && data.season.size() <= 150)) &&
-             (!('soilType' in data) || (data.soilType is string && data.soilType.size() <= 150)) &&
-             (!('waterRequirement' in data) || (data.waterRequirement is string && data.waterRequirement.size() <= 150)) &&
+             (!('soilType' in data) || (data.soilType is string && data.soilType.size() <= 200)) &&
+             (!('waterRequirement' in data) || (data.waterRequirement is string && data.waterRequirement.size() <= 200)) &&
              (!('growthDuration' in data) || (data.growthDuration is string && data.growthDuration.size() <= 150)) &&
+             (!('origin' in data) || (data.origin is string && data.origin.size() <= 300)) &&
+             (!('climate' in data) || (data.climate is string && data.climate.size() <= 400)) &&
+             (!('seedRate' in data) || (data.seedRate is string && data.seedRate.size() <= 300)) &&
+             (!('spacing' in data) || (data.spacing is string && data.spacing.size() <= 250)) &&
+             (!('sowingTime' in data) || (data.sowingTime is string && data.sowingTime.size() <= 200)) &&
+             (!('sowingMethod' in data) || (data.sowingMethod is string && data.sowingMethod.size() <= 500)) &&
+             (!('fertilizerRequirements' in data) || (data.fertilizerRequirements is string && data.fertilizerRequirements.size() <= 500)) &&
+             (!('irrigation' in data) || (data.irrigation is string && data.irrigation.size() <= 400)) &&
+             (!('harvesting' in data) || (data.harvesting is string && data.harvesting.size() <= 500)) &&
+             (!('yield' in data) || (data.yield is string && data.yield.size() <= 300)) &&
+             (!('uses' in data) || (data.uses is string && data.uses.size() <= 600)) &&
              (!('featured' in data) || (data.featured is bool)) &&
              (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
              (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64)) &&
@@ -87,7 +108,13 @@ service cloud.firestore {
     }
 
     function isValidPest(data) {
-      return data.id is string && isValidId(data.id) &&
+      return data.keys().hasAll(['id', 'name', 'symptoms', 'controlMethod', 'severity']) &&
+             data.keys().hasOnly([
+               'id', 'name', 'scientificName', 'affectedCrops', 'symptoms',
+               'prevention', 'controlMethod', 'imageUrl', 'severity',
+               'createdAt', 'updatedAt', 'authorId'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
              data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
              data.symptoms is string && data.symptoms.size() <= 1500 &&
              data.controlMethod is string && data.controlMethod.size() <= 1500 &&
@@ -95,13 +122,20 @@ service cloud.firestore {
              (!('scientificName' in data) || (data.scientificName is string && data.scientificName.size() <= 100)) &&
              (!('prevention' in data) || (data.prevention is string && data.prevention.size() <= 1500)) &&
              (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000)) &&
-             (!('affectedCrops' in data) || (data.affectedCrops is list && data.affectedCrops.size() <= 30)) &&
+             (!('affectedCrops' in data) || (data.affectedCrops is list && data.affectedCrops.size() <= 30 && (data.affectedCrops.size() == 0 || (data.affectedCrops[0] is string && data.affectedCrops[0].size() <= 100)))) &&
              (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
-             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64)) &&
+             (!('authorId' in data) || (data.authorId is string && data.authorId.size() <= 128));
     }
 
     function isValidDisease(data) {
-      return data.id is string && isValidId(data.id) &&
+      return data.keys().hasAll(['id', 'name', 'pathogenType', 'symptoms', 'treatment']) &&
+             data.keys().hasOnly([
+               'id', 'name', 'causalOrganism', 'pathogenType', 'affectedCrops',
+               'symptoms', 'treatment', 'prevention', 'imageUrl',
+               'createdAt', 'updatedAt', 'authorId'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
              data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
              data.pathogenType in ['Fungal', 'Bacterial', 'Viral', 'Nematode'] &&
              data.symptoms is string && data.symptoms.size() <= 1500 &&
@@ -109,13 +143,20 @@ service cloud.firestore {
              (!('causalOrganism' in data) || (data.causalOrganism is string && data.causalOrganism.size() <= 100)) &&
              (!('prevention' in data) || (data.prevention is string && data.prevention.size() <= 1500)) &&
              (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000)) &&
-             (!('affectedCrops' in data) || (data.affectedCrops is list && data.affectedCrops.size() <= 30)) &&
+             (!('affectedCrops' in data) || (data.affectedCrops is list && data.affectedCrops.size() <= 30 && (data.affectedCrops.size() == 0 || (data.affectedCrops[0] is string && data.affectedCrops[0].size() <= 100)))) &&
              (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
-             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64)) &&
+             (!('authorId' in data) || (data.authorId is string && data.authorId.size() <= 128));
     }
 
     function isValidTip(data) {
-      return data.id is string && isValidId(data.id) &&
+      return data.keys().hasAll(['id', 'title', 'category', 'summary', 'fullGuide']) &&
+             data.keys().hasOnly([
+               'id', 'title', 'category', 'summary', 'fullGuide',
+               'targetAudience', 'readTime', 'imageUrl',
+               'createdAt', 'updatedAt', 'authorId'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
              data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
              data.category in ['Soil Health', 'Irrigation', 'Crop Rotation', 'Pest Management', 'Harvesting'] &&
              data.summary is string && data.summary.size() <= 500 &&
@@ -124,23 +165,42 @@ service cloud.firestore {
              (!('readTime' in data) || (data.readTime is string && data.readTime.size() <= 50)) &&
              (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 350000)) &&
              (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
-             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64)) &&
+             (!('authorId' in data) || (data.authorId is string && data.authorId.size() <= 128));
     }
 
     function isValidUserProfile(data) {
-      return data.userId is string && data.userId == request.auth.uid &&
-             data.email is string && data.email.size() <= 200 &&
+      return data.keys().hasAll(['userId', 'email']) &&
+             data.keys().hasOnly([
+               'userId', 'email', 'displayName', 'photoURL', 'role',
+               'bookmarkedCrops', 'lastLoginAt', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
              (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
              (!('role' in data) || (data.role in ['farmer', 'student', 'owner'])) &&
-             (!('bookmarkedCrops' in data) || (data.bookmarkedCrops is list && data.bookmarkedCrops.size() <= 50));
+             (!('bookmarkedCrops' in data) || (data.bookmarkedCrops is list && data.bookmarkedCrops.size() <= 100 && (data.bookmarkedCrops.size() == 0 || (data.bookmarkedCrops[0] is string && data.bookmarkedCrops[0].size() <= 128)))) &&
+             (!('lastLoginAt' in data) || (data.lastLoginAt is string && data.lastLoginAt.size() <= 64)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
 
     // 1. CROPS COLLECTION
     match /crops/{cropId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidId(cropId) && isValidCrop(incoming());
+      allow create: if isAdmin() && isValidId(cropId) && isValidCrop(incoming()) && incoming().id == cropId;
       allow update: if isAdmin() && isValidId(cropId) && isValidCrop(incoming()) &&
-                       incoming().id == existing().id;
+                       incoming().id == existing().id &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'commonName', 'scientificName', 'family', 'botanical_family', 'cropCategory', 'category', 'subcategory',
+                         'colour', 'shape', 'size', 'description', 'imageUrl', 'seedImageUrl', 'floweringImageUrl',
+                         'matureImageUrl', 'season', 'soilType', 'waterRequirement', 'growthDuration',
+                         'origin', 'climate', 'seedRate', 'spacing', 'sowingTime', 'sowingMethod', 'fertilizerRequirements',
+                         'irrigation', 'harvesting', 'yield', 'uses', 'featured',
+                         'updatedAt', 'authorId'
+                       ]);
       allow delete: if isAdmin() && isValidId(cropId);
 
       // 1a. PER-CROP PHOTO GALLERY SUBCOLLECTION (Strictly bound to parent cropId)
@@ -154,6 +214,7 @@ service cloud.firestore {
                          isValidCropPhoto(incoming(), cropId) &&
                          incoming().id == existing().id &&
                          incoming().cropId == existing().cropId &&
+                         (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'caption', 'notes', 'isPrimaryCover', 'order', 'updatedAt']);
         allow delete: if isAdmin() && isValidId(cropId) && isValidId(photoId);
       }
@@ -162,46 +223,82 @@ service cloud.firestore {
     // 2. PESTS COLLECTION
     match /pests/{pestId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidId(pestId) && isValidPest(incoming());
+      allow create: if isAdmin() && isValidId(pestId) && isValidPest(incoming()) && incoming().id == pestId;
       allow update: if isAdmin() && isValidId(pestId) && isValidPest(incoming()) &&
-                       incoming().id == existing().id;
+                       incoming().id == existing().id &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'scientificName', 'affectedCrops', 'symptoms',
+                         'prevention', 'controlMethod', 'imageUrl', 'severity',
+                         'updatedAt', 'authorId'
+                       ]);
       allow delete: if isAdmin() && isValidId(pestId);
     }
 
     // 3. DISEASES COLLECTION
     match /diseases/{diseaseId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidId(diseaseId) && isValidDisease(incoming());
+      allow create: if isAdmin() && isValidId(diseaseId) && isValidDisease(incoming()) && incoming().id == diseaseId;
       allow update: if isAdmin() && isValidId(diseaseId) && isValidDisease(incoming()) &&
-                       incoming().id == existing().id;
+                       incoming().id == existing().id &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'causalOrganism', 'pathogenType', 'affectedCrops',
+                         'symptoms', 'treatment', 'prevention', 'imageUrl',
+                         'updatedAt', 'authorId'
+                       ]);
       allow delete: if isAdmin() && isValidId(diseaseId);
     }
 
     // 4. FARMING TIPS COLLECTION
     match /farmingTips/{tipId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidId(tipId) && isValidTip(incoming());
+      allow create: if isAdmin() && isValidId(tipId) && isValidTip(incoming()) && incoming().id == tipId;
       allow update: if isAdmin() && isValidId(tipId) && isValidTip(incoming()) &&
-                       incoming().id == existing().id;
+                       incoming().id == existing().id &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'category', 'summary', 'fullGuide',
+                         'targetAudience', 'readTime', 'imageUrl',
+                         'updatedAt', 'authorId'
+                       ]);
       allow delete: if isAdmin() && isValidId(tipId);
     }
 
-    // 5. USER PROFILES COLLECTION
+    // 5. USER PROFILES COLLECTION (Strictly isolated to owner of UID; self-assigned 'owner' & email spoofing blocked)
     match /users/{userId} {
-      allow read: if isSelf(userId) || isAdmin();
-      allow create: if isSelf(userId) && isValidId(userId) && isValidUserProfile(incoming());
-      allow update: if isSelf(userId) && isValidId(userId) && isValidUserProfile(incoming()) &&
-                       incoming().userId == existing().userId;
+      allow get: if isSelf(userId) || isAdmin();
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isVerifiedUser() && isSelf(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       (isAdmin() || (request.auth.token.email != null && incoming().email.lower() == request.auth.token.email.lower())) &&
+                       (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student']);
+      allow update: if isVerifiedUser() && isSelf(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       (isAdmin() || incoming().email == existing().email) &&
+                       (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student']) &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'displayName', 'photoURL', 'role',
+                         'bookmarkedCrops', 'lastLoginAt', 'updatedAt'
+                       ]);
       allow delete: if isSelf(userId) || isAdmin();
     }
 
     // 6. ADMINS COLLECTION (Trusted lookup)
     match /admins/{adminId} {
-      allow read: if isSignedIn();
+      allow get: if isSelf(adminId) || isAdmin();
+      allow list: if isAdmin();
       allow write: if false; // Only configured via cloud backend
     }
 
-    // 7. TEST CONNECTION PATH (for boot verification)
+    // 7. PRIVATE ADMIN CONFIG (Strictly owner-only reads & writes)
+    match /privateConfig/{configId} {
+      allow read, write: if isAdmin() && isValidId(configId);
+    }
+
+    // 8. TEST CONNECTION PATH (for boot verification)
     match /test/{docId} {
       allow read: if true;
     }

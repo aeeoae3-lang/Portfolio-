@@ -72,3 +72,16 @@ test('isOwnerEmail correctly identifies personal and business owner emails case-
   assert.equal(isOwnerEmail(null, owners), false);
   assert.equal(isOwnerEmail(undefined, owners), false);
 });
+
+test('searchAll finds Spices and Condiments category and newly added spices', () => {
+  const spiceCategoryResults = searchAll('Spices and Condiments', INITIAL_CROPS, INITIAL_PESTS, INITIAL_DISEASES, INITIAL_TIPS)
+    .filter(r => r.type === 'crop');
+  assert.equal(spiceCategoryResults.length, 67);
+
+  for (const term of ['Saffron', 'Wasabi', 'Dagad Phool', 'Gondhoraj Lime', 'Asafoetida', 'Black Turmeric', 'Lemongrass']) {
+    const hits = searchAll(term, INITIAL_CROPS, INITIAL_PESTS, INITIAL_DISEASES, INITIAL_TIPS)
+      .filter(r => r.type === 'crop');
+    assert.ok(hits.length >= 1, `Expected searchAll("${term}") to return at least 1 crop`);
+  }
+});
+

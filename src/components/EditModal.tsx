@@ -10,6 +10,7 @@ import {
   resolveCropCategory,
   resolveVegetableSubcategory
 } from '../utils/cropCategories';
+import { BOTANICAL_FAMILIES, resolveCanonicalBotanicalFamily } from '../utils/cropFilters';
 
 export type ExtraGalleryDraft = { imageUrl: string; caption: string; notes?: string };
 
@@ -98,6 +99,7 @@ function CropEditForm({
     commonName: initial.commonName || '',
     scientificName: initial.scientificName || '',
     family: initial.family || 'Poaceae (Gramineae)',
+    botanical_family: resolveCanonicalBotanicalFamily(initial),
     cropCategory: initialCategory,
     category: initialCategory,
     subcategory: initial.subcategory || (initialCategory === 'Vegetables' ? resolveVegetableSubcategory(initial) : 'Fruiting Vegetables'),
@@ -113,6 +115,17 @@ function CropEditForm({
     soilType: initial.soilType || 'Loam',
     waterRequirement: initial.waterRequirement || '400 - 600 mm',
     growthDuration: initial.growthDuration || '120 days',
+    origin: initial.origin || '',
+    climate: initial.climate || '',
+    seedRate: initial.seedRate || '',
+    spacing: initial.spacing || '',
+    sowingTime: initial.sowingTime || '',
+    sowingMethod: initial.sowingMethod || '',
+    fertilizerRequirements: initial.fertilizerRequirements || '',
+    irrigation: initial.irrigation || initial.waterRequirement || '',
+    harvesting: initial.harvesting || '',
+    yield: initial.yield || '',
+    uses: initial.uses || '',
     featured: initial.featured ?? false,
     createdAt: initial.createdAt
   });
@@ -182,6 +195,10 @@ function CropEditForm({
         commonName: cleanCommonName,
         scientificName: (formData.scientificName || '').trim(),
         family: (formData.family || 'Poaceae (Gramineae)').trim(),
+        botanical_family: resolveCanonicalBotanicalFamily({
+          family: formData.family,
+          botanical_family: formData.botanical_family
+        }),
         cropCategory: resolvedCat,
         category: resolvedCat,
         subcategory: resolvedCat === 'Vegetables' ? (formData.subcategory || 'Fruiting Vegetables') : undefined,
@@ -195,8 +212,19 @@ function CropEditForm({
         matureImageUrl: maturePhoto || undefined,
         season: (formData.season || '').trim(),
         soilType: (formData.soilType || '').trim(),
-        waterRequirement: (formData.waterRequirement || '').trim(),
+        waterRequirement: (formData.waterRequirement || formData.irrigation || '').trim(),
         growthDuration: (formData.growthDuration || '').trim(),
+        origin: (formData.origin || '').trim() || undefined,
+        climate: (formData.climate || '').trim() || undefined,
+        seedRate: (formData.seedRate || '').trim() || undefined,
+        spacing: (formData.spacing || '').trim() || undefined,
+        sowingTime: (formData.sowingTime || '').trim() || undefined,
+        sowingMethod: (formData.sowingMethod || '').trim() || undefined,
+        fertilizerRequirements: (formData.fertilizerRequirements || '').trim() || undefined,
+        irrigation: (formData.irrigation || '').trim() || undefined,
+        harvesting: (formData.harvesting || '').trim() || undefined,
+        yield: (formData.yield || '').trim() || undefined,
+        uses: (formData.uses || '').trim() || undefined,
         featured: Boolean(formData.featured),
         createdAt: formData.createdAt || nowIso,
         updatedAt: nowIso
@@ -307,8 +335,15 @@ function CropEditForm({
               <label className="block font-bold text-stone-700 mb-1">Botanical Family</label>
               <input
                 type="text"
+                list="agrovya-botanical-families"
                 value={formData.family}
-                onChange={(e) => setFormData({ ...formData, family: e.target.value })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    family: e.target.value,
+                    botanical_family: resolveCanonicalBotanicalFamily({ family: e.target.value })
+                  })
+                }
                 className="w-full px-3 py-2 border border-stone-300 rounded-xl bg-white focus:outline-hidden focus:border-emerald-500"
                 placeholder="e.g. Poaceae (Gramineae)"
               />
@@ -316,14 +351,27 @@ function CropEditForm({
           )}
         </div>
 
+        <datalist id="agrovya-botanical-families">
+          {BOTANICAL_FAMILIES.map(fam => (
+            <option key={fam} value={fam} />
+          ))}
+        </datalist>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {formData.cropCategory === 'Vegetables' && (
             <div>
               <label className="block font-bold text-stone-700 mb-1">Botanical Family</label>
               <input
                 type="text"
+                list="agrovya-botanical-families"
                 value={formData.family}
-                onChange={(e) => setFormData({ ...formData, family: e.target.value })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    family: e.target.value,
+                    botanical_family: resolveCanonicalBotanicalFamily({ family: e.target.value })
+                  })
+                }
                 className="w-full px-3 py-2 border border-stone-300 rounded-xl focus:outline-hidden focus:border-emerald-500"
                 placeholder="e.g. Solanaceae, Brassicaceae"
               />
@@ -418,6 +466,120 @@ function CropEditForm({
           </div>
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Origin</label>
+            <input
+              type="text"
+              value={formData.origin || ''}
+              onChange={(e) => setFormData({ ...formData, origin: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. Mediterranean region & Western Asia"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Climate Requirements</label>
+            <input
+              type="text"
+              value={formData.climate || ''}
+              onChange={(e) => setFormData({ ...formData, climate: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. Cool dry winter (15–25°C), frost-free flowering"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Seed Rate / Planting Material</label>
+            <input
+              type="text"
+              value={formData.seedRate || ''}
+              onChange={(e) => setFormData({ ...formData, seedRate: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. 12–15 kg/ha (irrigated)"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Spacing</label>
+            <input
+              type="text"
+              value={formData.spacing || ''}
+              onChange={(e) => setFormData({ ...formData, spacing: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. 30 × 10 cm (row × plant)"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Sowing Time</label>
+            <input
+              type="text"
+              value={formData.sowingTime || ''}
+              onChange={(e) => setFormData({ ...formData, sowingTime: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. October – November (Rabi)"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Sowing Method</label>
+            <input
+              type="text"
+              value={formData.sowingMethod || ''}
+              onChange={(e) => setFormData({ ...formData, sowingMethod: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. Line sowing at 30 × 10 cm spacing, 1.5 cm depth"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Fertilizer Requirements</label>
+            <input
+              type="text"
+              value={formData.fertilizerRequirements || ''}
+              onChange={(e) => setFormData({ ...formData, fertilizerRequirements: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. 10–15 t FYM + 60:30:20 kg NPK/ha"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Irrigation Schedule</label>
+            <input
+              type="text"
+              value={formData.irrigation || ''}
+              onChange={(e) => setFormData({ ...formData, irrigation: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. 4–5 light irrigations at branching & seed fill"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Harvesting Practice</label>
+            <input
+              type="text"
+              value={formData.harvesting || ''}
+              onChange={(e) => setFormData({ ...formData, harvesting: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. Harvest when 60% umbels turn straw-yellow"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Expected Yield</label>
+            <input
+              type="text"
+              value={formData.yield || ''}
+              onChange={(e) => setFormData({ ...formData, yield: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. 1.2 – 1.8 t/ha dried seed"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block font-bold text-stone-700 mb-1">Culinary, Industrial &amp; Medicinal Uses</label>
+          <textarea
+            rows={2}
+            value={formData.uses || ''}
+            onChange={(e) => setFormData({ ...formData, uses: e.target.value })}
+            className="w-full px-3 py-2 border border-stone-300 rounded-xl focus:outline-hidden focus:border-emerald-500"
+            placeholder="Primary culinary spice uses, essential oil extraction, and traditional uses..."
+          />
+        </div>
+
         {/* 3 Separate Crop Growth Stage Photo Sections */}
         <div className="bg-emerald-50/40 border border-emerald-200 rounded-2xl p-4 space-y-5">
           <div>
@@ -437,7 +599,7 @@ function CropEditForm({
                 value={formData.seedImageUrl}
                 onChange={(val) => setFormData(prev => ({ ...prev, seedImageUrl: val }))}
                 onProcessingChange={handleStageProcessingChange}
-                label="Seed Photo"
+                label="Seed / Planting Material Photo"
                 category="crop"
               />
             </div>

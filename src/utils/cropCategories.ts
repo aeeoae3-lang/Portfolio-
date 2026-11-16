@@ -1,4 +1,5 @@
-import { Crop, CropCategory, VegetableSubcategory } from '../types';
+import type { Crop, CropCategory, VegetableSubcategory } from '../types/index.ts';
+import { resolveCanonicalBotanicalFamily } from './cropFilters.ts';
 
 export const CROP_CATEGORIES: CropCategory[] = [
   'Cereals',
@@ -195,8 +196,10 @@ export function resolveVegetableSubcategory(crop: Partial<Crop>): VegetableSubca
  */
 export function normalizeCropRecord(crop: Crop): Crop {
   const resolvedCategory = resolveCropCategory(crop);
+  const resolvedBotanicalFamily = resolveCanonicalBotanicalFamily(crop);
   const normalized: Crop = {
     ...crop,
+    botanical_family: resolvedBotanicalFamily,
     cropCategory: resolvedCategory,
     category: resolvedCategory
   };
@@ -238,28 +241,56 @@ function countUploadedImages(crop: Crop): number {
   return count;
 }
 
+function mergeMissingCropFields(current: Crop, seed: Crop): Crop {
+  return {
+    ...seed,
+    ...current,
+    imageUrl: current.imageUrl || seed.imageUrl,
+    seedImageUrl: current.seedImageUrl || seed.seedImageUrl,
+    floweringImageUrl: current.floweringImageUrl || seed.floweringImageUrl,
+    matureImageUrl: current.matureImageUrl || seed.matureImageUrl,
+    origin: current.origin || seed.origin,
+    climate: current.climate || seed.climate,
+    seedRate: current.seedRate || seed.seedRate,
+    spacing: current.spacing || seed.spacing,
+    sowingTime: current.sowingTime || seed.sowingTime,
+    sowingMethod: current.sowingMethod || seed.sowingMethod,
+    fertilizerRequirements: current.fertilizerRequirements || seed.fertilizerRequirements,
+    irrigation: current.irrigation || seed.irrigation,
+    harvesting: current.harvesting || seed.harvesting,
+    yield: current.yield || seed.yield,
+    uses: current.uses || seed.uses
+  };
+}
+
 /**
  * Non-destructively merges existing crop records (from localStorage/IndexedDB/Firestore/Sheets) with secondary/seed records,
  * preserving newer edits by `updatedAt` timestamp and all user images/custom crops while ensuring every record
- * has `cropCategory` and all 12 categories have representative crops.
+ * has `cropCategory`, category-scoped deduplication, and all 12 categories have representative crops.
  */
 export function mergeAndNormalizeCrops(existingCrops: Crop[], seedCrops: Crop[]): Crop[] {
   const byId = new Map<string, Crop>();
-  const existingBaseNames = new Set<string>();
+  const existingScopedNames = new Set<string>();
+
+  const toScopedKey = (crop: Crop): string => {
+    const base = getBaseCropName(crop.commonName);
+    const cat = resolveCropCategory(crop);
+    return base ? `${cat}::${base}` : '';
+  };
 
   for (const crop of existingCrops) {
     if (crop && crop.id) {
       const normalized = normalizeCropRecord(crop);
       byId.set(crop.id, normalized);
-      const base = getBaseCropName(normalized.commonName);
-      if (base) existingBaseNames.add(base);
+      const scopedKey = toScopedKey(normalized);
+      if (scopedKey) existingScopedNames.add(scopedKey);
     }
   }
 
   for (const seed of seedCrops) {
     if (!seed || !seed.id) continue;
     const normalizedSeed = normalizeCropRecord(seed);
-    const seedBase = getBaseCropName(normalizedSeed.commonName);
+    const seedScopedKey = toScopedKey(normalizedSeed);
     const current = byId.get(seed.id);
 
     if (current) {
@@ -267,19 +298,22 @@ export function mergeAndNormalizeCrops(existingCrops: Crop[], seedCrops: Crop[])
       const currentTs = parseTimestampMs(current.updatedAt);
       if (seedTs > currentTs) {
         byId.set(seed.id, normalizedSeed);
-        if (seedBase) existingBaseNames.add(seedBase);
+        if (seedScopedKey) existingScopedNames.add(seedScopedKey);
       } else if (seedTs === currentTs && countUploadedImages(normalizedSeed) > countUploadedImages(current)) {
+        const merged = mergeMissingCropFields(current, normalizedSeed);
         byId.set(seed.id, {
-          ...current,
-          imageUrl: isUploadedMediaUrl(normalizedSeed.imageUrl) ? normalizedSeed.imageUrl : current.imageUrl,
-          seedImageUrl: normalizedSeed.seedImageUrl || current.seedImageUrl,
-          floweringImageUrl: normalizedSeed.floweringImageUrl || current.floweringImageUrl,
-          matureImageUrl: normalizedSeed.matureImageUrl || current.matureImageUrl
+          ...merged,
+          imageUrl: isUploadedMediaUrl(normalizedSeed.imageUrl) ? normalizedSeed.imageUrl : merged.imageUrl,
+          seedImageUrl: normalizedSeed.seedImageUrl || merged.seedImageUrl,
+          floweringImageUrl: normalizedSeed.floweringImageUrl || merged.floweringImageUrl,
+          matureImageUrl: normalizedSeed.matureImageUrl || merged.matureImageUrl
         });
+      } else {
+        byId.set(seed.id, mergeMissingCropFields(current, normalizedSeed));
       }
-    } else if (!seedBase || !existingBaseNames.has(seedBase)) {
+    } else if (!seedScopedKey || !existingScopedNames.has(seedScopedKey)) {
       byId.set(seed.id, normalizedSeed);
-      if (seedBase) existingBaseNames.add(seedBase);
+      if (seedScopedKey) existingScopedNames.add(seedScopedKey);
     }
   }
 
@@ -288,7 +322,7 @@ export function mergeAndNormalizeCrops(existingCrops: Crop[], seedCrops: Crop[])
 
 /**
  * Checks if a single crop matches a text search query across common name, scientific name,
- * Crop Category, vegetable subcategory, description, and botanical family.
+ * Crop Category, vegetable subcategory, description, botanical family, origin, and uses.
  */
 export function matchesCropSearch(crop: Crop, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -303,7 +337,9 @@ export function matchesCropSearch(crop: Crop, query: string): boolean {
     cropCategory.includes(q) ||
     (subcategory !== '' && subcategory.includes(q)) ||
     (crop.family || '').toLowerCase().includes(q) ||
-    (crop.description || '').toLowerCase().includes(q)
+    (crop.description || '').toLowerCase().includes(q) ||
+    (crop.origin || '').toLowerCase().includes(q) ||
+    (crop.uses || '').toLowerCase().includes(q)
   );
 }
 

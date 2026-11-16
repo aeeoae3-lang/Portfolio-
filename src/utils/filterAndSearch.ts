@@ -1,5 +1,5 @@
-import { Crop, Pest, Disease, FarmingTip, SearchResultItem } from '../types';
-import { matchesCropSearch, resolveCropCategory } from './cropCategories';
+import type { Crop, Pest, Disease, FarmingTip, SearchResultItem } from '../types/index.ts';
+import { matchesCropSearch, resolveCropCategory } from './cropCategories.ts';
 
 export function searchAll(
   query: string,

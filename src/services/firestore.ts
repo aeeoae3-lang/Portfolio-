@@ -10,11 +10,16 @@ import {
   query,
   limit
 } from 'firebase/firestore';
-import { db, auth } from './auth';
-import { Crop, CropPhoto, Pest, Disease, FarmingTip } from '../types';
+import { User } from 'firebase/auth';
+import { db, auth, checkIsOwner } from './auth';
+import { Crop, CropPhoto, Pest, Disease, FarmingTip, UserProfile, UserRole } from '../types';
 import { INITIAL_CROPS, INITIAL_PESTS, INITIAL_DISEASES, INITIAL_TIPS } from '../data/seedData';
 import { normalizeCropRecord } from '../utils/cropCategories';
 import { normalizeCropPhoto } from '../utils/cropGallery';
+import { buildUserProfilePayload, sanitizeValidIdList } from '../utils/userProfile';
+import { isFirestoreQuotaError } from '../utils/firestoreErrors';
+
+export { isFirestoreQuotaError };
 
 export enum OperationType {
   CREATE = 'create',
@@ -42,7 +47,31 @@ export interface FirestoreErrorInfo {
   };
 }
 
+let quotaExhaustedForSession = false;
+let hasLoggedQuotaNotice = false;
+
+export function isFirestoreQuotaExhausted(): boolean {
+  return quotaExhaustedForSession;
+}
+
+export function markFirestoreQuotaExhausted(context?: string): void {
+  quotaExhaustedForSession = true;
+  if (!hasLoggedQuotaNotice) {
+    hasLoggedQuotaNotice = true;
+    console.warn(
+      `Firestore daily read quota reached${context ? ` (${context})` : ''}; falling back to local persistent storage until quota resets.`
+    );
+  }
+}
+
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
+  if (isFirestoreQuotaError(error)) {
+    markFirestoreQuotaExhausted(path || operationType);
+    throw new Error(
+      'Quota exceeded. Free daily Firestore read quota reached — using local storage until quota resets tomorrow.'
+    );
+  }
+
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -67,11 +96,15 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
  * Validate Connection to Firestore on boot
  */
 export async function validateFirestoreConnection(): Promise<boolean> {
-  const path = 'test/connection';
+  if (quotaExhaustedForSession) return false;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;
   } catch (error: any) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted('connection-check');
+      return false;
+    }
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.warn('Firestore offline / check configuration.');
     }
@@ -85,11 +118,18 @@ export async function validateFirestoreConnection(): Promise<boolean> {
  */
 export async function seedFirestoreIfEmpty(): Promise<void> {
   try {
+    if (quotaExhaustedForSession) return;
+    const isVerifiedOwner = checkIsOwner(auth.currentUser?.email, auth.currentUser?.emailVerified);
+    if (!isVerifiedOwner) {
+      return;
+    }
+
     const cropsSnap = await getDocs(query(collection(db, 'crops'), limit(1)));
     if (cropsSnap.empty) {
       console.log('Seeding initial crops into Firestore...');
       for (const crop of INITIAL_CROPS) {
-        await setDoc(doc(db, 'crops', crop.id), crop);
+        if (quotaExhaustedForSession) return;
+        await setDoc(doc(db, 'crops', crop.id), sanitizeCropPayload(crop));
       }
     }
 
@@ -97,6 +137,7 @@ export async function seedFirestoreIfEmpty(): Promise<void> {
     if (pestsSnap.empty) {
       console.log('Seeding initial pests into Firestore...');
       for (const pest of INITIAL_PESTS) {
+        if (quotaExhaustedForSession) return;
         await setDoc(doc(db, 'pests', pest.id), pest);
       }
     }
@@ -105,6 +146,7 @@ export async function seedFirestoreIfEmpty(): Promise<void> {
     if (diseasesSnap.empty) {
       console.log('Seeding initial diseases into Firestore...');
       for (const disease of INITIAL_DISEASES) {
+        if (quotaExhaustedForSession) return;
         await setDoc(doc(db, 'diseases', disease.id), disease);
       }
     }
@@ -113,10 +155,15 @@ export async function seedFirestoreIfEmpty(): Promise<void> {
     if (tipsSnap.empty) {
       console.log('Seeding initial farming tips into Firestore...');
       for (const tip of INITIAL_TIPS) {
+        if (quotaExhaustedForSession) return;
         await setDoc(doc(db, 'farmingTips', tip.id), tip);
       }
     }
   } catch (err) {
+    if (isFirestoreQuotaError(err)) {
+      markFirestoreQuotaExhausted('initial-seed');
+      return;
+    }
     console.warn('Initial seeding note (e.g. read permissions or already populated):', err);
   }
 }
@@ -126,6 +173,7 @@ export function subscribeToCrops(
   onData: (crops: Crop[]) => void,
   onError?: (err: Error) => void
 ) {
+  if (quotaExhaustedForSession) return () => {};
   const path = 'crops';
   return onSnapshot(
     collection(db, path),
@@ -139,6 +187,9 @@ export function subscribeToCrops(
       }
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) {
+        markFirestoreQuotaExhausted(path);
+      }
       if (onError) {
         onError(error);
       } else {
@@ -156,6 +207,7 @@ export function subscribeToCropPhotos(
   onData: (photos: CropPhoto[]) => void,
   onError?: (err: Error) => void
 ) {
+  if (quotaExhaustedForSession) return () => {};
   const path = `crops/${cropId}/photos`;
   return onSnapshot(
     collection(db, 'crops', cropId, 'photos'),
@@ -170,6 +222,10 @@ export function subscribeToCropPhotos(
       onData(items);
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) {
+        markFirestoreQuotaExhausted(path);
+        return;
+      }
       if (onError) {
         onError(error);
       } else {
@@ -183,6 +239,7 @@ export function subscribeToPests(
   onData: (pests: Pest[]) => void,
   onError?: (err: Error) => void
 ) {
+  if (quotaExhaustedForSession) return () => {};
   const path = 'pests';
   return onSnapshot(
     collection(db, path),
@@ -196,6 +253,7 @@ export function subscribeToPests(
       }
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) markFirestoreQuotaExhausted(path);
       if (onError) {
         onError(error);
       } else {
@@ -209,6 +267,7 @@ export function subscribeToDiseases(
   onData: (diseases: Disease[]) => void,
   onError?: (err: Error) => void
 ) {
+  if (quotaExhaustedForSession) return () => {};
   const path = 'diseases';
   return onSnapshot(
     collection(db, path),
@@ -222,6 +281,7 @@ export function subscribeToDiseases(
       }
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) markFirestoreQuotaExhausted(path);
       if (onError) {
         onError(error);
       } else {
@@ -235,6 +295,7 @@ export function subscribeToTips(
   onData: (tips: FarmingTip[]) => void,
   onError?: (err: Error) => void
 ) {
+  if (quotaExhaustedForSession) return () => {};
   const path = 'farmingTips';
   return onSnapshot(
     collection(db, path),
@@ -248,6 +309,7 @@ export function subscribeToTips(
       }
     },
     (error) => {
+      if (isFirestoreQuotaError(error)) markFirestoreQuotaExhausted(path);
       if (onError) {
         onError(error);
       } else {
@@ -261,39 +323,93 @@ function stripUndefined<T extends Record<string, any>>(obj: T): Record<string, a
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
 }
 
+function clampStr(val: string | undefined, maxLen: number): string | undefined {
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  return trimmed.length > maxLen ? trimmed.slice(0, maxLen) : trimmed;
+}
+
+function sanitizeCropPayload(crop: Crop): Record<string, any> {
+  const normalized = normalizeCropRecord(crop);
+  return stripUndefined({
+    ...normalized,
+    commonName: clampStr(normalized.commonName, 150) || 'Unnamed Crop',
+    scientificName: clampStr(normalized.scientificName, 150),
+    family: clampStr(normalized.family, 150),
+    botanical_family: clampStr(normalized.botanical_family, 100),
+    cropCategory: clampStr(normalized.cropCategory, 100),
+    category: clampStr(normalized.category, 100),
+    subcategory: clampStr(normalized.subcategory, 100),
+    colour: clampStr(normalized.colour, 200),
+    shape: clampStr(normalized.shape, 300),
+    size: clampStr(normalized.size, 300),
+    description: clampStr(normalized.description, 3000),
+    imageUrl: clampStr(normalized.imageUrl, 350000),
+    seedImageUrl: clampStr(normalized.seedImageUrl, 350000),
+    floweringImageUrl: clampStr(normalized.floweringImageUrl, 350000),
+    matureImageUrl: clampStr(normalized.matureImageUrl, 350000),
+    season: clampStr(normalized.season, 150),
+    soilType: clampStr(normalized.soilType, 200),
+    waterRequirement: clampStr(normalized.waterRequirement, 200),
+    growthDuration: clampStr(normalized.growthDuration, 150),
+    origin: clampStr(normalized.origin, 300),
+    climate: clampStr(normalized.climate, 400),
+    seedRate: clampStr(normalized.seedRate, 300),
+    spacing: clampStr(normalized.spacing, 250),
+    sowingTime: clampStr(normalized.sowingTime, 200),
+    sowingMethod: clampStr(normalized.sowingMethod, 500),
+    fertilizerRequirements: clampStr(normalized.fertilizerRequirements, 500),
+    irrigation: clampStr(normalized.irrigation, 400),
+    harvesting: clampStr(normalized.harvesting, 500),
+    yield: clampStr(normalized.yield, 300),
+    uses: clampStr(normalized.uses, 600),
+    ...(auth.currentUser?.uid ? { authorId: auth.currentUser.uid } : {})
+  });
+}
+
 // CROP MUTATIONS
-export async function saveCropToFirestore(crop: Crop): Promise<void> {
+export async function saveCropToFirestore(crop: Crop): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `crops/${crop.id}`;
   try {
-    const normalized = normalizeCropRecord(crop);
-    const cleanPayload = stripUndefined({
-      ...normalized,
-      ...(auth.currentUser?.uid ? { authorId: auth.currentUser.uid } : {})
-    });
+    const cleanPayload = sanitizeCropPayload(crop);
     await setDoc(doc(db, 'crops', crop.id), cleanPayload);
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-export async function deleteCropFromFirestore(cropId: string): Promise<void> {
+export async function deleteCropFromFirestore(cropId: string): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `crops/${cropId}`;
   try {
     await deleteDoc(doc(db, 'crops', cropId));
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
 // PER-CROP PHOTO GALLERY MUTATIONS (`/crops/{cropId}/photos/{photoId}`)
-export async function saveCropPhotoToFirestore(crop: Crop, photo: CropPhoto): Promise<void> {
+export async function saveCropPhotoToFirestore(crop: Crop, photo: CropPhoto): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `crops/${crop.id}/photos/${photo.id}`;
   try {
     // Ensure parent crop document exists so relational Master Gate `exists()` check succeeds
     const parentRef = doc(db, 'crops', crop.id);
     const parentSnap = await getDoc(parentRef);
     if (!parentSnap.exists()) {
-      await saveCropToFirestore(crop);
+      const parentSaved = await saveCropToFirestore(crop);
+      if (!parentSaved && quotaExhaustedForSession) return false;
     }
 
     const normalized = normalizeCropPhoto(photo, crop.id);
@@ -302,28 +418,45 @@ export async function saveCropPhotoToFirestore(crop: Crop, photo: CropPhoto): Pr
       ...(auth.currentUser?.uid ? { authorId: auth.currentUser.uid } : {})
     });
     await setDoc(doc(db, 'crops', crop.id, 'photos', normalized.id), cleanPayload);
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-export async function saveCropPhotosBatchToFirestore(crop: Crop, photos: CropPhoto[]): Promise<void> {
+export async function saveCropPhotosBatchToFirestore(crop: Crop, photos: CropPhoto[]): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
+  let anySaved = false;
   for (const photo of photos) {
-    await saveCropPhotoToFirestore(crop, photo);
+    if (quotaExhaustedForSession) break;
+    const saved = await saveCropPhotoToFirestore(crop, photo);
+    if (saved) anySaved = true;
   }
+  return anySaved;
 }
 
-export async function deleteCropPhotoFromFirestore(cropId: string, photoId: string): Promise<void> {
+export async function deleteCropPhotoFromFirestore(cropId: string, photoId: string): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `crops/${cropId}/photos/${photoId}`;
   try {
     await deleteDoc(doc(db, 'crops', cropId, 'photos', photoId));
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
 // PEST MUTATIONS
-export async function savePestToFirestore(pest: Pest): Promise<void> {
+export async function savePestToFirestore(pest: Pest): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `pests/${pest.id}`;
   try {
     const cleanPayload = stripUndefined({
@@ -331,22 +464,34 @@ export async function savePestToFirestore(pest: Pest): Promise<void> {
       ...(auth.currentUser?.uid ? { authorId: auth.currentUser.uid } : {})
     });
     await setDoc(doc(db, 'pests', pest.id), cleanPayload);
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-export async function deletePestFromFirestore(pestId: string): Promise<void> {
+export async function deletePestFromFirestore(pestId: string): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `pests/${pestId}`;
   try {
     await deleteDoc(doc(db, 'pests', pestId));
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
 // DISEASE MUTATIONS
-export async function saveDiseaseToFirestore(disease: Disease): Promise<void> {
+export async function saveDiseaseToFirestore(disease: Disease): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `diseases/${disease.id}`;
   try {
     const cleanPayload = stripUndefined({
@@ -354,22 +499,34 @@ export async function saveDiseaseToFirestore(disease: Disease): Promise<void> {
       ...(auth.currentUser?.uid ? { authorId: auth.currentUser.uid } : {})
     });
     await setDoc(doc(db, 'diseases', disease.id), cleanPayload);
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-export async function deleteDiseaseFromFirestore(diseaseId: string): Promise<void> {
+export async function deleteDiseaseFromFirestore(diseaseId: string): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `diseases/${diseaseId}`;
   try {
     await deleteDoc(doc(db, 'diseases', diseaseId));
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
 // TIP MUTATIONS
-export async function saveTipToFirestore(tip: FarmingTip): Promise<void> {
+export async function saveTipToFirestore(tip: FarmingTip): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `farmingTips/${tip.id}`;
   try {
     const cleanPayload = stripUndefined({
@@ -377,16 +534,242 @@ export async function saveTipToFirestore(tip: FarmingTip): Promise<void> {
       ...(auth.currentUser?.uid ? { authorId: auth.currentUser.uid } : {})
     });
     await setDoc(doc(db, 'farmingTips', tip.id), cleanPayload);
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
-export async function deleteTipFromFirestore(tipId: string): Promise<void> {
+export async function deleteTipFromFirestore(tipId: string): Promise<boolean> {
+  if (quotaExhaustedForSession) return false;
   const path = `farmingTips/${tipId}`;
   try {
     await deleteDoc(doc(db, 'farmingTips', tipId));
+    return true;
   } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return false;
+    }
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+const USER_PROFILE_CACHE_PREFIX = 'agrovya_user_profile_';
+const PROFILE_SYNC_COOLDOWN_MS = 15000;
+const profileSyncInFlight = new Map<string, Promise<UserProfile>>();
+const recentProfileSyncs = new Map<string, { syncedAt: number; profile: UserProfile }>();
+
+export function getCachedUserProfile(uid: string): Partial<UserProfile> | null {
+  try {
+    const raw = localStorage.getItem(`${USER_PROFILE_CACHE_PREFIX}${uid}`);
+    return raw ? (JSON.parse(raw) as Partial<UserProfile>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUserProfile(profile: UserProfile): void {
+  recentProfileSyncs.set(profile.userId, { syncedAt: Date.now(), profile });
+  try {
+    localStorage.setItem(`${USER_PROFILE_CACHE_PREFIX}${profile.userId}`, JSON.stringify(profile));
+  } catch {
+    // ignore storage limits
+  }
+}
+
+// USER PROFILE & USER DATA PERSISTENCE (`/users/{userId}`)
+export function subscribeToUserProfile(
+  userId: string,
+  onData: (profile: UserProfile | null) => void,
+  onError?: (err: Error) => void
+) {
+  if (quotaExhaustedForSession) return () => {};
+  const path = `users/${userId}`;
+  return onSnapshot(
+    doc(db, 'users', userId),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onData(null);
+        return;
+      }
+      const data = snapshot.data() as UserProfile;
+      const normalized: UserProfile = {
+        ...data,
+        userId: data.userId || snapshot.id,
+        bookmarkedCrops: sanitizeValidIdList(data.bookmarkedCrops)
+      };
+      writeCachedUserProfile(normalized);
+      onData(normalized);
+    },
+    (error) => {
+      if (isFirestoreQuotaError(error)) {
+        markFirestoreQuotaExhausted(path);
+      }
+      if (onError) {
+        onError(error);
+      } else {
+        handleFirestoreError(error, OperationType.GET, path);
+      }
+    }
+  );
+}
+
+export async function ensureUserProfileInFirestore(authUser: User): Promise<UserProfile> {
+  const inFlight = profileSyncInFlight.get(authUser.uid);
+  if (inFlight) return inFlight;
+
+  const recent = recentProfileSyncs.get(authUser.uid);
+  if (recent && Date.now() - recent.syncedAt < PROFILE_SYNC_COOLDOWN_MS) {
+    return recent.profile;
+  }
+
+  const task = (async () => {
+    const path = `users/${authUser.uid}`;
+    const isVerifiedOwner = checkIsOwner(authUser.email, authUser.emailVerified);
+    const cached = getCachedUserProfile(authUser.uid);
+
+    if (quotaExhaustedForSession) {
+      const localProfile = buildUserProfilePayload(
+        {
+          uid: authUser.uid,
+          email: authUser.email,
+          displayName: authUser.displayName,
+          photoURL: authUser.photoURL,
+          emailVerified: authUser.emailVerified
+        },
+        cached,
+        isVerifiedOwner
+      );
+      writeCachedUserProfile(localProfile);
+      return localProfile;
+    }
+
+    try {
+      const userRef = doc(db, 'users', authUser.uid);
+      const snap = await getDoc(userRef);
+      const existing = snap.exists() ? (snap.data() as Partial<UserProfile>) : cached;
+      const payload = buildUserProfilePayload(
+        {
+          uid: authUser.uid,
+          email: authUser.email,
+          displayName: authUser.displayName,
+          photoURL: authUser.photoURL,
+          emailVerified: authUser.emailVerified
+        },
+        existing,
+        isVerifiedOwner
+      );
+      await setDoc(userRef, payload, { merge: true });
+      writeCachedUserProfile(payload);
+      return payload;
+    } catch (error) {
+      if (isFirestoreQuotaError(error)) {
+        markFirestoreQuotaExhausted(path);
+        const fallbackProfile = buildUserProfilePayload(
+          {
+            uid: authUser.uid,
+            email: authUser.email,
+            displayName: authUser.displayName,
+            photoURL: authUser.photoURL,
+            emailVerified: authUser.emailVerified
+          },
+          cached,
+          isVerifiedOwner
+        );
+        writeCachedUserProfile(fallbackProfile);
+        return fallbackProfile;
+      }
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  })();
+
+  profileSyncInFlight.set(authUser.uid, task);
+  try {
+    return await task;
+  } finally {
+    profileSyncInFlight.delete(authUser.uid);
+  }
+}
+
+export async function saveUserBookmarksToFirestore(
+  authUser: User,
+  bookmarkedCrops: string[],
+  existingProfile?: Partial<UserProfile> | null
+): Promise<UserProfile> {
+  const path = `users/${authUser.uid}`;
+  const isVerifiedOwner = checkIsOwner(authUser.email, authUser.emailVerified);
+  const baseProfile = existingProfile || getCachedUserProfile(authUser.uid);
+  const payload = buildUserProfilePayload(
+    {
+      uid: authUser.uid,
+      email: authUser.email,
+      displayName: authUser.displayName,
+      photoURL: authUser.photoURL,
+      emailVerified: authUser.emailVerified
+    },
+    {
+      ...baseProfile,
+      bookmarkedCrops: sanitizeValidIdList(bookmarkedCrops)
+    },
+    isVerifiedOwner
+  );
+  writeCachedUserProfile(payload);
+
+  if (quotaExhaustedForSession) {
+    return payload;
+  }
+
+  try {
+    await setDoc(doc(db, 'users', authUser.uid), payload, { merge: true });
+    return payload;
+  } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return payload;
+    }
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function saveUserStudyRoleToFirestore(
+  authUser: User,
+  preferredRole: UserRole,
+  existingProfile?: Partial<UserProfile> | null
+): Promise<UserProfile> {
+  const path = `users/${authUser.uid}`;
+  const isVerifiedOwner = checkIsOwner(authUser.email, authUser.emailVerified);
+  const baseProfile = existingProfile || getCachedUserProfile(authUser.uid);
+  const payload = buildUserProfilePayload(
+    {
+      uid: authUser.uid,
+      email: authUser.email,
+      displayName: authUser.displayName,
+      photoURL: authUser.photoURL,
+      emailVerified: authUser.emailVerified
+    },
+    baseProfile,
+    isVerifiedOwner,
+    preferredRole
+  );
+  writeCachedUserProfile(payload);
+
+  if (quotaExhaustedForSession) {
+    return payload;
+  }
+
+  try {
+    await setDoc(doc(db, 'users', authUser.uid), payload, { merge: true });
+    return payload;
+  } catch (error) {
+    if (isFirestoreQuotaError(error)) {
+      markFirestoreQuotaExhausted(path);
+      return payload;
+    }
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }

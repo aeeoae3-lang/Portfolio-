@@ -11,6 +11,7 @@ interface SearchModalProps {
   pests: Pest[];
   diseases: Disease[];
   tips: FarmingTip[];
+  initialQuery?: string;
   onSelectItem: (type: 'crop' | 'pest' | 'disease' | 'tip', item: any) => void;
   onSelectCategory?: (category: CropCategory) => void;
 }
@@ -22,20 +23,22 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   pests,
   diseases,
   tips,
+  initialQuery = '',
   onSelectItem,
   onSelectCategory
 }) => {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [activeFilter, setActiveFilter] = useState<'all' | 'crop' | 'pest' | 'disease' | 'tip'>('all');
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
+      if (initialQuery) setQuery(initialQuery);
       setTimeout(() => inputRef.current?.focus(), 50);
     } else {
       setQuery('');
     }
-  }, [isOpen]);
+  }, [isOpen, initialQuery]);
 
   if (!isOpen) return null;
 

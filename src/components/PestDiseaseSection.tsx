@@ -51,32 +51,31 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
   });
 
   return (
-    <section className="py-12 sm:py-16 bg-white border-t border-emerald-100">
+    <section className="py-10 sm:py-14 bg-[#F5F3E8] border-t border-[#E5E8DD]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header with Tabs */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-12">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-2">
-              <ShieldAlert className="w-3.5 h-3.5" />
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B] mb-1.5">
               Crop Protection & Pathology
-            </div>
-            <h2 className="text-2xl sm:text-4xl font-black text-stone-900 tracking-tight">
+            </p>
+            <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#26352D] tracking-tight">
               Pest Guide & Disease Information
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-stone-600 max-w-2xl">
-              Scientific identification, biological remedies, and chemical controls to protect grain harvests from devastating biotic stresses.
+            <p className="mt-2 text-sm sm:text-base text-[#26352D]/75 max-w-2xl">
+              Scientific identification, biological remedies, and chemical controls to protect harvests from devastating biotic stresses.
             </p>
           </div>
 
           {/* Tab Selector */}
-          <div className="flex items-center gap-2 p-1.5 bg-stone-100 rounded-2xl self-start md:self-auto">
+          <div className="flex items-center gap-2 p-1.5 bg-white border border-[#E5E8DD] rounded-2xl self-start md:self-auto">
             <button
               onClick={() => setActiveTab('pests')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'pests'
-                  ? 'bg-red-600 text-white shadow-md shadow-red-600/20'
-                  : 'text-stone-600 hover:text-stone-900'
+                  ? 'bg-[#174D35] text-white shadow-xs'
+                  : 'text-[#26352D]/75 hover:text-[#174D35]'
               }`}
             >
               <Bug className="w-4 h-4" />
@@ -86,8 +85,8 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
               onClick={() => setActiveTab('diseases')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'diseases'
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/20'
-                  : 'text-stone-600 hover:text-stone-900'
+                  ? 'bg-[#174D35] text-white shadow-xs'
+                  : 'text-[#26352D]/75 hover:text-[#174D35]'
               }`}
             >
               <ShieldAlert className="w-4 h-4" />
@@ -97,15 +96,15 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
         </div>
 
         {/* Filters and Search Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-8 bg-stone-50 p-4 rounded-2xl border border-stone-200">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-8 bg-white p-4 rounded-2xl border border-[#E5E8DD]">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#72A85B]" />
             <input
               type="text"
               value={filterQuery}
               onChange={(e) => setFilterQuery(e.target.value)}
               placeholder={`Filter ${activeTab} by name, crop (e.g. Rice, Wheat)...`}
-              className="w-full pl-10 pr-4 py-2 bg-white rounded-xl border border-stone-300 text-xs sm:text-sm text-stone-800 placeholder-stone-400 focus:outline-hidden focus:border-emerald-500"
+              className="w-full pl-10 pr-4 py-2 bg-[#F5F3E8]/70 rounded-xl border border-[#E5E8DD] text-xs sm:text-sm text-[#26352D] placeholder-[#26352D]/45 focus:outline-hidden focus:border-[#174D35]"
             />
           </div>
 

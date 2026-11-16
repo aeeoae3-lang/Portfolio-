@@ -18,10 +18,25 @@ import {
   ShieldCheck,
   Search,
   Tag,
-  Mail
+  Mail,
+  Bookmark
 } from 'lucide-react';
 
-import { Crop, CropPhoto, Pest, Disease, FarmingTip, SectionType, CropCategory } from './types';
+import { Crop, CropPhoto, Pest, Disease, FarmingTip, SectionType, CropCategory, UserProfile, UserRole } from './types';
+import {
+  NavigationSnapshot,
+  createNavigationSnapshot,
+  buildNavigationUrl,
+  parseNavigationFromLocation,
+  areNavigationSnapshotsEqual,
+  getBackButtonLabel,
+  isNavigationSnapshot
+} from './utils/navigationHistory';
+import {
+  buildUserProfilePayload,
+  isCropBookmarked,
+  toggleCropBookmark
+} from './utils/userProfile';
 import { INITIAL_CROPS, INITIAL_PESTS, INITIAL_DISEASES, INITIAL_TIPS } from './data/seedData';
 import {
   CROP_CATEGORIES,
@@ -56,13 +71,9 @@ import {
   initAuth,
   googleSignIn,
   logoutUser,
-  getAccessToken,
-  setAccessToken,
   checkIsOwner,
   PRIMARY_OWNER_EMAIL,
-  BUSINESS_CONTACT_EMAIL,
-  OWNER_EMAILS,
-  loginAsOwnerSession
+  BUSINESS_CONTACT_EMAIL
 } from './services/auth';
 import {
   validateFirestoreConnection,
@@ -72,6 +83,10 @@ import {
   subscribeToPests,
   subscribeToDiseases,
   subscribeToTips,
+  subscribeToUserProfile,
+  ensureUserProfileInFirestore,
+  saveUserBookmarksToFirestore,
+  saveUserStudyRoleToFirestore,
   saveCropToFirestore,
   deleteCropFromFirestore,
   saveCropPhotoToFirestore,
@@ -82,14 +97,29 @@ import {
   saveDiseaseToFirestore,
   deleteDiseaseFromFirestore,
   saveTipToFirestore,
-  deleteTipFromFirestore
+  deleteTipFromFirestore,
+  isFirestoreQuotaError,
+  getCachedUserProfile
 } from './services/firestore';
 import {
-  getStoredSpreadsheetId,
-  saveStoredSpreadsheetId,
-  pushFullDataToSheet,
-  fetchAllSheetData
+  getServerSheetsStatus,
+  pushFullDataToSheet
 } from './services/sheets';
+import {
+  fetchServerCatalog,
+  fetchServerSession,
+  saveCropToApi,
+  deleteCropFromApi,
+  saveCropPhotoToApi,
+  deleteCropPhotoFromApi,
+  savePestToApi,
+  deletePestFromApi,
+  saveDiseaseToApi,
+  deleteDiseaseFromApi,
+  saveTipToApi,
+  deleteTipFromApi,
+  updateServerStudyRole
+} from './services/catalogApi';
 
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -99,11 +129,27 @@ import { CropDetailModal } from './components/CropDetailModal';
 import { PestDiseaseSection } from './components/PestDiseaseSection';
 import { FarmingTipsSection } from './components/FarmingTipsSection';
 import { AboutSection } from './components/AboutSection';
+import {
+  WeatherAdvisorySection,
+  GlossarySection,
+  ArticlesSection,
+  FarmerCornerSection,
+  StudentCornerSection,
+  KnowledgeHubSection
+} from './components/AgroPortalSections';
 import { SearchModal } from './components/SearchModal';
 import { GoogleSheetModal } from './components/GoogleSheetModal';
 import { EditModal, EditEntity } from './components/EditModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { ImageZoomModal } from './components/ImageZoomModal';
+import { AgrovyaAiAssistantSection } from './components/AgrovyaAiAssistantSection';
+import { AiCropDoctorSection } from './components/AiCropDoctorSection';
+import {
+  AppLanguage,
+  loadSavedLanguage,
+  saveLanguagePreference,
+  getTranslations
+} from './utils/i18n';
 
 const DELETED_CROPS_KEY = 'agri_deleted_crop_ids_v1';
 const DELETED_PESTS_KEY = 'agri_deleted_pest_ids_v1';
@@ -158,8 +204,17 @@ function mergeEntitiesByTimestamp<T extends { id: string; updatedAt?: string }>(
 }
 
 export default function App() {
-  // Navigation State
-  const [currentSection, setCurrentSection] = useState<SectionType>('home');
+  const initialNavRef = React.useRef<NavigationSnapshot | null>(null);
+  if (!initialNavRef.current) {
+    initialNavRef.current = parseNavigationFromLocation(
+      typeof window !== 'undefined' ? window.location.search : '',
+      typeof window !== 'undefined' ? window.history.state : undefined
+    );
+  }
+  const initialNav = initialNavRef.current;
+
+  // Navigation State (Hydrated from History / URL)
+  const [currentSection, setCurrentSection] = useState<SectionType>(initialNav.section);
 
   const deletedCropIdsRef = React.useRef<Set<string>>(loadDeletedIdSet(DELETED_CROPS_KEY));
   const deletedPestIdsRef = React.useRef<Set<string>>(loadDeletedIdSet(DELETED_PESTS_KEY));
@@ -213,36 +268,13 @@ export default function App() {
     }
   });
 
-  // Auth & Permissions State
-  const [user, setUser] = useState<User | null>(() => {
-    try {
-      if (localStorage.getItem('agri_owner_session') === 'true') {
-        const savedEmail = localStorage.getItem('agri_owner_email');
-        const activeEmail = savedEmail && OWNER_EMAILS.some(o => o.toLowerCase() === savedEmail.trim().toLowerCase())
-          ? savedEmail.trim()
-          : PRIMARY_OWNER_EMAIL;
-        return {
-          uid: activeEmail.toLowerCase() === BUSINESS_CONTACT_EMAIL.toLowerCase()
-            ? 'owner-agrovya-contact'
-            : 'owner-kalkotwaratharva77',
-          email: activeEmail,
-          displayName: 'AgroVya Verified Owner',
-          photoURL: '',
-          emailVerified: true
-        } as unknown as User;
-      }
-    } catch {}
-    return null;
-  });
-  const [isOwner, setIsOwner] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('agri_owner_session') === 'true';
-    } catch {
-      return false;
-    }
-  });
+  // Auth & Permissions State (Strictly verified via Firebase Auth)
+  const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [isOwner, setIsOwner] = useState<boolean>(false);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [accessToken, setLocalAccessToken] = useState<string | null>(null);
+  const pendingBookmarkCropRef = React.useRef<Crop | null>(null);
 
   // Toast Feedback State
   const [toast, setToast] = useState<{
@@ -258,14 +290,28 @@ export default function App() {
     }, 4500);
   };
 
-  // Google Sheets state
-  const [connectedSheetId, setConnectedSheetId] = useState<string | null>(() => getStoredSpreadsheetId());
+  // Private Google Sheets state (Owner-only, never stored in browser localStorage)
+  const [connectedSheetId, setConnectedSheetId] = useState<string | null>(null);
   const [isSheetModalOpen, setIsSheetModalOpen] = useState(false);
+
+  // Language Preference (English / हिंदी / मराठी)
+  const [language, setLanguage] = useState<AppLanguage>(() => loadSavedLanguage());
+  const handleChangeLanguage = (nextLang: AppLanguage) => {
+    setLanguage(nextLang);
+    saveLanguagePreference(nextLang);
+  };
 
   // Modals & Selections
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
-  const [zoomState, setZoomState] = useState<{ crop: Crop; initialIndex: number } | null>(null);
+  const [searchInitialQuery, setSearchInitialQuery] = useState('');
+  const [selectedCrop, setSelectedCrop] = useState<Crop | null>(() =>
+    initialNav.cropId ? crops.find(c => c.id === initialNav.cropId) || null : null
+  );
+  const [zoomState, setZoomState] = useState<{ crop: Crop; initialIndex: number } | null>(() => {
+    if (!initialNav.zoomCropId) return null;
+    const found = crops.find(c => c.id === initialNav.zoomCropId);
+    return found ? { crop: found, initialIndex: initialNav.zoomIndex } : null;
+  });
   const [editEntity, setEditEntity] = useState<EditEntity | null>(null);
 
   // Per-Crop Photo Gallery State (Strictly keyed by crop.id so crops never mix)
@@ -310,23 +356,300 @@ export default function App() {
     onConfirm: () => {}
   });
 
-  // Sync browser page title with active section & AgroVya tagline
+  // Sync browser page title with active section & Agrovya tagline
   useEffect(() => {
+    if (selectedCrop) {
+      document.title = `${selectedCrop.commonName} | Agrovya — Grow Knowledge. Grow Agriculture.`;
+      return;
+    }
     const sectionTitles: Record<SectionType, string> = {
-      home: 'AgroVya — Smart Farming Starts Here!',
-      crops: 'Crop Library | AgroVya — Smart Farming Starts Here!',
-      pests: 'Pest Guide | AgroVya — Smart Farming Starts Here!',
-      diseases: 'Disease Information | AgroVya — Smart Farming Starts Here!',
-      tips: 'Farming Tips | AgroVya — Smart Farming Starts Here!',
-      about: 'About Us | AgroVya — Smart Farming Starts Here!'
+      home: 'Agrovya — Grow Knowledge. Grow Agriculture.',
+      crops: 'Crop Library | Agrovya — Grow Knowledge. Grow Agriculture.',
+      knowledge: 'Knowledge Hub | Agrovya — Grow Knowledge. Grow Agriculture.',
+      farmer: 'Farmer Corner | Agrovya — Grow Knowledge. Grow Agriculture.',
+      student: 'Student Corner | Agrovya — Grow Knowledge. Grow Agriculture.',
+      weather: 'Weather Advisory | Agrovya — Grow Knowledge. Grow Agriculture.',
+      glossary: 'Agricultural Glossary | Agrovya — Grow Knowledge. Grow Agriculture.',
+      articles: 'Latest Articles | Agrovya — Grow Knowledge. Grow Agriculture.',
+      pests: 'Pest Guide | Agrovya — Grow Knowledge. Grow Agriculture.',
+      diseases: 'Disease Information | Agrovya — Grow Knowledge. Grow Agriculture.',
+      tips: 'Farming Guide | Agrovya — Grow Knowledge. Grow Agriculture.',
+      about: 'About Us | Agrovya — Grow Knowledge. Grow Agriculture.',
+      'ai-assistant': 'Agrovya AI Assistant | Agrovya — Grow Knowledge. Grow Agriculture.',
+      'crop-doctor': 'AI Crop Doctor | Agrovya — Grow Knowledge. Grow Agriculture.'
     };
-    document.title = sectionTitles[currentSection] || 'AgroVya — Smart Farming Starts Here!';
-  }, [currentSection]);
+    document.title = sectionTitles[currentSection] || 'Agrovya — Grow Knowledge. Grow Agriculture.';
+  }, [currentSection, selectedCrop]);
 
-  // Crop category, vegetable subcategory, and Crop Library search filters
-  const [selectedCropCategory, setSelectedCropCategory] = useState<string>('All');
-  const [selectedVegetableSubcategory, setSelectedVegetableSubcategory] = useState<string>('All');
+  // Crop category, vegetable subcategory, saved filter, and Crop Library search filters
+  const [selectedCropCategory, setSelectedCropCategory] = useState<string>(initialNav.category);
+  const [selectedVegetableSubcategory, setSelectedVegetableSubcategory] = useState<string>(
+    initialNav.vegetableSubcategory
+  );
   const [cropSearchQuery, setCropSearchQuery] = useState<string>('');
+  const [showSavedOnly, setShowSavedOnly] = useState<boolean>(initialNav.showSavedOnly);
+
+  // History API + Scroll Position Restoration Refs
+  const currentNavRef = React.useRef<NavigationSnapshot>(initialNav);
+  const pendingScrollRestoreRef = React.useRef<number | null>(
+    initialNav.scrollY > 0 ? initialNav.scrollY : null
+  );
+  const cropsRef = React.useRef(crops);
+  cropsRef.current = crops;
+  const categoryTabsContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const activeCategoryTabRef = React.useRef<HTMLButtonElement | null>(null);
+
+  const applyNavigationSnapshot = React.useCallback((snap: NavigationSnapshot) => {
+    currentNavRef.current = snap;
+    setCurrentSection(snap.section);
+    setSelectedCropCategory(snap.category);
+    setSelectedVegetableSubcategory(snap.vegetableSubcategory);
+    setShowSavedOnly(snap.showSavedOnly);
+
+    const currentCrops = cropsRef.current;
+    if (snap.cropId) {
+      const found = currentCrops.find(c => c.id === snap.cropId) || null;
+      setSelectedCrop(found);
+    } else {
+      setSelectedCrop(null);
+    }
+
+    if (snap.zoomCropId) {
+      const foundZoom = currentCrops.find(c => c.id === snap.zoomCropId) || null;
+      setZoomState(foundZoom ? { crop: foundZoom, initialIndex: snap.zoomIndex } : null);
+    } else {
+      setZoomState(null);
+    }
+  }, []);
+
+  const commitNavigation = React.useCallback(
+    (
+      overrides: Partial<Omit<NavigationSnapshot, 'agrovyaNav' | 'agrovyaDepth'>>,
+      options: {
+        mode?: 'push' | 'replace';
+        scrollBehavior?: 'top' | 'preserve' | 'none';
+        resetCropSearch?: boolean;
+      } = {}
+    ) => {
+      const mode = options.mode ?? 'push';
+      const scrollBehavior = options.scrollBehavior ?? 'top';
+      const currentScrollY = typeof window !== 'undefined' ? Math.round(window.scrollY) : 0;
+
+      const prevSnap = createNavigationSnapshot({
+        ...currentNavRef.current,
+        scrollY: currentScrollY
+      });
+
+      const nextSnap = createNavigationSnapshot({
+        ...prevSnap,
+        ...overrides,
+        agrovyaDepth: mode === 'push' ? prevSnap.agrovyaDepth + 1 : prevSnap.agrovyaDepth,
+        scrollY: scrollBehavior === 'top' ? 0 : currentScrollY
+      });
+
+      if (options.resetCropSearch) {
+        setCropSearchQuery('');
+      }
+
+      if (areNavigationSnapshotsEqual(prevSnap, nextSnap)) {
+        if (scrollBehavior === 'top' && typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+
+      if (mode === 'push' && typeof window !== 'undefined') {
+        // Persist exact scroll position on outgoing history entry before pushing next view
+        window.history.replaceState(prevSnap, '', buildNavigationUrl(prevSnap, window.location));
+      }
+
+      applyNavigationSnapshot(nextSnap);
+
+      if (typeof window !== 'undefined') {
+        const nextUrl = buildNavigationUrl(nextSnap, window.location);
+        if (mode === 'push') {
+          window.history.pushState(nextSnap, '', nextUrl);
+        } else {
+          window.history.replaceState(nextSnap, '', nextUrl);
+        }
+        if (scrollBehavior === 'top') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+    },
+    [applyNavigationSnapshot]
+  );
+
+  const navigateToSection = React.useCallback(
+    (section: SectionType) => {
+      commitNavigation(
+        {
+          section,
+          cropId: null,
+          zoomCropId: null,
+          zoomIndex: 0,
+          showSavedOnly: false
+        },
+        { mode: 'push', scrollBehavior: 'top' }
+      );
+    },
+    [commitNavigation]
+  );
+
+  const navigateToCropsFilter = React.useCallback(
+    (filters: {
+      category?: string;
+      vegetableSubcategory?: string;
+      showSavedOnly?: boolean;
+      resetCropSearch?: boolean;
+      scrollBehavior?: 'top' | 'preserve' | 'none';
+    }) => {
+      commitNavigation(
+        {
+          section: 'crops',
+          category: filters.category ?? currentNavRef.current.category,
+          vegetableSubcategory: filters.vegetableSubcategory ?? 'All',
+          showSavedOnly: filters.showSavedOnly ?? false,
+          cropId: null,
+          zoomCropId: null,
+          zoomIndex: 0
+        },
+        {
+          mode: 'push',
+          scrollBehavior: filters.scrollBehavior ?? 'none',
+          resetCropSearch: filters.resetCropSearch
+        }
+      );
+    },
+    [commitNavigation]
+  );
+
+  const openCropDetail = React.useCallback(
+    (crop: Crop) => {
+      commitNavigation(
+        {
+          cropId: crop.id,
+          zoomCropId: null,
+          zoomIndex: 0
+        },
+        { mode: 'push', scrollBehavior: 'preserve' }
+      );
+    },
+    [commitNavigation]
+  );
+
+  const closeCropDetail = React.useCallback(() => {
+    if (
+      typeof window !== 'undefined' &&
+      currentNavRef.current.agrovyaDepth > 0 &&
+      currentNavRef.current.cropId !== null
+    ) {
+      window.history.back();
+      return;
+    }
+    // Cold-start / direct deep-link fallback: return cleanly to the current category page, never Home
+    commitNavigation(
+      { cropId: null, zoomCropId: null, zoomIndex: 0 },
+      { mode: 'replace', scrollBehavior: 'preserve' }
+    );
+  }, [commitNavigation]);
+
+  const openCropZoom = React.useCallback(
+    (crop: Crop, initialIndex: number = 0) => {
+      commitNavigation(
+        {
+          zoomCropId: crop.id,
+          zoomIndex: initialIndex
+        },
+        { mode: 'push', scrollBehavior: 'preserve' }
+      );
+    },
+    [commitNavigation]
+  );
+
+  const closeCropZoom = React.useCallback(() => {
+    if (
+      typeof window !== 'undefined' &&
+      currentNavRef.current.agrovyaDepth > 0 &&
+      currentNavRef.current.zoomCropId !== null
+    ) {
+      window.history.back();
+      return;
+    }
+    commitNavigation(
+      { zoomCropId: null, zoomIndex: 0 },
+      { mode: 'replace', scrollBehavior: 'preserve' }
+    );
+  }, [commitNavigation]);
+
+  // Synchronize Browser Back / Forward buttons (`popstate`) with SPA state & scroll restoration
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    const seedState = createNavigationSnapshot({
+      ...currentNavRef.current,
+      scrollY: Math.round(window.scrollY)
+    });
+    window.history.replaceState(seedState, '', buildNavigationUrl(seedState, window.location));
+
+    const handlePopState = (event: PopStateEvent) => {
+      const targetSnap = isNavigationSnapshot(event.state)
+        ? createNavigationSnapshot(event.state)
+        : parseNavigationFromLocation(window.location.search, event.state);
+      pendingScrollRestoreRef.current = targetSnap.scrollY;
+      applyNavigationSnapshot(targetSnap);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [applyNavigationSnapshot]);
+
+  // Restore exact scroll position after Back/Forward renders target view
+  useEffect(() => {
+    if (pendingScrollRestoreRef.current === null) return;
+    const targetY = pendingScrollRestoreRef.current;
+    pendingScrollRestoreRef.current = null;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: 'auto' });
+      raf2 = requestAnimationFrame(() => {
+        window.scrollTo({ top: targetY, behavior: 'auto' });
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
+  }, [currentSection, selectedCropCategory, selectedVegetableSubcategory, showSavedOnly, selectedCrop, zoomState]);
+
+  // Center the active category button strictly horizontally inside its container without disturbing window.scrollY
+  useEffect(() => {
+    if (currentSection !== 'crops') return;
+    const container = categoryTabsContainerRef.current;
+    const activeBtn = activeCategoryTabRef.current;
+    if (!container || !activeBtn) return;
+    const targetLeft = activeBtn.offsetLeft - container.clientWidth / 2 + activeBtn.clientWidth / 2;
+    if (typeof container.scrollTo === 'function') {
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+  }, [currentSection, selectedCropCategory]);
+
+  // If a deep-linked crop or zoom crop hydrates later from IndexedDB / Firestore, resolve it cleanly
+  useEffect(() => {
+    const nav = currentNavRef.current;
+    if (nav.cropId && (!selectedCrop || selectedCrop.id !== nav.cropId)) {
+      const found = crops.find(c => c.id === nav.cropId);
+      if (found) setSelectedCrop(found);
+    }
+    if (nav.zoomCropId && (!zoomState || zoomState.crop.id !== nav.zoomCropId)) {
+      const foundZoom = crops.find(c => c.id === nav.zoomCropId);
+      if (foundZoom) setZoomState({ crop: foundZoom, initialIndex: nav.zoomIndex });
+    }
+  }, [crops, selectedCrop, zoomState]);
 
   const hasHydratedIdbRef = React.useRef(false);
 
@@ -456,36 +779,110 @@ export default function App() {
     return () => unsubPhotos();
   }, [activeGalleryCropId, deletedCropPhotoIds]);
 
-  // Keyboard shortcut '/' to trigger search
+  // Keyboard shortcuts: '/' for search and 'Escape' for history-synced crop detail close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName)) {
         e.preventDefault();
         setIsSearchOpen(true);
+      } else if (
+        e.key === 'Escape' &&
+        !isSearchOpen &&
+        !editEntity &&
+        !confirmDialog.isOpen &&
+        !isSheetModalOpen &&
+        !zoomState &&
+        selectedCrop
+      ) {
+        e.preventDefault();
+        closeCropDetail();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isSearchOpen, editEntity, confirmDialog.isOpen, isSheetModalOpen, zoomState, selectedCrop, closeCropDetail]);
 
-  // Initialize Firebase Auth
+  // Initialize Firebase Auth & Confirm Server-Verified Role
   useEffect(() => {
     const unsubscribe = initAuth(
-      (authUser, token, ownerCheck) => {
+      async (authUser, token, clientOwnerCheck) => {
         setUser(authUser);
-        setIsOwner(ownerCheck);
-        if (token) {
+        setIsOwner(clientOwnerCheck);
+        if (token && clientOwnerCheck) {
           setLocalAccessToken(token);
+        } else {
+          setLocalAccessToken(null);
+        }
+
+        const serverSession = await fetchServerSession();
+        const verifiedOwner = Boolean(clientOwnerCheck && (serverSession ? serverSession.isOwner : clientOwnerCheck));
+        setIsOwner(verifiedOwner);
+        if (!verifiedOwner) {
+          setConnectedSheetId(null);
+          setIsSheetModalOpen(false);
+          setLocalAccessToken(null);
         }
       },
       () => {
         setUser(null);
+        setUserProfile(null);
         setIsOwner(false);
         setLocalAccessToken(null);
+        setConnectedSheetId(null);
+        setIsSheetModalOpen(false);
+        setShowSavedOnly(false);
       }
     );
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!user?.uid || !auth.currentUser || auth.currentUser.uid !== user.uid) {
+      return;
+    }
+    const currentAuthUser = auth.currentUser;
+    const ownerCheck = checkIsOwner(currentAuthUser.email, currentAuthUser.emailVerified);
+    let active = true;
+
+    // Seed immediate local profile state from persistent cache, then sync/subscribe to `/users/{uid}` in Firestore
+    const cachedProfile = getCachedUserProfile(currentAuthUser.uid);
+    setUserProfile(prev =>
+      prev && prev.userId === currentAuthUser.uid
+        ? prev
+        : buildUserProfilePayload(currentAuthUser, cachedProfile, ownerCheck)
+    );
+
+    ensureUserProfileInFirestore(currentAuthUser)
+      .then((syncedProfile) => {
+        if (active && syncedProfile) {
+          setUserProfile(syncedProfile);
+        }
+      })
+      .catch(err => {
+        if (!isFirestoreQuotaError(err)) {
+          console.warn('Firestore user profile init note:', err instanceof Error ? err.message : err);
+        }
+      });
+
+    const unsubProfile = subscribeToUserProfile(
+      currentAuthUser.uid,
+      (remoteProfile) => {
+        if (active && remoteProfile) {
+          setUserProfile(remoteProfile);
+        }
+      },
+      (err) => {
+        if (!isFirestoreQuotaError(err)) {
+          console.warn('Firestore user profile listener note:', err.message);
+        }
+      }
+    );
+
+    return () => {
+      active = false;
+      unsubProfile();
+    };
+  }, [user?.uid]);
 
   // Initialize Firestore Connection, Seed Data & Realtime Subscriptions
   useEffect(() => {
@@ -505,6 +902,7 @@ export default function App() {
     }
 
     const handleListenerFallback = (label: string) => (err: Error) => {
+      if (isFirestoreQuotaError(err)) return;
       console.warn(`Firestore ${label} listener fallback to local cache:`, err.message);
     };
 
@@ -555,29 +953,52 @@ export default function App() {
     };
   }, []);
 
-  // Auto-sync from sheet if sheet ID is connected and token is present
+  // Hydrate read-only catalog from secure backend API & check private Google Sheets status ONLY for verified Owner
   useEffect(() => {
-    if (connectedSheetId && accessToken) {
-      fetchAllSheetData(accessToken, connectedSheetId)
-        .then(data => {
-          if (data.crops.length > 0) {
-            setCrops(prev =>
-              mergeAndNormalizeCrops(data.crops, prev).filter(c => !deletedCropIdsRef.current.has(c.id))
-            );
-          }
-          if (data.pests.length > 0) {
-            setPests(prev => mergeEntitiesByTimestamp(data.pests, prev, deletedPestIdsRef.current));
-          }
-          if (data.diseases.length > 0) {
-            setDiseases(prev => mergeEntitiesByTimestamp(data.diseases, prev, deletedDiseaseIdsRef.current));
-          }
-          if (data.tips.length > 0) {
-            setTips(prev => mergeEntitiesByTimestamp(data.tips, prev, deletedTipIdsRef.current));
-          }
-        })
-        .catch(err => console.log('Background sheet sync skipped:', err.message));
+    let active = true;
+    fetchServerCatalog().then(serverData => {
+      if (!active || !serverData) return;
+      if (Array.isArray(serverData.crops) && serverData.crops.length > 0) {
+        setCrops(prev =>
+          mergeAndNormalizeCrops(serverData.crops, prev).filter(c => !deletedCropIdsRef.current.has(c.id))
+        );
+      }
+      if (Array.isArray(serverData.pests) && serverData.pests.length > 0) {
+        setPests(prev => mergeEntitiesByTimestamp(serverData.pests, prev, deletedPestIdsRef.current));
+      }
+      if (Array.isArray(serverData.diseases) && serverData.diseases.length > 0) {
+        setDiseases(prev => mergeEntitiesByTimestamp(serverData.diseases, prev, deletedDiseaseIdsRef.current));
+      }
+      if (Array.isArray(serverData.tips) && serverData.tips.length > 0) {
+        setTips(prev => mergeEntitiesByTimestamp(serverData.tips, prev, deletedTipIdsRef.current));
+      }
+      if (serverData.cropPhotos && typeof serverData.cropPhotos === 'object') {
+        setCropPhotosMap(prev => mergeCropPhotosMaps(prev, serverData.cropPhotos, deletedCropPhotoIds));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOwner || !user) {
+      setConnectedSheetId(null);
+      setIsSheetModalOpen(false);
+      return;
     }
-  }, [connectedSheetId, accessToken]);
+    let active = true;
+    getServerSheetsStatus()
+      .then(status => {
+        if (active) {
+          setConnectedSheetId(status.connected ? status.spreadsheetId : null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOwner, user?.uid]);
 
   const handleSignIn = async () => {
     setIsSigningIn(true);
@@ -587,16 +1008,46 @@ export default function App() {
         setUser(res.user);
         setIsOwner(res.isOwner);
         setLocalAccessToken(res.accessToken);
+
+        let latestProfile: UserProfile | null = null;
+        try {
+          latestProfile = await ensureUserProfileInFirestore(res.user);
+          setUserProfile(latestProfile);
+        } catch (profileErr: any) {
+          console.warn('User profile sync note:', profileErr?.message || profileErr);
+        }
+
+        const pendingCrop = pendingBookmarkCropRef.current;
+        if (pendingCrop) {
+          pendingBookmarkCropRef.current = null;
+          const nextBookmarks = toggleCropBookmark(latestProfile?.bookmarkedCrops || [], pendingCrop.id);
+          setUserProfile(prev =>
+            buildUserProfilePayload(
+              res.user,
+              { ...(latestProfile || prev), bookmarkedCrops: nextBookmarks },
+              res.isOwner
+            )
+          );
+          try {
+            await saveUserBookmarksToFirestore(res.user, nextBookmarks, latestProfile);
+            showToast('success', `Signed in and saved "${pendingCrop.commonName}" to your Saved Crops!`);
+            return;
+          } catch (bmErr: any) {
+            console.warn('Bookmark sync after sign-in note:', bmErr?.message || bmErr);
+          }
+        }
+
         showToast(
           'success',
           res.isOwner
-            ? 'Signed in as Verified App Owner (Atharva)'
-            : `Signed in as ${res.user.email} (Student / Farmer)`
+            ? `Signed in as Verified App Owner (${res.user.email})`
+            : `Signed in as ${res.user.displayName || res.user.email}`
         );
       }
     } catch (err: any) {
+      pendingBookmarkCropRef.current = null;
       console.error('Sign in failed:', err);
-      showToast('error', `Sign in note: ${err.message || 'Popup closed'}`);
+      showToast('error', `Google Sign-In note: ${err.message || 'Sign-in could not be completed'}`);
     } finally {
       setIsSigningIn(false);
     }
@@ -605,28 +1056,77 @@ export default function App() {
   const handleSignOut = async () => {
     await logoutUser();
     setUser(null);
+    setUserProfile(null);
     setIsOwner(false);
     setLocalAccessToken(null);
-    showToast('info', 'Signed out. AgroVya is now in Read-Only mode.');
+    setConnectedSheetId(null);
+    setIsSheetModalOpen(false);
+    setShowSavedOnly(false);
+    showToast('info', 'Signed out. AgroVya is now in public Read-Only mode.');
   };
 
-  // Helper to push updates to Google Sheet if connected & signed in as owner
-  const trySyncToSheet = async (
-    updatedCrops: Crop[],
-    updatedPests: Pest[],
-    updatedDiseases: Disease[],
-    updatedTips: FarmingTip[]
-  ) => {
-    if (connectedSheetId && accessToken && isOwner) {
+  const handleToggleBookmark = async (crop: Crop) => {
+    if (!user || !auth.currentUser) {
+      pendingBookmarkCropRef.current = crop;
+      showToast('info', `Sign in with Google to save "${crop.commonName}" across devices.`);
+      await handleSignIn();
+      return;
+    }
+
+    const currentBookmarks = userProfile?.bookmarkedCrops || [];
+    const wasBookmarked = isCropBookmarked(currentBookmarks, crop.id);
+    const nextBookmarks = toggleCropBookmark(currentBookmarks, crop.id);
+
+    const optimisticProfile = buildUserProfilePayload(
+      auth.currentUser,
+      { ...userProfile, bookmarkedCrops: nextBookmarks },
+      isOwner
+    );
+    setUserProfile(optimisticProfile);
+
+    try {
+      const saved = await saveUserBookmarksToFirestore(auth.currentUser, nextBookmarks, userProfile);
+      setUserProfile(saved);
+      showToast(
+        wasBookmarked ? 'info' : 'success',
+        wasBookmarked
+          ? `Removed "${crop.commonName}" from your Saved Crops.`
+          : `Saved "${crop.commonName}" to your Saved Crops!`
+      );
+    } catch (err: any) {
+      console.warn('Firestore bookmark save note:', err?.message || err);
+      showToast('error', 'Could not sync bookmark to Firestore right now. Please try again.');
+    }
+  };
+
+  const handleChangeStudyRole = async (preferredRole: UserRole) => {
+    if (!auth.currentUser || isOwner) return;
+    const safeRole = preferredRole === 'student' ? 'student' : 'farmer';
+    const optimistic = buildUserProfilePayload(
+      auth.currentUser,
+      userProfile,
+      false,
+      safeRole
+    );
+    setUserProfile(optimistic);
+    try {
+      await updateServerStudyRole(safeRole).catch(() => {});
+      const saved = await saveUserStudyRoleToFirestore(auth.currentUser, safeRole, userProfile);
+      setUserProfile(saved);
+      showToast('success', `Updated your AgroVya profile focus to ${safeRole === 'student' ? 'Student' : 'Farmer'}.`);
+    } catch (err: any) {
+      console.warn('Firestore role update note:', err?.message || err);
+      showToast('error', 'Could not update your profile focus in Firestore.');
+    }
+  };
+
+  // Helper to push updates to private Google Sheet ONLY via Owner-verified backend proxy
+  const trySyncToSheet = async () => {
+    if (connectedSheetId && isOwner) {
       try {
-        await pushFullDataToSheet(accessToken, connectedSheetId, {
-          crops: updatedCrops,
-          pests: updatedPests,
-          diseases: updatedDiseases,
-          tips: updatedTips
-        });
+        await pushFullDataToSheet(accessToken, connectedSheetId);
       } catch (err) {
-        console.warn('Silent Google Sheet sync error:', err);
+        console.warn('Silent private Google Sheet sync note:', err);
       }
     }
   };
@@ -676,8 +1176,17 @@ export default function App() {
         matureImageUrl: maturePhoto,
         season: (raw.season || '').trim(),
         soilType: (raw.soilType || '').trim(),
-        waterRequirement: (raw.waterRequirement || '').trim(),
+        waterRequirement: (raw.waterRequirement || raw.irrigation || '').trim(),
         growthDuration: (raw.growthDuration || '').trim(),
+        origin: (raw.origin || '').trim() || undefined,
+        climate: (raw.climate || '').trim() || undefined,
+        seedRate: (raw.seedRate || '').trim() || undefined,
+        sowingMethod: (raw.sowingMethod || '').trim() || undefined,
+        fertilizerRequirements: (raw.fertilizerRequirements || '').trim() || undefined,
+        irrigation: (raw.irrigation || '').trim() || undefined,
+        harvesting: (raw.harvesting || '').trim() || undefined,
+        yield: (raw.yield || '').trim() || undefined,
+        uses: (raw.uses || '').trim() || undefined,
         featured: Boolean(raw.featured),
         createdAt: raw.createdAt || nowIso,
         updatedAt: nowIso
@@ -708,12 +1217,13 @@ export default function App() {
         console.warn('LocalStorage fast cache skipped (using IndexedDB persistent storage):', err);
       }
 
-      // 3. Persist to Firestore when signed in with Firebase Auth
+      // 3. Enforce Owner authorization on backend API & persist to Firestore
+      await saveCropToApi(sanitizedCrop, !isNew);
+
       let remoteSaved = false;
       if (auth.currentUser) {
         try {
-          await saveCropToFirestore(sanitizedCrop);
-          remoteSaved = true;
+          remoteSaved = await saveCropToFirestore(sanitizedCrop);
         } catch (err: any) {
           console.warn('Firestore crop save note:', err);
         }
@@ -746,6 +1256,9 @@ export default function App() {
           persistedItems,
           deletedCropPhotoIds
         );
+        for (const p of added) {
+          await saveCropPhotoToApi(sanitizedCrop.id, p, false).catch(() => {});
+        }
         await saveCropPhotosMapToPersistentDb(nextMap);
         try {
           localStorage.setItem('agri_crop_photos_v1', JSON.stringify(nextMap));
@@ -760,14 +1273,20 @@ export default function App() {
         }
       }
 
-      // 5. Sync to Google Sheets if connected
-      trySyncToSheet(updatedCrops, pests, diseases, tips);
+      // 5. Sync to private Google Sheets via backend proxy if connected
+      trySyncToSheet();
 
-      // 6. Navigate to crops library and reset filter so new crop is immediately visible
-      setCurrentSection('crops');
-      setSelectedCropCategory('All');
-      setSelectedVegetableSubcategory('All');
-      setCropSearchQuery('');
+      // 6. Navigate to crops library and keep/show category cleanly so new crop is immediately visible
+      commitNavigation(
+        {
+          section: 'crops',
+          category: isNew ? 'All' : currentNavRef.current.category,
+          vegetableSubcategory: isNew ? 'All' : currentNavRef.current.vegetableSubcategory,
+          cropId: null,
+          zoomCropId: null
+        },
+        { mode: 'replace', scrollBehavior: isNew ? 'top' : 'preserve', resetCropSearch: isNew }
+      );
       showToast(
         'success',
         isNew
@@ -797,6 +1316,7 @@ export default function App() {
       const newPests = exists
         ? pests.map(p => (p.id === updatedPest.id ? updatedPest : p))
         : [updatedPest, ...pests];
+      await savePestToApi(updatedPest, exists);
       const idbSaved = await savePersistedKey('pests', newPests);
       let localSaved = false;
       try {
@@ -808,8 +1328,7 @@ export default function App() {
       let remoteSaved = false;
       if (auth.currentUser) {
         try {
-          await savePestToFirestore(updatedPest);
-          remoteSaved = true;
+          remoteSaved = await savePestToFirestore(updatedPest);
         } catch (e) {
           console.warn('Firestore pest save note:', e);
         }
@@ -820,7 +1339,7 @@ export default function App() {
         throw new Error(msg);
       }
       setPests(newPests);
-      trySyncToSheet(crops, newPests, diseases, tips);
+      trySyncToSheet();
       showToast('success', `Pest "${updatedPest.name}" saved successfully!`);
       setEditEntity(null);
       return true;
@@ -844,6 +1363,7 @@ export default function App() {
       const newDiseases = exists
         ? diseases.map(d => (d.id === updatedDisease.id ? updatedDisease : d))
         : [updatedDisease, ...diseases];
+      await saveDiseaseToApi(updatedDisease, exists);
       const idbSaved = await savePersistedKey('diseases', newDiseases);
       let localSaved = false;
       try {
@@ -855,8 +1375,7 @@ export default function App() {
       let remoteSaved = false;
       if (auth.currentUser) {
         try {
-          await saveDiseaseToFirestore(updatedDisease);
-          remoteSaved = true;
+          remoteSaved = await saveDiseaseToFirestore(updatedDisease);
         } catch (e) {
           console.warn('Firestore disease save note:', e);
         }
@@ -867,7 +1386,7 @@ export default function App() {
         throw new Error(msg);
       }
       setDiseases(newDiseases);
-      trySyncToSheet(crops, pests, newDiseases, tips);
+      trySyncToSheet();
       showToast('success', `Disease "${updatedDisease.name}" saved successfully!`);
       setEditEntity(null);
       return true;
@@ -891,6 +1410,7 @@ export default function App() {
       const newTips = exists
         ? tips.map(t => (t.id === updatedTip.id ? updatedTip : t))
         : [updatedTip, ...tips];
+      await saveTipToApi(updatedTip, exists);
       const idbSaved = await savePersistedKey('tips', newTips);
       let localSaved = false;
       try {
@@ -902,8 +1422,7 @@ export default function App() {
       let remoteSaved = false;
       if (auth.currentUser) {
         try {
-          await saveTipToFirestore(updatedTip);
-          remoteSaved = true;
+          remoteSaved = await saveTipToFirestore(updatedTip);
         } catch (e) {
           console.warn('Firestore tip save note:', e);
         }
@@ -914,7 +1433,7 @@ export default function App() {
         throw new Error(msg);
       }
       setTips(newTips);
-      trySyncToSheet(crops, pests, diseases, newTips);
+      trySyncToSheet();
       showToast('success', `Farming Guide "${updatedTip.title}" saved successfully!`);
       setEditEntity(null);
       return true;
@@ -930,6 +1449,7 @@ export default function App() {
       message: `Are you sure you want to permanently delete ${crop.commonName} (${crop.scientificName}) from the AgroVya database? This action cannot be undone.`,
       confirmLabel: 'Delete Crop',
       onConfirm: async () => {
+        await deleteCropFromApi(crop.id);
         deletedCropIdsRef.current.add(crop.id);
         saveDeletedIdSet(DELETED_CROPS_KEY, deletedCropIdsRef.current);
         const updated = crops.filter(c => c.id !== crop.id);
@@ -942,7 +1462,7 @@ export default function App() {
         if (auth.currentUser) {
           await deleteCropFromFirestore(crop.id).catch(e => console.warn('Firestore crop delete note:', e));
         }
-        trySyncToSheet(updated, pests, diseases, tips);
+        trySyncToSheet();
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         setSelectedCrop(prev => (prev?.id === crop.id ? null : prev));
         setZoomState(prev => (prev?.crop.id === crop.id ? null : prev));
@@ -959,6 +1479,7 @@ export default function App() {
       message: `Are you sure you want to remove ${pest.name} from the pest records?`,
       confirmLabel: 'Delete Pest',
       onConfirm: async () => {
+        await deletePestFromApi(pest.id);
         deletedPestIdsRef.current.add(pest.id);
         saveDeletedIdSet(DELETED_PESTS_KEY, deletedPestIdsRef.current);
         const updated = pests.filter(p => p.id !== pest.id);
@@ -971,7 +1492,7 @@ export default function App() {
         if (auth.currentUser) {
           await deletePestFromFirestore(pest.id).catch(e => console.warn('Firestore pest delete note:', e));
         }
-        trySyncToSheet(crops, updated, diseases, tips);
+        trySyncToSheet();
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         showToast('info', `Deleted pest "${pest.name}".`);
       }
@@ -986,6 +1507,7 @@ export default function App() {
       message: `Are you sure you want to remove ${disease.name} from the plant pathology records?`,
       confirmLabel: 'Delete Disease',
       onConfirm: async () => {
+        await deleteDiseaseFromApi(disease.id);
         deletedDiseaseIdsRef.current.add(disease.id);
         saveDeletedIdSet(DELETED_DISEASES_KEY, deletedDiseaseIdsRef.current);
         const updated = diseases.filter(d => d.id !== disease.id);
@@ -998,7 +1520,7 @@ export default function App() {
         if (auth.currentUser) {
           await deleteDiseaseFromFirestore(disease.id).catch(e => console.warn('Firestore disease delete note:', e));
         }
-        trySyncToSheet(crops, pests, updated, tips);
+        trySyncToSheet();
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         showToast('info', `Deleted disease "${disease.name}".`);
       }
@@ -1013,6 +1535,7 @@ export default function App() {
       message: `Are you sure you want to delete this farming guide?`,
       confirmLabel: 'Delete Tip',
       onConfirm: async () => {
+        await deleteTipFromApi(tip.id);
         deletedTipIdsRef.current.add(tip.id);
         saveDeletedIdSet(DELETED_TIPS_KEY, deletedTipIdsRef.current);
         const updated = tips.filter(t => t.id !== tip.id);
@@ -1025,7 +1548,7 @@ export default function App() {
         if (auth.currentUser) {
           await deleteTipFromFirestore(tip.id).catch(e => console.warn('Firestore tip delete note:', e));
         }
-        trySyncToSheet(crops, pests, diseases, updated);
+        trySyncToSheet();
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         showToast('info', `Deleted farming tip "${tip.title}".`);
       }
@@ -1059,6 +1582,9 @@ export default function App() {
     );
     if (added.length === 0) return;
 
+    for (const p of added) {
+      await saveCropPhotoToApi(crop.id, p, false);
+    }
     const idbSaved = await saveCropPhotosMapToPersistentDb(nextMap);
     let localSaved = false;
     try {
@@ -1070,8 +1596,7 @@ export default function App() {
     let remoteSaved = false;
     if (auth.currentUser) {
       try {
-        await saveCropPhotosBatchToFirestore(crop, added);
-        remoteSaved = true;
+        remoteSaved = await saveCropPhotosBatchToFirestore(crop, added);
       } catch (e) {
         console.warn('Firestore gallery batch save note:', e);
       }
@@ -1101,6 +1626,7 @@ export default function App() {
       ...updatedPhoto,
       imageUrl: persistedUrl || updatedPhoto.imageUrl
     });
+    await saveCropPhotoToApi(crop.id, saved, true);
     const idbSaved = await saveCropPhotosMapToPersistentDb(nextMap);
     let localSaved = false;
     try {
@@ -1110,8 +1636,7 @@ export default function App() {
     let remoteSaved = false;
     if (auth.currentUser) {
       try {
-        await saveCropPhotoToFirestore(crop, saved);
-        remoteSaved = true;
+        remoteSaved = await saveCropPhotoToFirestore(crop, saved);
       } catch (e) {
         console.warn('Firestore gallery photo update note:', e);
       }
@@ -1129,6 +1654,7 @@ export default function App() {
       showToast('error', 'Only the verified app owner can delete gallery photos.');
       return;
     }
+    await deleteCropPhotoFromApi(crop.id, photo.id);
     const { nextMap, nextDeletedIds } = deleteCropGalleryPhoto(
       cropPhotosMap,
       deletedCropPhotoIds,
@@ -1156,23 +1682,28 @@ export default function App() {
   // Search result click handler
   const handleSelectSearchResult = (type: string, item: any) => {
     if (type === 'crop') {
-      setSelectedCrop(item);
+      openCropDetail(item);
     } else if (type === 'pest') {
-      setCurrentSection('pests');
+      navigateToSection('pests');
     } else if (type === 'disease') {
-      setCurrentSection('diseases');
+      navigateToSection('diseases');
     } else if (type === 'tip') {
-      setCurrentSection('tips');
+      navigateToSection('tips');
     }
   };
 
-  // Filter crops strictly by Crop Category, optional Vegetable Subcategory, and inline Crop Library search
-  const filteredCrops = filterCropsByCategory(
+  // Filter crops strictly by Crop Category, optional Vegetable Subcategory, optional Saved Crops filter, and inline Crop Library search
+  const categoryFilteredCrops = filterCropsByCategory(
     crops,
     selectedCropCategory,
     selectedVegetableSubcategory,
     cropSearchQuery
   );
+
+  const bookmarkedCropIds = userProfile?.bookmarkedCrops || [];
+  const filteredCrops = showSavedOnly
+    ? categoryFilteredCrops.filter(c => bookmarkedCropIds.includes(c.id))
+    : categoryFilteredCrops;
 
   const categoryCounts = React.useMemo(() => {
     const counts: Record<string, number> = { All: crops.length };
@@ -1201,27 +1732,39 @@ export default function App() {
     return counts;
   }, [crops]);
 
-  const explicitFeatured = crops.filter(c => c.featured);
-  const featuredCrops = explicitFeatured.length > 0
-    ? explicitFeatured
-    : crops.filter(c => c.id === 'crop-1' || c.id === 'crop-2' || /^(wheat|rice|paddy)\b/i.test(c.commonName)).slice(0, 2);
+  const soybeanCrop =
+    crops.find(c => c.id === 'crop-soybean' || /^soybean\b/i.test(c.commonName)) || crops[0] || null;
+  const t = getTranslations(language);
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-stone-50/40 text-stone-900 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#F5F3E8] text-[#26352D] font-sans antialiased selection:bg-[#174D35]/15 selection:text-[#174D35]">
       
-      {/* 1. Header with Logo, Navigation, Search, and Owner Status */}
+      {/* 1. Header with Deep Forest Green Bar, Agrovya Brand, Navigation, Language & Auth */}
       <Header
         currentSection={currentSection}
-        onNavigate={(sec) => {
-          setCurrentSection(sec);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+        language={language}
+        onChangeLanguage={handleChangeLanguage}
+        onNavigate={navigateToSection}
+        onOpenSearch={() => {
+          setSearchInitialQuery('');
+          setIsSearchOpen(true);
         }}
-        onOpenSearch={() => setIsSearchOpen(true)}
         onOpenSheetModal={() => setIsSheetModalOpen(true)}
         user={user}
+        userProfile={userProfile}
         isOwner={isOwner}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
+        onOpenSavedCrops={() => {
+          navigateToCropsFilter({
+            category: 'All',
+            vegetableSubcategory: 'All',
+            showSavedOnly: true,
+            resetCropSearch: true,
+            scrollBehavior: 'top'
+          });
+        }}
+        onChangeStudyRole={handleChangeStudyRole}
         isSigningIn={isSigningIn}
         connectedSheetId={connectedSheetId}
       />
@@ -1232,180 +1775,103 @@ export default function App() {
         {/* HOME VIEW */}
         {currentSection === 'home' && (
           <div>
-            {/* 2. Welcome Section: "Smart Farming Starts Here!" & 3. Search Bar */}
+            {/* 2. Hero Split Section */}
             <Hero
-              onSearchFocus={() => setIsSearchOpen(true)}
-              onNavigate={(sec) => {
-                setCurrentSection(sec);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+              language={language}
+              onSearchOpen={(query = '') => {
+                setSearchInitialQuery(query);
+                setIsSearchOpen(true);
               }}
-              cropCount={crops.length}
-              pestCount={pests.length}
-              diseaseCount={diseases.length}
-              tipCount={tips.length}
+              onNavigate={navigateToSection}
+              onSelectCategory={(cat) => {
+                navigateToCropsFilter({
+                  category: cat,
+                  vegetableSubcategory: 'All',
+                  showSavedOnly: false,
+                  resetCropSearch: true,
+                  scrollBehavior: 'top'
+                });
+              }}
+              onSelectSoybean={() => {
+                if (soybeanCrop) openCropDetail(soybeanCrop);
+                else navigateToSection('crops');
+              }}
             />
 
-            {/* 4. Four Feature Sections Overview Cards */}
+            {/* 3. Explore Agrovya (8 Rounded Cards) + Discover Top Crops (Soybean) + Trust Pillars */}
             <FeatureSections
-              onNavigate={(sec) => {
-                setCurrentSection(sec);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              language={language}
+              onNavigate={navigateToSection}
+              soybeanCrop={soybeanCrop}
+              onSelectCrop={(c) => openCropDetail(c)}
               cropCount={crops.length}
-              pestCount={pests.length}
-              diseaseCount={diseases.length}
-              tipCount={tips.length}
             />
-
-            {/* 5. Featured Crops: Wheat and Rice Showcase with details */}
-            <section className="py-12 sm:py-16 bg-white border-t border-emerald-100">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-12">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold uppercase tracking-wider mb-2">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                      Key Global Staples
-                    </div>
-                    <h2 className="text-2xl sm:text-4xl font-black text-stone-900 tracking-tight">
-                      Featured Crops: Wheat & Rice
-                    </h2>
-                    <p className="mt-2 text-sm sm:text-base text-stone-600 max-w-2xl">
-                      In-depth botanical records, seed morphology, color, shape, size, and cultivation guidelines for the world's most critical cereal grains.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setCurrentSection('crops');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-700 hover:text-emerald-800 self-start sm:self-auto cursor-pointer"
-                  >
-                    <span>View all {crops.length} crops</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Featured Crops Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  {featuredCrops.map(crop => (
-                    <CropCard
-                      key={crop.id}
-                      crop={crop}
-                      galleryCount={getCropGallery(crop, cropPhotosMap, deletedCropPhotoIds).length}
-                      onSelect={(c) => setSelectedCrop(c)}
-                      onZoom={(c) => setZoomState({ crop: c, initialIndex: 0 })}
-                      isOwner={isOwner}
-                      onEdit={(c) => setEditEntity({ type: 'crop', data: c })}
-                      onDelete={(c) => handleDeleteCrop(c)}
-                    />
-                  ))}
-                </div>
-
-              </div>
-            </section>
-
-            {/* Quick Preview of Farming Tips & Field Guides */}
-            <section className="py-12 sm:py-16 bg-stone-50/80 border-t border-emerald-100">
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="space-y-6 text-center sm:text-left">
-                  
-                  {/* Sustainable Agriculture */}
-                  <div className="space-y-4">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider">
-                      <Lightbulb className="w-3.5 h-3.5" />
-                      Student & Farmer Fieldwork
-                    </div>
-                    <h2 className="text-2xl sm:text-4xl font-black text-stone-900 tracking-tight">
-                      Modern Agronomy for a Changing Climate
-                    </h2>
-                    <p className="text-sm sm:text-base text-stone-600 leading-relaxed max-w-3xl">
-                      Whether you are an agronomy student analyzing soil cation exchange capacities or a farmer implementing Alternate Wetting and Drying (AWD) in rice paddies, AgroVya delivers verified field intelligence.
-                    </p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                      <div className="flex items-start gap-3 bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs text-left">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-sm font-bold text-stone-900">Crop Rotation Schedules</h4>
-                          <p className="text-xs text-stone-600 mt-0.5">Disrupt insect pupation cycles and fix natural atmospheric nitrogen.</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-3 bg-white p-4 rounded-2xl border border-stone-200 shadow-2xs text-left">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                        <div>
-                          <h4 className="text-sm font-bold text-stone-900">Biological Integrated Pest Management</h4>
-                          <p className="text-xs text-stone-600 mt-0.5">Harness natural predatory insects and botanicals before resorting to chemical insecticides.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="pt-2">
-                      <button
-                        onClick={() => {
-                          setCurrentSection('tips');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-md shadow-emerald-600/20 inline-flex items-center gap-2 cursor-pointer"
-                      >
-                        <span>Explore Farming Field Guides</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-            </section>
           </div>
         )}
 
         {/* CROPS LIBRARY VIEW */}
         {currentSection === 'crops' && (
-          <div className="py-10 sm:py-16">
+          <div className="py-10 sm:py-14 bg-[#F5F3E8]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               
               {/* Header */}
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-2">
-                    <Wheat className="w-3.5 h-3.5" />
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B] mb-1.5">
                     Botanical & Agronomic Archive
-                  </div>
-                  <h1 className="text-3xl sm:text-5xl font-black text-stone-900 tracking-tight">
+                  </p>
+                  <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#26352D] tracking-tight">
                     Crop Library
                   </h1>
-                  <p className="mt-2 text-sm sm:text-base text-stone-600 max-w-2xl">
-                    Browse comprehensive agronomic profiles organized into 12 agricultural crop categories—including Cereals, Pulses, Oilseeds, Vegetables, Fruits, Flowers, and Medicinal Plants.
+                  <p className="mt-2 text-sm sm:text-base text-[#26352D]/75 max-w-2xl">
+                    Browse comprehensive agronomic profiles organized into 12 agricultural crop categories—including Cereals, Pulses, Oilseeds, Spices and Condiments, Vegetables, Fruits, Flowers, and Medicinal Plants.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 self-start md:self-auto">
+                <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                  {user && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateToCropsFilter({
+                          showSavedOnly: !showSavedOnly,
+                          scrollBehavior: 'none'
+                        })
+                      }
+                      aria-pressed={showSavedOnly}
+                      data-testid="saved-crops-filter-btn"
+                      className={`flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-xl border transition-all cursor-pointer ${
+                        showSavedOnly
+                          ? 'bg-[#174D35] text-white border-[#174D35] shadow-xs'
+                          : 'bg-white text-[#26352D] border-[#E5E8DD] hover:border-[#72A85B]'
+                      }`}
+                    >
+                      <Bookmark className={`w-4 h-4 ${showSavedOnly ? 'fill-current' : 'text-[#174D35]'}`} />
+                      <span>Saved Crops ({bookmarkedCropIds.length})</span>
+                    </button>
+                  )}
+
                   {isOwner ? (
                     <button
                       onClick={() => setEditEntity({ type: 'crop', data: {} })}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-2 px-4 py-2.5 bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add New Crop</span>
                     </button>
                   ) : (
-                    <button
-                      onClick={() => {
-                        const session = loginAsOwnerSession();
-                        setUser(session.user);
-                        setIsOwner(true);
-                        showToast('info', `Owner mode enabled (${PRIMARY_OWNER_EMAIL} & ${BUSINESS_CONTACT_EMAIL}). You can now add and manage crops.`);
-                        setEditEntity({ type: 'crop', data: {} });
-                      }}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs sm:text-sm font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
-                      title={`Only verified project owners (${PRIMARY_OWNER_EMAIL} or ${BUSINESS_CONTACT_EMAIL}) can add crops. Click to unlock owner management.`}
-                    >
-                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                      <span>Owner: Add New Crop</span>
-                    </button>
+                    !user && (
+                      <button
+                        type="button"
+                        onClick={handleSignIn}
+                        disabled={isSigningIn}
+                        className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-[#F5F3E8] text-[#174D35] border border-[#E5E8DD] text-xs sm:text-sm font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        title={`Sign in with a verified owner Google account (${PRIMARY_OWNER_EMAIL} or ${BUSINESS_CONTACT_EMAIL}) to manage crops, or sign in as a visitor to save crops.`}
+                      >
+                        <ShieldCheck className="w-4 h-4 text-[#174D35]" />
+                        <span>{isSigningIn ? 'Signing in...' : 'Sign in to Manage / Save'}</span>
+                      </button>
+                    )
                   )}
                 </div>
               </div>
@@ -1440,15 +1906,20 @@ export default function App() {
                     <span>
                       Showing <strong className="text-emerald-700">{filteredCrops.length}</strong>{' '}
                       {filteredCrops.length === 1 ? 'crop' : 'crops'}
+                      {showSavedOnly ? ' saved' : ''}
                       {selectedCropCategory !== 'All' ? ` in ${selectedCropCategory}` : ''}
                     </span>
-                    {(selectedCropCategory !== 'All' || cropSearchQuery.trim() !== '') && (
+                    {(selectedCropCategory !== 'All' || cropSearchQuery.trim() !== '' || showSavedOnly) && (
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedCropCategory('All');
-                          setSelectedVegetableSubcategory('All');
-                          setCropSearchQuery('');
+                          navigateToCropsFilter({
+                            category: 'All',
+                            vegetableSubcategory: 'All',
+                            showSavedOnly: false,
+                            resetCropSearch: true,
+                            scrollBehavior: 'none'
+                          });
                         }}
                         className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold border border-emerald-200 transition-colors cursor-pointer"
                       >
@@ -1458,8 +1929,9 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Horizontally Scrollable 11 Crop Category Filter Buttons */}
+                {/* Horizontally Scrollable Crop Category Filter Buttons */}
                 <div
+                  ref={categoryTabsContainerRef}
                   className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar"
                   role="tablist"
                   aria-label="Crop Categories"
@@ -1473,9 +1945,14 @@ export default function App() {
                     type="button"
                     role="tab"
                     aria-selected={selectedCropCategory === 'All'}
+                    ref={selectedCropCategory === 'All' ? activeCategoryTabRef : undefined}
                     onClick={() => {
-                      setSelectedCropCategory('All');
-                      setSelectedVegetableSubcategory('All');
+                      navigateToCropsFilter({
+                        category: 'All',
+                        vegetableSubcategory: 'All',
+                        showSavedOnly,
+                        scrollBehavior: 'none'
+                      });
                     }}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                       selectedCropCategory === 'All'
@@ -1500,14 +1977,14 @@ export default function App() {
                         type="button"
                         role="tab"
                         aria-selected={isActive}
-                        ref={el => {
-                          if (isActive && el && typeof el.scrollIntoView === 'function') {
-                            el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-                          }
-                        }}
+                        ref={isActive ? activeCategoryTabRef : undefined}
                         onClick={() => {
-                          setSelectedCropCategory(category);
-                          setSelectedVegetableSubcategory('All');
+                          navigateToCropsFilter({
+                            category,
+                            vegetableSubcategory: 'All',
+                            showSavedOnly,
+                            scrollBehavior: 'none'
+                          });
                         }}
                         className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
                           isActive
@@ -1544,7 +2021,14 @@ export default function App() {
                         type="button"
                         role="tab"
                         aria-selected={selectedVegetableSubcategory === 'All'}
-                        onClick={() => setSelectedVegetableSubcategory('All')}
+                        onClick={() =>
+                          navigateToCropsFilter({
+                            category: 'Vegetables',
+                            vegetableSubcategory: 'All',
+                            showSavedOnly,
+                            scrollBehavior: 'none'
+                          })
+                        }
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                           selectedVegetableSubcategory === 'All'
                             ? 'bg-emerald-700 text-white shadow-2xs'
@@ -1561,7 +2045,14 @@ export default function App() {
                             type="button"
                             role="tab"
                             aria-selected={isSubActive}
-                            onClick={() => setSelectedVegetableSubcategory(sub)}
+                            onClick={() =>
+                              navigateToCropsFilter({
+                                category: 'Vegetables',
+                                vegetableSubcategory: sub,
+                                showSavedOnly,
+                                scrollBehavior: 'none'
+                              })
+                            }
                             className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                               isSubActive
                                 ? 'bg-emerald-700 text-white shadow-2xs'
@@ -1590,9 +2081,13 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      setSelectedCropCategory('All');
-                      setSelectedVegetableSubcategory('All');
-                      setCropSearchQuery('');
+                      navigateToCropsFilter({
+                        category: 'All',
+                        vegetableSubcategory: 'All',
+                        showSavedOnly: false,
+                        resetCropSearch: true,
+                        scrollBehavior: 'none'
+                      });
                     }}
                     className="mt-4 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer"
                   >
@@ -1606,9 +2101,11 @@ export default function App() {
                       key={crop.id}
                       crop={crop}
                       galleryCount={getCropGallery(crop, cropPhotosMap, deletedCropPhotoIds).length}
-                      onSelect={(c) => setSelectedCrop(c)}
-                      onZoom={(c) => setZoomState({ crop: c, initialIndex: 0 })}
+                      onSelect={(c) => openCropDetail(c)}
+                      onZoom={(c) => openCropZoom(c, 0)}
                       isOwner={isOwner}
+                      isBookmarked={isCropBookmarked(bookmarkedCropIds, crop.id)}
+                      onToggleBookmark={handleToggleBookmark}
                       onEdit={(c) => setEditEntity({ type: 'crop', data: c })}
                       onDelete={(c) => handleDeleteCrop(c)}
                     />
@@ -1618,6 +2115,62 @@ export default function App() {
 
             </div>
           </div>
+        )}
+
+        {/* KNOWLEDGE HUB VIEW */}
+        {currentSection === 'knowledge' && (
+          <KnowledgeHubSection
+            pests={pests}
+            diseases={diseases}
+            tips={tips}
+            crops={crops}
+            isOwner={isOwner}
+            onAddPest={() => setEditEntity({ type: 'pest', data: {} })}
+            onEditPest={(pest) => setEditEntity({ type: 'pest', data: pest })}
+            onDeletePest={handleDeletePest}
+            onAddDisease={() => setEditEntity({ type: 'disease', data: {} })}
+            onEditDisease={(disease) => setEditEntity({ type: 'disease', data: disease })}
+            onDeleteDisease={handleDeleteDisease}
+            onAddTip={() => setEditEntity({ type: 'tip', data: {} })}
+            onEditTip={(tip) => setEditEntity({ type: 'tip', data: tip })}
+            onDeleteTip={handleDeleteTip}
+            onSelectCrop={(c) => openCropDetail(c)}
+          />
+        )}
+
+        {/* FARMER CORNER VIEW */}
+        {currentSection === 'farmer' && (
+          <FarmerCornerSection
+            crops={crops}
+            bookmarkedIds={bookmarkedCropIds}
+            onSelectCrop={(c) => openCropDetail(c)}
+            onNavigate={navigateToSection}
+          />
+        )}
+
+        {/* STUDENT CORNER VIEW */}
+        {currentSection === 'student' && (
+          <StudentCornerSection
+            crops={crops}
+            bookmarkedIds={bookmarkedCropIds}
+            onSelectCrop={(c) => openCropDetail(c)}
+            onNavigate={navigateToSection}
+          />
+        )}
+
+        {/* WEATHER ADVISORY VIEW */}
+        {currentSection === 'weather' && <WeatherAdvisorySection />}
+
+        {/* AGRICULTURAL GLOSSARY VIEW */}
+        {currentSection === 'glossary' && <GlossarySection />}
+
+        {/* LATEST ARTICLES VIEW */}
+        {currentSection === 'articles' && (
+          <ArticlesSection
+            crops={crops}
+            onSelectCrop={(c) => openCropDetail(c)}
+            onOpenTips={() => navigateToSection('tips')}
+          />
         )}
 
         {/* PESTS VIEW */}
@@ -1652,7 +2205,7 @@ export default function App() {
           />
         )}
 
-        {/* FARMING TIPS VIEW */}
+        {/* FARMING TIPS / GUIDE VIEW */}
         {currentSection === 'tips' && (
           <FarmingTipsSection
             tips={tips}
@@ -1672,105 +2225,167 @@ export default function App() {
           />
         )}
 
+        {/* AGROVYA AI ASSISTANT VIEW */}
+        {currentSection === 'ai-assistant' && (
+          <AgrovyaAiAssistantSection
+            crops={crops}
+            language={language}
+            onChangeLanguage={handleChangeLanguage}
+            onSelectCrop={(c) => openCropDetail(c)}
+            onNavigate={navigateToSection}
+          />
+        )}
+
+        {/* AI CROP DOCTOR VIEW */}
+        {currentSection === 'crop-doctor' && (
+          <AiCropDoctorSection
+            crops={crops}
+            language={language}
+            onChangeLanguage={handleChangeLanguage}
+            onSelectCrop={(c) => openCropDetail(c)}
+            onNavigate={navigateToSection}
+          />
+        )}
+
       </main>
 
-      {/* Footer */}
-      <footer className="bg-stone-900 text-stone-300 border-t border-stone-800 py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
-            
-            <div className="md:col-span-2 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#0a3520] shadow-md ring-1 ring-emerald-500/40 flex items-center justify-center shrink-0">
-                  <img
-                    src="/assets/aistudio/Screenshot_20261111-175134_8465347c.png"
-                    alt="AgroVya Logo"
-                    className="w-full h-full object-cover scale-105"
-                  />
-                </div>
-                <span className="text-2xl font-black text-white">
-                  Agro<span className="text-emerald-400">Vya</span>
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-stone-400 max-w-md leading-relaxed">
-                Empowering agricultural students and field farmers with botanical profiles, pest diagnostics, plant pathology solutions, and Google Sheets data synchronization.
-              </p>
-              <div className="text-xs text-stone-400 pt-1 flex flex-wrap items-center gap-1.5" data-testid="footer-official-email">
-                <span>Official Editorial &amp; Business Email:</span>
-                <a
-                  href={`mailto:${BUSINESS_CONTACT_EMAIL}`}
-                  className="text-emerald-400 hover:text-emerald-300 font-mono underline decoration-emerald-500/50 underline-offset-2 transition-colors"
-                >
-                  {BUSINESS_CONTACT_EMAIL}
-                </a>
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-stone-200 mb-3">
-                Quick Navigation
-              </h4>
-              <ul className="space-y-2 text-xs sm:text-sm">
-                <li><button onClick={() => setCurrentSection('home')} className="hover:text-emerald-400">Home</button></li>
-                <li><button onClick={() => setCurrentSection('crops')} className="hover:text-emerald-400">Crop Library (12 Categories)</button></li>
-                <li><button onClick={() => setCurrentSection('pests')} className="hover:text-emerald-400">Pest Guide</button></li>
-                <li><button onClick={() => setCurrentSection('diseases')} className="hover:text-emerald-400">Disease Information</button></li>
-                <li><button onClick={() => setCurrentSection('tips')} className="hover:text-emerald-400">Farming Tips</button></li>
-                <li><button onClick={() => setCurrentSection('about')} className="hover:text-emerald-400">About Us</button></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-stone-200 mb-3">
-                Contact Us &amp; Database
-              </h4>
-              <div className="mb-4">
-                <a
-                  href={`mailto:${BUSINESS_CONTACT_EMAIL}`}
-                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-emerald-400 hover:text-emerald-300 underline decoration-emerald-500/50 underline-offset-2 transition-colors"
-                  data-testid="footer-contact-link"
-                >
-                  <Mail className="w-4 h-4 shrink-0" />
-                  <span>{BUSINESS_CONTACT_EMAIL}</span>
-                </a>
-              </div>
-              <p className="text-xs text-stone-400 leading-relaxed mb-3">
-                Google Sheets real-time integration. Sync and manage crops anytime.
-              </p>
-              <button
-                onClick={() => setIsSheetModalOpen(true)}
-                className="px-3.5 py-2 bg-stone-800 hover:bg-stone-700 text-emerald-300 text-xs font-semibold rounded-xl border border-stone-700 flex items-center gap-2"
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span>Google Sheets Sync</span>
-              </button>
-            </div>
-
-          </div>
-
-          <div className="pt-8 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
-            <p>© {new Date().getFullYear()} AgroVya — Smart Farming Starts Here!</p>
-            <p>Built for Students & Farmers with Google Sheets Database Integration.</p>
-          </div>
+      {/* Curved Green & Gold Footer */}
+      <div className="bg-[#F5F3E8] mt-auto">
+        <div className="w-full overflow-hidden leading-none" aria-hidden="true">
+          <svg
+            viewBox="0 0 1440 72"
+            preserveAspectRatio="none"
+            className="w-full h-10 sm:h-14 block"
+          >
+            <path
+              d="M0,36 C320,78 1120,-6 1440,36 L1440,72 L0,72 Z"
+              fill="#D9A441"
+            />
+            <path
+              d="M0,44 C340,84 1100,4 1440,46 L1440,72 L0,72 Z"
+              fill="#174D35"
+            />
+          </svg>
         </div>
-      </footer>
+
+        <footer className="bg-[#174D35] text-[#F5F3E8] pb-12 pt-4">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
+              <div className="md:col-span-2 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#103826] ring-1 ring-[#D9A441]/60 flex items-center justify-center shrink-0">
+                    <img
+                      src="/assets/aistudio/Screenshot_20261111-175134_8465347c.png"
+                      alt="Agrovya Logo"
+                      className="w-full h-full object-cover scale-105"
+                    />
+                  </div>
+                  <div>
+                    <span className="font-display text-2xl font-bold text-white block leading-none">
+                      Agro<span className="text-[#D9A441]">vya</span>
+                    </span>
+                    <span className="text-xs font-semibold text-[#D9A441]">
+                      {t.footer.tagline}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-xs sm:text-sm text-[#F5F3E8]/80 max-w-md leading-relaxed">
+                  {t.footer.subtagline} Comprehensive agricultural knowledge across 12 crop categories, pest diagnostics, weather advisories, and student study resources.
+                </p>
+                <div className="text-xs text-[#F5F3E8]/75 pt-1 flex flex-wrap items-center gap-1.5" data-testid="footer-official-email">
+                  <span>Official Contact:</span>
+                  <a
+                    href={`mailto:${BUSINESS_CONTACT_EMAIL}`}
+                    className="text-[#D9A441] hover:text-white font-mono underline underline-offset-2 transition-colors"
+                  >
+                    {BUSINESS_CONTACT_EMAIL}
+                  </a>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#D9A441] mb-3">
+                  {t.footer.quickNavTitle}
+                </h4>
+                <ul className="space-y-2 text-xs sm:text-sm">
+                  <li><button type="button" onClick={() => navigateToSection('home')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.home}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('crops')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.cropLibrary}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('knowledge')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.knowledge}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('farmer')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.farmerCorner}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('student')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.studentCorner}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('weather')} className="hover:text-[#D9A441] cursor-pointer">Weather Advisory</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('ai-assistant')} className="hover:text-[#D9A441] cursor-pointer">Agrovya AI Assistant</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('crop-doctor')} className="hover:text-[#D9A441] cursor-pointer">AI Crop Doctor</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('about')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.about}</button></li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#D9A441] mb-3">
+                  {t.footer.contactTitle}
+                </h4>
+                <div className="mb-4">
+                  <a
+                    href={`mailto:${BUSINESS_CONTACT_EMAIL}`}
+                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#D9A441] hover:text-white underline underline-offset-2 transition-colors"
+                    data-testid="footer-contact-link"
+                  >
+                    <Mail className="w-4 h-4 shrink-0" />
+                    <span>{BUSINESS_CONTACT_EMAIL}</span>
+                  </a>
+                </div>
+                {isOwner ? (
+                  <>
+                    <p className="text-xs text-[#F5F3E8]/75 leading-relaxed mb-3">
+                      Private Owner Sheets &amp; Firestore administration. Manage and sync agricultural records securely.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setIsSheetModalOpen(true)}
+                      className="px-3.5 py-2 bg-[#103826] hover:bg-white/10 text-[#F5F3E8] text-xs font-semibold rounded-xl border border-white/20 flex items-center gap-2 cursor-pointer transition-colors"
+                    >
+                      <Database className="w-3.5 h-3.5 text-[#D9A441]" />
+                      <span>{t.footer.sheetSyncBtn}</span>
+                    </button>
+                  </>
+                ) : (
+                  <p className="text-xs text-[#F5F3E8]/75 leading-relaxed">
+                    Open agricultural knowledge base for farmers and agriculture students. Database modifications and administrative tools are restricted to verified owners.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#F5F3E8]/70">
+              <p>© {new Date().getFullYear()} Agrovya — {t.footer.tagline}</p>
+              <p>{t.footer.subtagline}</p>
+            </div>
+          </div>
+        </footer>
+      </div>
 
       {/* MODALS */}
       {/* 1. Instant Search Modal */}
       <SearchModal
         isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
+        onClose={() => {
+          setIsSearchOpen(false);
+          setSearchInitialQuery('');
+        }}
+        initialQuery={searchInitialQuery}
         crops={crops}
         pests={pests}
         diseases={diseases}
         tips={tips}
         onSelectItem={handleSelectSearchResult}
         onSelectCategory={(cat: CropCategory) => {
-          setSelectedCropCategory(cat);
-          setSelectedVegetableSubcategory('All');
-          setCropSearchQuery('');
-          setCurrentSection('crops');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          navigateToCropsFilter({
+            category: cat,
+            vegetableSubcategory: 'All',
+            showSavedOnly: false,
+            resetCropSearch: true,
+            scrollBehavior: 'top'
+          });
         }}
       />
 
@@ -1782,6 +2397,11 @@ export default function App() {
         const activeZoomCrop = zoomState
           ? crops.find(c => c.id === zoomState.crop.id) ?? zoomState.crop
           : null;
+        const backLabel = getBackButtonLabel({
+          section: currentSection,
+          category: selectedCropCategory,
+          showSavedOnly
+        });
 
         return (
           <>
@@ -1792,29 +2412,35 @@ export default function App() {
                   ? getCropGallery(activeSelectedCrop, cropPhotosMap, deletedCropPhotoIds)
                   : []
               }
-              onClose={() => setSelectedCrop(null)}
-              onZoom={(c, idx = 0) => setZoomState({ crop: c, initialIndex: idx })}
+              onClose={closeCropDetail}
+              backLabel={backLabel}
+              onZoom={(c, idx = 0) => openCropZoom(c, idx)}
               isOwner={isOwner}
+              isSignedIn={!!user}
+              isBookmarked={
+                activeSelectedCrop
+                  ? isCropBookmarked(bookmarkedCropIds, activeSelectedCrop.id)
+                  : false
+              }
+              onToggleBookmark={handleToggleBookmark}
               onEdit={(c) => {
-                setSelectedCrop(null);
+                commitNavigation(
+                  { cropId: null, zoomCropId: null, zoomIndex: 0 },
+                  { mode: 'replace', scrollBehavior: 'preserve' }
+                );
                 setEditEntity({ type: 'crop', data: c });
               }}
               onDelete={(c) => {
-                setSelectedCrop(null);
+                commitNavigation(
+                  { cropId: null, zoomCropId: null, zoomIndex: 0 },
+                  { mode: 'replace', scrollBehavior: 'preserve' }
+                );
                 handleDeleteCrop(c);
               }}
               onAddPhotos={handleAddCropPhotos}
               onUpdatePhoto={handleUpdateCropPhoto}
               onDeletePhoto={handleDeleteCropPhoto}
-              onRequestOwnerMode={() => {
-                const session = loginAsOwnerSession();
-                setUser(session.user);
-                setIsOwner(true);
-                showToast(
-                  'info',
-                  `Owner mode enabled (${PRIMARY_OWNER_EMAIL} & ${BUSINESS_CONTACT_EMAIL}). You can now upload, edit, and delete crops and photos.`
-                );
-              }}
+              onRequestSignIn={handleSignIn}
             />
 
             {/* 2b. Full-Screen Uncropped Crop Photo Zoom & Swipe Carousel Modal */}
@@ -1835,13 +2461,15 @@ export default function App() {
                   : []
               }
               initialIndex={zoomState?.initialIndex ?? 0}
-              onClose={() => setZoomState(null)}
+              onClose={closeCropZoom}
               onOpenDetails={
                 activeZoomCrop && (!activeSelectedCrop || activeSelectedCrop.id !== activeZoomCrop.id)
                   ? () => {
                       const target = activeZoomCrop;
-                      setZoomState(null);
-                      setSelectedCrop(target);
+                      commitNavigation(
+                        { cropId: target.id, zoomCropId: null, zoomIndex: 0 },
+                        { mode: 'replace', scrollBehavior: 'preserve' }
+                      );
                     }
                   : undefined
               }
@@ -1850,39 +2478,37 @@ export default function App() {
         );
       })()}
 
-      {/* 3. Google Sheets Connect & Sync Modal */}
-      <GoogleSheetModal
-        isOpen={isSheetModalOpen}
-        onClose={() => setIsSheetModalOpen(false)}
-        accessToken={accessToken}
-        spreadsheetId={connectedSheetId}
-        onSpreadsheetConnected={(id) => {
-          setConnectedSheetId(id);
-          saveStoredSpreadsheetId(id);
-        }}
-        crops={crops}
-        pests={pests}
-        diseases={diseases}
-        tips={tips}
-        onDataLoadedFromSheet={(data) => {
-          if (data.crops.length > 0) {
-            setCrops(prev =>
-              mergeAndNormalizeCrops(data.crops, prev).filter(c => !deletedCropIdsRef.current.has(c.id))
-            );
-          }
-          if (data.pests.length > 0) {
-            setPests(prev => mergeEntitiesByTimestamp(data.pests, prev, deletedPestIdsRef.current));
-          }
-          if (data.diseases.length > 0) {
-            setDiseases(prev => mergeEntitiesByTimestamp(data.diseases, prev, deletedDiseaseIdsRef.current));
-          }
-          if (data.tips.length > 0) {
-            setTips(prev => mergeEntitiesByTimestamp(data.tips, prev, deletedTipIdsRef.current));
-          }
-        }}
-        isOwner={isOwner}
-        userEmail={user?.email}
-      />
+      {/* 3. Owner-Only Private Google Sheets Admin Modal */}
+      {isOwner && (
+        <GoogleSheetModal
+          isOpen={isSheetModalOpen}
+          onClose={() => setIsSheetModalOpen(false)}
+          accessToken={accessToken}
+          onAccessTokenUpdated={(token) => setLocalAccessToken(token)}
+          spreadsheetId={connectedSheetId}
+          onSpreadsheetConnected={(id) => {
+            setConnectedSheetId(id);
+          }}
+          onDataLoadedFromSheet={(data) => {
+            if (data.crops.length > 0) {
+              setCrops(prev =>
+                mergeAndNormalizeCrops(data.crops, prev).filter(c => !deletedCropIdsRef.current.has(c.id))
+              );
+            }
+            if (data.pests.length > 0) {
+              setPests(prev => mergeEntitiesByTimestamp(data.pests, prev, deletedPestIdsRef.current));
+            }
+            if (data.diseases.length > 0) {
+              setDiseases(prev => mergeEntitiesByTimestamp(data.diseases, prev, deletedDiseaseIdsRef.current));
+            }
+            if (data.tips.length > 0) {
+              setTips(prev => mergeEntitiesByTimestamp(data.tips, prev, deletedTipIdsRef.current));
+            }
+          }}
+          isOwner={isOwner}
+          userEmail={user?.email}
+        />
+      )}
 
       {/* 4. Owner Edit / Add Modal */}
       <EditModal

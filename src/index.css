@@ -1,1 +1,33 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", "Noto Sans Devanagari", Georgia, serif;
+  --color-forest: #174D35;
+  --color-cream: #F5F3E8;
+  --color-leaf: #72A85B;
+  --color-gold: #D9A441;
+  --color-charcoal: #26352D;
+  --color-subtle-border: #E5E8DD;
+}
+
+@layer base {
+  html, body {
+    background-color: #F5F3E8;
+    color: #26352D;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

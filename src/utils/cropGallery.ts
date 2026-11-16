@@ -1,4 +1,4 @@
-import { Crop, CropPhoto } from '../types';
+import type { Crop, CropPhoto } from '../types/index.ts';
 
 export const CROP_PHOTO_CAPTIONS = [
   'Seed',

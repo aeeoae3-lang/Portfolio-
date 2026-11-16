@@ -1,5 +1,5 @@
-import { Crop, Pest, Disease, FarmingTip } from '../types';
-import { normalizeCropRecord, resolveCropCategory } from './cropCategories';
+import type { Crop, Pest, Disease, FarmingTip } from '../types/index.ts';
+import { normalizeCropRecord, resolveCropCategory } from './cropCategories.ts';
 
 export const CROP_HEADERS = [
   'ID',
@@ -21,7 +21,19 @@ export const CROP_HEADERS = [
   'Seed Photo',
   'Flowering Stage Photo',
   'Mature Crop Photo',
-  'Updated At'
+  'Updated At',
+  'Origin',
+  'Climate',
+  'Seed Rate',
+  'Sowing Method',
+  'Fertilizer Requirements',
+  'Irrigation',
+  'Harvesting',
+  'Yield',
+  'Uses',
+  'Botanical Family',
+  'Spacing',
+  'Sowing Time'
 ];
 
 export const PEST_HEADERS = [
@@ -94,7 +106,19 @@ export function cropsToRows(crops: Crop[]): (string | number)[][] {
       sanitizeSheetImageCell(c.seedImageUrl),
       sanitizeSheetImageCell(c.floweringImageUrl),
       sanitizeSheetImageCell(c.matureImageUrl),
-      c.updatedAt || ''
+      c.updatedAt || '',
+      c.origin || '',
+      c.climate || '',
+      c.seedRate || '',
+      c.sowingMethod || '',
+      c.fertilizerRequirements || '',
+      c.irrigation || '',
+      c.harvesting || '',
+      c.yield || '',
+      c.uses || '',
+      c.botanical_family || '',
+      c.spacing || '',
+      c.sowingTime || ''
     ]);
   }
   return rows;
@@ -134,7 +158,19 @@ export function rowsToCrops(rows: (string | number)[][]): Crop[] {
         waterRequirement: String(r[11] || ''),
         growthDuration: String(r[12] || ''),
         featured: String(r[13] || '').toUpperCase() === 'TRUE',
-        updatedAt
+        updatedAt,
+        origin: r[20] ? String(r[20]).trim() : undefined,
+        climate: r[21] ? String(r[21]).trim() : undefined,
+        seedRate: r[22] ? String(r[22]).trim() : undefined,
+        sowingMethod: r[23] ? String(r[23]).trim() : undefined,
+        fertilizerRequirements: r[24] ? String(r[24]).trim() : undefined,
+        irrigation: r[25] ? String(r[25]).trim() : undefined,
+        harvesting: r[26] ? String(r[26]).trim() : undefined,
+        yield: r[27] ? String(r[27]).trim() : undefined,
+        uses: r[28] ? String(r[28]).trim() : undefined,
+        botanical_family: r[29] ? String(r[29]).trim() : undefined,
+        spacing: r[30] ? String(r[30]).trim() : undefined,
+        sowingTime: r[31] ? String(r[31]).trim() : undefined
       })
     );
   }

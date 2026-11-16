@@ -109,6 +109,8 @@ test('Access Control: Both personal and business owner accounts have permission 
   assert.equal(checkIsOwner('KALKOTWARATHARVA77@GMAIL.COM'), true);
   assert.equal(checkIsOwner('agrovya.contact@gmail.com'), true);
   assert.equal(checkIsOwner('AgroVya.Contact@GMAIL.COM'), true);
+  assert.equal(checkIsOwner('kalkotwaratharva77@gmail.com', false), false);
+  assert.equal(checkIsOwner('agrovya.contact@gmail.com', false), false);
   assert.equal(checkIsOwner('student@agri-college.edu'), false);
   assert.equal(checkIsOwner('farmer_john@gmail.com'), false);
   assert.equal(checkIsOwner(null), false);

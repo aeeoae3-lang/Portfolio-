@@ -1,4 +1,18 @@
-export type SectionType = 'home' | 'crops' | 'pests' | 'diseases' | 'tips' | 'about';
+export type SectionType =
+  | 'home'
+  | 'crops'
+  | 'knowledge'
+  | 'farmer'
+  | 'student'
+  | 'weather'
+  | 'glossary'
+  | 'articles'
+  | 'pests'
+  | 'diseases'
+  | 'tips'
+  | 'about'
+  | 'ai-assistant'
+  | 'crop-doctor';
 
 export type CropCategory =
   | 'Cereals'
@@ -26,6 +40,7 @@ export interface Crop {
   commonName: string;
   scientificName: string;
   family: string;
+  botanical_family?: string;
   cropCategory: CropCategory | string;
   category?: CropCategory | string;
   subcategory?: VegetableSubcategory | string;
@@ -41,6 +56,17 @@ export interface Crop {
   soilType?: string;
   waterRequirement?: string;
   growthDuration?: string;
+  origin?: string;
+  climate?: string;
+  seedRate?: string;
+  spacing?: string;
+  sowingTime?: string;
+  sowingMethod?: string;
+  fertilizerRequirements?: string;
+  irrigation?: string;
+  harvesting?: string;
+  yield?: string;
+  uses?: string;
   featured?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -115,3 +141,108 @@ export interface SearchResultItem {
   badge: string;
   item: Crop | Pest | Disease | FarmingTip;
 }
+
+export type UserRole = 'owner' | 'farmer' | 'student';
+
+export interface UserProfile {
+  userId: string;
+  email: string;
+  displayName?: string;
+  photoURL?: string;
+  role: UserRole;
+  bookmarkedCrops: string[];
+  lastLoginAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type AiLanguage = 'en' | 'hi' | 'mr';
+
+export interface AiGroundedCropRef {
+  id: string;
+  commonName: string;
+  scientificName: string;
+  family: string;
+  cropCategory: string;
+  season?: string;
+}
+
+export interface AiGroundedPestRef {
+  id: string;
+  name: string;
+  scientificName: string;
+  severity: 'Low' | 'Moderate' | 'High';
+  affectedCrops: string[];
+}
+
+export interface AiGroundedDiseaseRef {
+  id: string;
+  name: string;
+  causalOrganism: string;
+  pathogenType: 'Fungal' | 'Bacterial' | 'Viral' | 'Nematode';
+  affectedCrops: string[];
+}
+
+export interface AiGroundedTipRef {
+  id: string;
+  title: string;
+  category: string;
+}
+
+export interface AiGroundedContextRefs {
+  crops: AiGroundedCropRef[];
+  pests: AiGroundedPestRef[];
+  diseases: AiGroundedDiseaseRef[];
+  tips: AiGroundedTipRef[];
+}
+
+export interface AiChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: string;
+  groundedRefs?: AiGroundedContextRefs;
+  usedDatabase?: boolean;
+}
+
+export interface AiChatSession {
+  id: string;
+  title: string;
+  language: AiLanguage;
+  messages: AiChatMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AiCropDoctorCondition {
+  name: string;
+  category: 'Disease' | 'Pest' | 'Nutrient Deficiency' | 'Abiotic Stress' | 'Healthy / No Major Issue';
+  likelihood: string;
+  reasoning: string;
+}
+
+export interface AiCropDoctorReport {
+  cropIdentified: string;
+  overallObservation: string;
+  visibleSymptoms: string[];
+  possibleConditions: AiCropDoctorCondition[];
+  possibleCauses: string[];
+  managementPractices: string[];
+  preventiveMeasures: string[];
+  uncertaintyAndExpertNote: string;
+  groundedRefs?: AiGroundedContextRefs;
+}
+
+export interface AiServiceStatus {
+  configured: boolean;
+  model: string;
+  authenticated: boolean;
+  role: UserRole | 'guest';
+  quota: {
+    remainingDaily: number;
+    dailyLimit: number;
+    windowRemaining: number;
+    windowLimit: number;
+  };
+}
+

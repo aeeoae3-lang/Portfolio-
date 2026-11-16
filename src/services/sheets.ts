@@ -1,206 +1,121 @@
 import { Crop, Pest, Disease, FarmingTip } from '../types';
-import {
-  cropsToRows,
-  rowsToCrops,
-  pestsToRows,
-  rowsToPests,
-  diseasesToRows,
-  rowsToDiseases,
-  tipsToRows,
-  rowsToTips
-} from '../utils/sheetMapper';
+import { getFirebaseIdToken } from './auth';
 
-const STORAGE_KEY_SPREADSHEET_ID = 'agri_google_sheet_id';
-
-export function getStoredSpreadsheetId(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEY_SPREADSHEET_ID);
-  } catch {
-    return null;
-  }
+// Wipe any legacy leaked spreadsheet ID from client localStorage on module load
+try {
+  localStorage.removeItem('agri_google_sheet_id');
+} catch {
+  // ignore
 }
 
-export function saveStoredSpreadsheetId(id: string | null) {
-  try {
-    if (id) {
-      localStorage.setItem(STORAGE_KEY_SPREADSHEET_ID, id);
-    } else {
-      localStorage.removeItem(STORAGE_KEY_SPREADSHEET_ID);
-    }
-  } catch {
-    // ignore
+export interface ServerSheetsStatus {
+  connected: boolean;
+  spreadsheetId: string | null;
+  spreadsheetUrl: string | null;
+  lastSyncedAt: string | null;
+  hasServerServiceAccount: boolean;
+}
+
+async function buildOwnerHeaders(googleAccessToken?: string | null): Promise<Record<string, string>> {
+  const idToken = await getFirebaseIdToken();
+  if (!idToken) {
+    throw new Error('Owner authentication required.');
   }
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${idToken}`,
+    'Content-Type': 'application/json'
+  };
+  if (googleAccessToken && googleAccessToken.trim()) {
+    headers['x-google-access-token'] = googleAccessToken.trim();
+  }
+  return headers;
+}
+
+async function handleApiResponse<T>(res: Response): Promise<T> {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as any)?.error || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export async function getServerSheetsStatus(): Promise<ServerSheetsStatus> {
+  const headers = await buildOwnerHeaders();
+  const res = await fetch('/api/sheets/status', { headers });
+  return handleApiResponse<ServerSheetsStatus>(res);
 }
 
 /**
- * Creates a brand new Google Spreadsheet titled "AgroVya Database" with 4 formatted sheets:
- * Crops, Pests, Diseases, and FarmingTips, populated with initial seed data.
+ * Owner-only: Creates a private Google Spreadsheet through the secure backend proxy.
  */
 export async function createAgroVyaSpreadsheet(
-  accessToken: string,
-  initialData: { crops: Crop[]; pests: Pest[]; diseases: Disease[]; tips: FarmingTip[] }
+  accessToken: string | null
 ): Promise<{ spreadsheetId: string; spreadsheetUrl: string }> {
-  // 1. Create spreadsheet with 4 sheets
-  const createPayload = {
-    properties: {
-      title: `AgroVya Agriculture Database (${new Date().toLocaleDateString()})`
-    },
-    sheets: [
-      { properties: { title: 'Crops', gridProperties: { frozenRowCount: 1 } } },
-      { properties: { title: 'Pests', gridProperties: { frozenRowCount: 1 } } },
-      { properties: { title: 'Diseases', gridProperties: { frozenRowCount: 1 } } },
-      { properties: { title: 'FarmingTips', gridProperties: { frozenRowCount: 1 } } }
-    ]
-  };
-
-  const createRes = await fetch('https://sheets.googleapis.com/v4/spreadsheets', {
+  const headers = await buildOwnerHeaders(accessToken);
+  const res = await fetch('/api/sheets/create', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(createPayload)
+    headers,
+    body: JSON.stringify({})
   });
-
-  if (!createRes.ok) {
-    const errorText = await createRes.text();
-    throw new Error(`Failed to create Google Spreadsheet: ${errorText}`);
-  }
-
-  const createdData = await createRes.json();
-  const spreadsheetId = createdData.spreadsheetId;
-  const spreadsheetUrl = createdData.spreadsheetUrl || `https://docs.google.com/spreadsheets/d/${spreadsheetId}/edit`;
-
-  // 2. Populate initial data rows
-  const cropRows = cropsToRows(initialData.crops);
-  const pestRows = pestsToRows(initialData.pests);
-  const diseaseRows = diseasesToRows(initialData.diseases);
-  const tipRows = tipsToRows(initialData.tips);
-
-  const batchUpdateValuesPayload = {
-    valueInputOption: 'USER_ENTERED',
-    data: [
-      { range: 'Crops!A1', values: cropRows },
-      { range: 'Pests!A1', values: pestRows },
-      { range: 'Diseases!A1', values: diseaseRows },
-      { range: 'FarmingTips!A1', values: tipRows }
-    ]
-  };
-
-  const populateRes = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(batchUpdateValuesPayload)
-    }
-  );
-
-  if (!populateRes.ok) {
-    console.warn('Batch update values partially failed, spreadsheet was created.');
-  }
-
-  saveStoredSpreadsheetId(spreadsheetId);
-  return { spreadsheetId, spreadsheetUrl };
+  return handleApiResponse<{ spreadsheetId: string; spreadsheetUrl: string }>(res);
 }
 
 /**
- * Fetches all agricultural records from the connected Google Sheet
+ * Owner-only: Connects an existing private Google Sheet and loads data via backend proxy.
+ */
+export async function connectAgroVyaSpreadsheet(
+  accessToken: string | null,
+  spreadsheetIdOrUrl: string
+): Promise<{
+  spreadsheetId: string;
+  spreadsheetUrl: string;
+  data: { crops: Crop[]; pests: Pest[]; diseases: Disease[]; tips: FarmingTip[] };
+}> {
+  const headers = await buildOwnerHeaders(accessToken);
+  const res = await fetch('/api/sheets/connect', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ spreadsheetId: spreadsheetIdOrUrl })
+  });
+  return handleApiResponse(res);
+}
+
+/**
+ * Owner-only: Fetches latest records from private Google Sheet via backend proxy.
  */
 export async function fetchAllSheetData(
-  accessToken: string,
-  spreadsheetId: string
+  accessToken: string | null,
+  spreadsheetId?: string
 ): Promise<{
   crops: Crop[];
   pests: Pest[];
   diseases: Disease[];
   tips: FarmingTip[];
 }> {
-  // Query ranges across the 4 sheets (A1:T500 preserves Category, Subcategory, 3 Stage Photos, and Updated At)
-  const ranges = ['Crops!A1:T500', 'Pests!A1:J500', 'Diseases!A1:J500', 'FarmingTips!A1:I500'];
-  const queryParams = ranges.map(r => `ranges=${encodeURIComponent(r)}`).join('&');
-
-  const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${queryParams}`,
-    {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    }
-  );
-
-  if (!res.ok) {
-    const errorBody = await res.text();
-    throw new Error(`Failed to load Google Sheet data (${res.status}): ${errorBody}`);
-  }
-
-  const result = await res.json();
-  const valueRanges = result.valueRanges || [];
-
-  const cropRows = valueRanges[0]?.values || [];
-  const pestRows = valueRanges[1]?.values || [];
-  const diseaseRows = valueRanges[2]?.values || [];
-  const tipRows = valueRanges[3]?.values || [];
-
-  const crops = rowsToCrops(cropRows);
-  const pests = rowsToPests(pestRows);
-  const diseases = rowsToDiseases(diseaseRows);
-  const tips = rowsToTips(tipRows);
-
-  return { crops, pests, diseases, tips };
+  const headers = await buildOwnerHeaders(accessToken);
+  const res = await fetch('/api/sheets/pull', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(spreadsheetId ? { spreadsheetId } : {})
+  });
+  const payload = await handleApiResponse<{
+    data: { crops: Crop[]; pests: Pest[]; diseases: Disease[]; tips: FarmingTip[] };
+  }>(res);
+  return payload.data;
 }
 
 /**
- * Sync entire current app dataset into Google Sheets (Overwrites/refreshes sheets with latest edits)
+ * Owner-only: Pushes server catalog edits to private Google Sheet via backend proxy.
  */
 export async function pushFullDataToSheet(
-  accessToken: string,
-  spreadsheetId: string,
-  data: { crops: Crop[]; pests: Pest[]; diseases: Disease[]; tips: FarmingTip[] }
+  accessToken: string | null,
+  spreadsheetId?: string
 ): Promise<void> {
-  const cropRows = cropsToRows(data.crops);
-  const pestRows = pestsToRows(data.pests);
-  const diseaseRows = diseasesToRows(data.diseases);
-  const tipRows = tipsToRows(data.tips);
-
-  // Clear existing ranges first
-  await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchClear`, {
+  const headers = await buildOwnerHeaders(accessToken);
+  const res = await fetch('/api/sheets/push', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      ranges: ['Crops!A1:Z500', 'Pests!A1:Z500', 'Diseases!A1:Z500', 'FarmingTips!A1:Z500']
-    })
+    headers,
+    body: JSON.stringify(spreadsheetId ? { spreadsheetId } : {})
   });
-
-  // Write new data
-  const batchUpdateValuesPayload = {
-    valueInputOption: 'USER_ENTERED',
-    data: [
-      { range: 'Crops!A1', values: cropRows },
-      { range: 'Pests!A1', values: pestRows },
-      { range: 'Diseases!A1', values: diseaseRows },
-      { range: 'FarmingTips!A1', values: tipRows }
-    ]
-  };
-
-  const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchUpdate`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(batchUpdateValuesPayload)
-    }
-  );
-
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Failed to update Google Sheet: ${err}`);
-  }
+  await handleApiResponse(res);
 }

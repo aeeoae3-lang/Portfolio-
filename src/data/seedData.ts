@@ -1,4 +1,5 @@
-import { Crop, Pest, Disease, FarmingTip } from '../types';
+import type { Crop, Pest, Disease, FarmingTip } from '../types/index.ts';
+import { EXISTING_SPICE_ENRICHMENTS, SPICE_CONDIMENT_CROPS } from './spicesData.ts';
 
 export const INITIAL_CROPS: Crop[] = [
   // 1. CEREALS
@@ -161,7 +162,7 @@ export const INITIAL_CROPS: Crop[] = [
     shape: 'Spherical to sub-globose smooth seed',
     size: '6 to 9 mm length, 5 to 7 mm width, 1000-seed weight: 120–160 grams',
     description: 'Known as the "Miracle Bean", soybean serves dual roles as a primary oilseed containing 18–22% oil and a powerhouse protein crop with over 40% complete amino acid protein. A foundation of global food security and animal nutrition.',
-    imageUrl: 'https://images.unsplash.com/photo-1599420186946-7b6fb4e297f0?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: '/assets/images/discover_soybean_crop_1794716663927.jpg',
     season: 'Kharif / Monsoon',
     soilType: 'Deep, fertile well-drained loams rich in organic matter (pH 6.5 – 7.5)',
     waterRequirement: '450 - 650 mm',
@@ -184,6 +185,44 @@ export const INITIAL_CROPS: Crop[] = [
     soilType: 'Light, friable well-drained sandy loam soil for easy peg penetration (pH 6.0 – 7.0)',
     waterRequirement: '500 - 700 mm',
     growthDuration: '105 - 125 days',
+    featured: false
+  },
+  {
+    id: 'crop-castor',
+    commonName: 'Castor',
+    scientificName: 'Ricinus communis',
+    family: 'Euphorbiaceae',
+    botanical_family: 'Euphorbiaceae',
+    cropCategory: 'Oilseeds',
+    category: 'Oilseeds',
+    colour: 'Mottled mahogany-brown, grey, and creamy white glossy seed coat',
+    shape: 'Oval flattened bean-like seed with a prominent caruncle at the hilum end',
+    size: '10 to 16 mm length, 6 to 9 mm width, 100-seed weight: 25–45 grams',
+    description: 'Castor is an industrial non-edible oilseed crop yielding 45–52% ricinoleic-acid-rich oil used in lubricants, bio-polymers, cosmetics, and pharmaceuticals. Thrives in semi-arid Kharif soils with deep taproot drought resilience.',
+    imageUrl: 'https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&w=1200&q=80',
+    season: 'Kharif / Monsoon (June - December)',
+    soilType: 'Deep well-drained sandy loam to red soils (pH 6.0 – 7.8)',
+    waterRequirement: '400 - 650 mm (Drought hardy)',
+    growthDuration: '150 - 210 days',
+    featured: false
+  },
+  {
+    id: 'crop-linseed',
+    commonName: 'Linseed (Flax)',
+    scientificName: 'Linum usitatissimum',
+    family: 'Linaceae',
+    botanical_family: 'Linaceae',
+    cropCategory: 'Oilseeds',
+    category: 'Oilseeds',
+    colour: 'Glossy golden-amber to mahogany-brown flattened oval seed',
+    shape: 'Smooth tear-drop lenticular seed with mucilaginous testa when moistened',
+    size: '4 to 6 mm length, 2 to 3 mm width, 1000-seed weight: 5–8 grams',
+    description: 'Linseed (Flaxseed) is an ancient Rabi winter oilseed and dual-purpose flax fibre crop celebrated for omega-3 alpha-linolenic acid (ALA) dietary oil and fast-drying industrial linseed oil.',
+    imageUrl: 'https://images.unsplash.com/photo-1589927986089-35812388d1f4?auto=format&fit=crop&w=1200&q=80',
+    season: 'Rabi / Winter (October - March)',
+    soilType: 'Deep moisture-retentive clay loam to alluvial black soils (pH 6.0 – 7.5)',
+    waterRequirement: '250 - 400 mm',
+    growthDuration: '120 - 140 days',
     featured: false
   },
 
@@ -224,6 +263,25 @@ export const INITIAL_CROPS: Crop[] = [
     growthDuration: '110 - 130 days',
     featured: false
   },
+  {
+    id: 'crop-hemp',
+    commonName: 'Industrial Hemp',
+    scientificName: 'Cannabis sativa',
+    family: 'Cannabaceae',
+    botanical_family: 'Cannabaceae',
+    cropCategory: 'Fibre Crops',
+    category: 'Fibre Crops',
+    colour: 'Mottled greenish-grey to bronze ovoid achene; long silvery-tan bast fibre',
+    shape: 'Slightly compressed ovate nutlet (achene) with fine netted pericarp',
+    size: 'Seed: 3.5 to 5 mm; tall straight stalk height: 2.0 to 3.5 meters',
+    description: 'Industrial Hemp is a fast-growing bast-fibre and oilseed crop cultivated for high-tensile natural textiles, hurd bio-composites, hempcrete construction materials, and balanced omega fatty acid seed oil.',
+    imageUrl: 'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=1200&q=80',
+    season: 'Kharif & Zaid (Spring-Summer sowing March - July)',
+    soilType: 'Well-aerated fertile silt loam rich in calcium and organic matter (pH 6.5 – 7.5)',
+    waterRequirement: '500 - 700 mm',
+    growthDuration: '90 - 120 days',
+    featured: false
+  },
 
   // 5. SPICES AND CONDIMENTS
   {
@@ -242,7 +300,8 @@ export const INITIAL_CROPS: Crop[] = [
     soilType: 'Humus-rich clay loam or lateritic soil with high drainage (pH 5.0 – 6.5)',
     waterRequirement: '2000 - 3000 mm',
     growthDuration: 'Perennial vine, commercial harvest from 3rd year onwards',
-    featured: false
+    featured: false,
+    ...EXISTING_SPICE_ENRICHMENTS['crop-blackpepper']
   },
   {
     id: 'crop-cumin',
@@ -260,8 +319,10 @@ export const INITIAL_CROPS: Crop[] = [
     soilType: 'Well-drained fertile sandy loam to loamy soil (pH 6.8 – 8.0)',
     waterRequirement: '200 - 350 mm (Requires dry cool weather at seed set)',
     growthDuration: '105 - 120 days',
-    featured: false
+    featured: false,
+    ...EXISTING_SPICE_ENRICHMENTS['crop-cumin']
   },
+  ...SPICE_CONDIMENT_CROPS,
 
   // 6. DRUG CROPS
   {
@@ -419,6 +480,26 @@ export const INITIAL_CROPS: Crop[] = [
     growthDuration: '80 - 110 days',
     featured: false
   },
+  {
+    id: 'crop-sweet-potato',
+    commonName: 'Sweet Potato',
+    scientificName: 'Ipomoea batatas',
+    family: 'Convolvulaceae',
+    botanical_family: 'Convolvulaceae',
+    cropCategory: 'Vegetables',
+    category: 'Vegetables',
+    subcategory: 'Root and Tuber Vegetables',
+    colour: 'Copper-red, purple, or creamy-tan smooth periderm with orange beta-carotene flesh',
+    shape: 'Spindle-shaped to fusiform enlarged storage root tapering at both ends',
+    size: 'Storage root: 12 to 22 cm length, 5 to 9 cm diameter, weight: 150 to 450 grams',
+    description: 'Sweet Potato is a trailing Convolvulaceae vine producing nutrient-dense storage roots rich in beta-carotene (Vitamin A precursor), complex carbohydrates, and dietary fibre. Propagated cleanly through stem vine cuttings.',
+    imageUrl: 'https://images.unsplash.com/photo-1596097635121-14b63b7a0c19?auto=format&fit=crop&w=1200&q=80',
+    season: 'Kharif & Zaid (Monsoon June - Oct / Summer planting)',
+    soilType: 'Loose sandy loam to light red loam for uniform root expansion (pH 5.5 – 6.8)',
+    waterRequirement: '500 - 750 mm',
+    growthDuration: '105 - 125 days',
+    featured: false
+  },
 
   // Subcategory 3: Fruiting Vegetables
   {
@@ -457,6 +538,26 @@ export const INITIAL_CROPS: Crop[] = [
     soilType: 'Silt loam to clay loam rich in organic matter (pH 6.0 – 7.0)',
     waterRequirement: '500 - 700 mm',
     growthDuration: '100 - 130 days',
+    featured: false
+  },
+  {
+    id: 'crop-cucumber',
+    commonName: 'Cucumber (Kheera)',
+    scientificName: 'Cucumis sativus',
+    family: 'Cucurbitaceae',
+    botanical_family: 'Cucurbitaceae',
+    cropCategory: 'Vegetables',
+    category: 'Vegetables',
+    subcategory: 'Fruiting Vegetables',
+    colour: 'Fresh emerald green to mottled dark green crisp rind with pale succulent flesh',
+    shape: 'Elongated cylindrical pepo fruit with subtle longitudinal ridges and white flat seeds',
+    size: '15 to 25 cm length, 4 to 6 cm diameter, weight: 180 to 320 grams',
+    description: 'Cucumber is a signature fast-maturing Zaid summer and Kharif Cucurbitaceae vine vegetable grown on trellises or mulched raised beds. High water-use efficiency under drip irrigation and valued for crisp hydration.',
+    imageUrl: 'https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=1200&q=80',
+    season: 'Zaid (Summer Feb - May) & Kharif (June - Sep)',
+    soilType: 'Well-drained sandy loam rich in well-rotted compost (pH 6.0 – 7.0)',
+    waterRequirement: '350 - 500 mm (Frequent light drip irrigation)',
+    growthDuration: '50 - 65 days to first picking',
     featured: false
   },
 
@@ -537,6 +638,44 @@ export const INITIAL_CROPS: Crop[] = [
     soilType: 'Deep, rich loamy soil with minimum 1.5 m depth and good aeration (pH 6.0 – 6.8)',
     waterRequirement: '900 - 1100 mm',
     growthDuration: 'Perennial orchard tree; fruit matures in 130–160 days from bloom',
+    featured: false
+  },
+  {
+    id: 'crop-banana',
+    commonName: 'Banana (Kela)',
+    scientificName: 'Musa paradisiaca',
+    family: 'Musaceae',
+    botanical_family: 'Musaceae',
+    cropCategory: 'Fruits',
+    category: 'Fruits',
+    colour: 'Bright golden yellow peel when ripe with creamy ivory-sweet starchy pulp',
+    shape: 'Curved elongated parthenocarpic berry borne in dense spiral hands on a pendulous bunch',
+    size: 'Finger length: 15 to 22 cm; commercial bunch weight: 20 to 35 kg',
+    description: 'Banana is a giant herbaceous monocot fruit crop of family Musaceae cultivated widely using tissue-cultured plantlets (Grand Naine) under drip fertigation. Provides year-round energy, potassium, and vitamin B6.',
+    imageUrl: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=1200&q=80',
+    season: 'Kharif / Monsoon planting (June - August); harvested year-round',
+    soilType: 'Deep, rich well-drained alluvial or loamy clay soil (pH 6.0 – 7.5)',
+    waterRequirement: '1800 - 2200 mm (High moisture via drip fertigation)',
+    growthDuration: '11 - 13 months from planting to bunch harvest',
+    featured: false
+  },
+  {
+    id: 'crop-watermelon',
+    commonName: 'Watermelon (Tarbooz)',
+    scientificName: 'Citrullus lanatus',
+    family: 'Cucurbitaceae',
+    botanical_family: 'Cucurbitaceae',
+    cropCategory: 'Fruits',
+    category: 'Fruits',
+    colour: 'Striped dark-and-light green thick rind enclosing vibrant crimson sweet flesh',
+    shape: 'Large round to oblong smooth pepo fruit with dark brown or black seeds',
+    size: 'Diameter: 20 to 35 cm, fruit weight: 4 to 10 kg',
+    description: 'Watermelon is the flagship dry-summer Zaid vine fruit of family Cucurbitaceae, cultivated extensively in riverbeds and mulched sandy loams for refreshing lycopene-rich sweet flesh during peak hot months.',
+    imageUrl: 'https://images.unsplash.com/photo-1589984662646-e7b2e4962f18?auto=format&fit=crop&w=1200&q=80',
+    season: 'Zaid (Summer Jan - May)',
+    soilType: 'Warm sandy loam or alluvial riverbed soils with rapid drainage (pH 6.0 – 7.0)',
+    waterRequirement: '400 - 600 mm (Reduce water during fruit sugar ripening)',
+    growthDuration: '80 - 100 days',
     featured: false
   },
 

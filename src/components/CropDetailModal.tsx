@@ -1,15 +1,20 @@
 import React from 'react';
-import { X, Sparkles, Droplets, Sun, Sprout, Clock, Layers, Edit3, Trash2, Tag, ZoomIn, ShieldCheck, Camera } from 'lucide-react';
+import { X, ArrowLeft, Sparkles, Droplets, Sun, Sprout, Clock, Layers, Edit3, Trash2, Tag, ZoomIn, ShieldCheck, Camera, Bookmark } from 'lucide-react';
 import { Crop, CropPhoto } from '../types';
 import { resolveCropCategory, resolveVegetableSubcategory } from '../utils/cropCategories';
+import { resolveStudentCropRow } from '../utils/studentAgronomy';
 import { CropGallerySection } from './CropGallerySection';
 
 interface CropDetailModalProps {
   crop: Crop | null;
   galleryPhotos: CropPhoto[];
   onClose: () => void;
+  backLabel?: string;
   onZoom?: (crop: Crop, photoIndex?: number) => void;
   isOwner: boolean;
+  isSignedIn?: boolean;
+  isBookmarked?: boolean;
+  onToggleBookmark?: (crop: Crop) => void;
   onEdit?: (crop: Crop) => void;
   onDelete?: (crop: Crop) => void;
   onAddPhotos: (
@@ -18,7 +23,7 @@ interface CropDetailModalProps {
   ) => Promise<void> | void;
   onUpdatePhoto: (crop: Crop, photo: CropPhoto) => Promise<void> | void;
   onDeletePhoto: (crop: Crop, photo: CropPhoto) => Promise<void> | void;
-  onRequestOwnerMode?: () => void;
+  onRequestSignIn?: () => void;
 }
 
 const FALLBACK_STAGE_IMAGE =
@@ -28,30 +33,35 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   crop,
   galleryPhotos,
   onClose,
+  backLabel,
   onZoom,
   isOwner,
+  isSignedIn = false,
+  isBookmarked = false,
+  onToggleBookmark,
   onEdit,
   onDelete,
   onAddPhotos,
   onUpdatePhoto,
   onDeletePhoto,
-  onRequestOwnerMode
+  onRequestSignIn
 }) => {
   if (!crop) return null;
 
   const category = resolveCropCategory(crop);
   const vegetableSubcategory = category === 'Vegetables' ? resolveVegetableSubcategory(crop) : null;
+  const resolvedAgronomy = resolveStudentCropRow(crop, 1);
   const heroImageUrl = galleryPhotos[0]?.imageUrl || crop.matureImageUrl || crop.imageUrl;
 
   const stageSlots = [
     {
       key: 'seed',
-      label: 'Seed Photo',
+      label: 'Seed / Planting Material',
       imageUrl:
         crop.seedImageUrl ||
         galleryPhotos.find(p => p.caption.toLowerCase() === 'seed')?.imageUrl ||
         '',
-      emptyHint: 'No Seed Photo uploaded'
+      emptyHint: 'No Seed / Planting Photo uploaded'
     },
     {
       key: 'flowering',
@@ -87,8 +97,30 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
         aria-labelledby="crop-modal-title"
         data-testid="crop-detail-modal"
       >
+        {/* Top Modal Back Navigation Bar */}
+        <div className="px-4 sm:px-6 py-2.5 bg-white border-b border-stone-200 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            data-testid="crop-detail-back-btn"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>{backLabel || 'Back'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors cursor-pointer"
+            aria-label="Close modal"
+          >
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+        </div>
+
         {/* Header Media */}
-        <div className="relative h-60 sm:h-76 w-full bg-stone-900 group">
+        <div className="relative h-56 sm:h-72 w-full bg-stone-900 group">
           <button
             type="button"
             onClick={() => onZoom?.(crop, 0)}
@@ -145,16 +177,6 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 {crop.scientificName}
               </p>
             </div>
-          </button>
-
-          {/* Close Button (sibling outside photo zoom button) */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-black/55 hover:bg-black/80 text-white transition-all cursor-pointer"
-            aria-label="Close modal"
-          >
-            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -241,11 +263,12 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
             crop={crop}
             photos={galleryPhotos}
             isOwner={isOwner}
+            isSignedIn={isSignedIn}
             onOpenPhoto={(idx) => onZoom?.(crop, idx)}
             onAddPhotos={onAddPhotos}
             onUpdatePhoto={onUpdatePhoto}
             onDeletePhoto={onDeletePhoto}
-            onRequestOwnerMode={onRequestOwnerMode}
+            onRequestSignIn={onRequestSignIn}
           />
 
           {/* Morphological Physical Traits */}
@@ -281,12 +304,26 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
             </p>
           </div>
 
-          {/* Cultivation & Environmental Requirements */}
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-3">
-              Cultivation & Growing Conditions
+          {/* Cultivation, Agronomic Practices & Culinary/Economic Uses */}
+          <div className="space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+              Cultivation, Agronomic Requirements &amp; Harvest Guide
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              {crop.origin && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                  <span className="font-bold text-stone-800 block">Origin</span>
+                  <span className="text-stone-600">{crop.origin}</span>
+                </div>
+              )}
+
+              {crop.climate && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                  <span className="font-bold text-stone-800 block">Climate</span>
+                  <span className="text-stone-600">{crop.climate}</span>
+                </div>
+              )}
+
               <div className="flex items-start gap-3 p-3 bg-stone-50 rounded-xl border border-stone-100">
                 <Sun className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                 <div>
@@ -298,18 +335,57 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
               <div className="flex items-start gap-3 p-3 bg-stone-50 rounded-xl border border-stone-100">
                 <Sprout className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-stone-800 block">Soil Preferences</span>
+                  <span className="font-bold text-stone-800 block">Soil Requirements</span>
                   <span className="text-stone-600">{crop.soilType || 'Loamy fertile soil'}</span>
                 </div>
+              </div>
+
+              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                <span className="font-bold text-stone-800 block">Seed Rate / Planting Material</span>
+                <span className="text-stone-600">{resolvedAgronomy.seedRate}</span>
+              </div>
+
+              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                <span className="font-bold text-stone-800 block">Recommended Spacing</span>
+                <span className="text-stone-600">{resolvedAgronomy.spacing}</span>
+              </div>
+
+              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                <span className="font-bold text-stone-800 block">Sowing Time</span>
+                <span className="text-stone-600">{resolvedAgronomy.sowingTime}</span>
+              </div>
+
+              {crop.sowingMethod && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                  <span className="font-bold text-stone-800 block">Sowing / Planting Method</span>
+                  <span className="text-stone-600">{crop.sowingMethod}</span>
+                </div>
+              )}
+
+              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                <span className="font-bold text-stone-800 block">Fertilizer Requirements</span>
+                <span className="text-stone-600">{resolvedAgronomy.fertilizerRecommendation}</span>
               </div>
 
               <div className="flex items-start gap-3 p-3 bg-stone-50 rounded-xl border border-stone-100">
                 <Droplets className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-stone-800 block">Water & Irrigation</span>
-                  <span className="text-stone-600">{crop.waterRequirement || 'Moderate moisture requirements'}</span>
+                  <span className="font-bold text-stone-800 block">Irrigation &amp; Water Requirement</span>
+                  <span className="text-stone-600">{resolvedAgronomy.irrigation}</span>
                 </div>
               </div>
+
+              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                <span className="font-bold text-stone-800 block">Harvesting</span>
+                <span className="text-stone-600">{resolvedAgronomy.harvesting}</span>
+              </div>
+
+              {crop.yield && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                  <span className="font-bold text-stone-800 block">Expected Yield</span>
+                  <span className="text-stone-600">{crop.yield}</span>
+                </div>
+              )}
 
               <div className="flex items-start gap-3 p-3 bg-stone-50 rounded-xl border border-stone-100">
                 <Clock className="w-5 h-5 text-stone-600 shrink-0 mt-0.5" />
@@ -319,6 +395,15 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {crop.uses && (
+              <div className="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100 text-xs sm:text-sm">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block mb-1">
+                  Culinary, Industrial &amp; Medicinal Uses
+                </span>
+                <p className="text-stone-700 leading-relaxed">{crop.uses}</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -329,6 +414,23 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onToggleBookmark && (
+              <button
+                type="button"
+                onClick={() => onToggleBookmark(crop)}
+                aria-pressed={isBookmarked}
+                data-testid="modal-bookmark-btn"
+                className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  isBookmarked
+                    ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
+                    : 'bg-white text-stone-700 border-stone-300 hover:text-emerald-700 hover:border-emerald-300'
+                }`}
+              >
+                <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
+                <span>{isBookmarked ? 'Saved' : 'Save Crop'}</span>
+              </button>
+            )}
+
             {isOwner ? (
               <>
                 <button
@@ -353,14 +455,15 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 </button>
               </>
             ) : (
-              onRequestOwnerMode && (
+              !isSignedIn &&
+              onRequestSignIn && (
                 <button
                   type="button"
-                  onClick={onRequestOwnerMode}
+                  onClick={onRequestSignIn}
                   className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Owner: Edit / Delete</span>
+                  <span>Owner Sign-In</span>
                 </button>
               )
             )}

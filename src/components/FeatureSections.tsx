@@ -1,154 +1,437 @@
 import React from 'react';
-import { Wheat, Bug, ShieldAlert, Lightbulb, ArrowUpRight, BookOpen, Sparkles, CheckCircle2 } from 'lucide-react';
-import { SectionType } from '../types';
+import {
+  Wheat,
+  Sprout,
+  Bug,
+  CloudSun,
+  GraduationCap,
+  Tractor,
+  BookOpenText,
+  Newspaper,
+  ArrowRight,
+  ShieldCheck,
+  Users,
+  Leaf,
+  Bot,
+  Camera,
+  CheckCircle2
+} from 'lucide-react';
+import { Crop, SectionType } from '../types';
+import { AppLanguage, getTranslations } from '../utils/i18n';
+import { WeatherAdvisorySection } from './AgroPortalSections';
+import discoverSoybeanImg from '../assets/images/discover_soybean_crop_1794716663927.jpg';
 
 interface FeatureSectionsProps {
+  language: AppLanguage;
   onNavigate: (section: SectionType) => void;
+  soybeanCrop: Crop | null;
+  onSelectCrop: (crop: Crop) => void;
   cropCount: number;
-  pestCount: number;
-  diseaseCount: number;
-  tipCount: number;
 }
 
 export const FeatureSections: React.FC<FeatureSectionsProps> = ({
+  language,
   onNavigate,
-  cropCount,
-  pestCount,
-  diseaseCount,
-  tipCount
+  soybeanCrop,
+  onSelectCrop,
+  cropCount
 }) => {
-  const features = [
+  const t = getTranslations(language);
+
+  const exploreCards: {
+    id: SectionType;
+    title: string;
+    desc: string;
+    icon: React.ComponentType<{ className?: string }>;
+    accentBg: string;
+  }[] = [
     {
-      id: 'crops' as SectionType,
-      title: 'Crop Library',
-      badge: `${cropCount} Species`,
+      id: 'crops',
+      title: t.explore.cards.cropLibrary.title,
+      desc: t.explore.cards.cropLibrary.desc,
       icon: Wheat,
-      iconBg: 'bg-amber-100 text-amber-700',
-      gradient: 'from-amber-500/10 to-emerald-500/5',
-      borderColor: 'border-amber-200/80 hover:border-amber-400',
-      description: 'Comprehensive botanical profiles across 12 categories including Cereals, Pulses, Oilseeds, Vegetables, Fruits, Flowers, and Medicinal Plants—complete with taxonomy, seed morphology, and high-res zoomable photography.',
-      highlights: ['12 agricultural categories', 'Physical grain morphology', 'Ideal soil & seasonal cycles', 'Zoomable crop photography'],
-      cta: 'Explore Crop Library'
+      accentBg: 'bg-[#174D35]/10 text-[#174D35]'
     },
     {
-      id: 'pests' as SectionType,
-      title: 'Pest Guide',
-      badge: `${pestCount} Key Threats`,
+      id: 'tips',
+      title: t.explore.cards.farmingGuide.title,
+      desc: t.explore.cards.farmingGuide.desc,
+      icon: Sprout,
+      accentBg: 'bg-[#72A85B]/15 text-[#174D35]'
+    },
+    {
+      id: 'pests',
+      title: t.explore.cards.pestDisease.title,
+      desc: t.explore.cards.pestDisease.desc,
       icon: Bug,
-      iconBg: 'bg-red-100 text-red-700',
-      gradient: 'from-red-500/10 to-orange-500/5',
-      borderColor: 'border-red-200/80 hover:border-red-400',
-      description: 'Identify destructive agricultural pests like Stem Borers, Aphids, and Planthoppers. Learn symptom signatures, economic threshold levels, and biological pest controls.',
-      highlights: ['Early symptom identification', 'Targeted crop vulnerability', 'Biological parasitoids & predators', 'Eco-friendly organic control'],
-      cta: 'View Pest Guide'
+      accentBg: 'bg-[#D9A441]/20 text-[#26352D]'
     },
     {
-      id: 'diseases' as SectionType,
-      title: 'Disease Information',
-      badge: `${diseaseCount} Pathologies`,
-      icon: ShieldAlert,
-      iconBg: 'bg-purple-100 text-purple-700',
-      gradient: 'from-purple-500/10 to-indigo-500/5',
-      borderColor: 'border-purple-200/80 hover:border-purple-400',
-      description: 'Diagnostic handbook for fungal rusts, bacterial blights, and viral infections. Detailed causal organisms, environmental triggers, and chemical & cultural treatments.',
-      highlights: ['Causal organism classification', 'Leaf, stem & grain symptoms', 'Preventative seed treatments', 'Fungicide & bactericide timing'],
-      cta: 'Inspect Plant Diseases'
+      id: 'weather',
+      title: t.explore.cards.weather.title,
+      desc: t.explore.cards.weather.desc,
+      icon: CloudSun,
+      accentBg: 'bg-[#D9A441]/20 text-[#26352D]'
     },
     {
-      id: 'tips' as SectionType,
-      title: 'Farming Tips',
-      badge: `${tipCount} Field Guides`,
-      icon: Lightbulb,
-      iconBg: 'bg-emerald-100 text-emerald-800',
-      gradient: 'from-emerald-500/10 to-teal-500/5',
-      borderColor: 'border-emerald-200/80 hover:border-emerald-400',
-      description: 'Actionable agronomic wisdom covering Alternate Wetting & Drying (AWD), soil pH testing, crop rotation schedules, and Integrated Pest Management (IPM).',
-      highlights: ['Water conservation strategies', 'Soil chemistry and fertility', 'Sustainable crop rotations', 'Student agronomy experiments'],
-      cta: 'Read Farming Tips'
+      id: 'student',
+      title: t.explore.cards.studentCorner.title,
+      desc: t.explore.cards.studentCorner.desc,
+      icon: GraduationCap,
+      accentBg: 'bg-[#174D35]/10 text-[#174D35]'
+    },
+    {
+      id: 'farmer',
+      title: t.explore.cards.farmerCorner.title,
+      desc: t.explore.cards.farmerCorner.desc,
+      icon: Tractor,
+      accentBg: 'bg-[#72A85B]/15 text-[#174D35]'
+    },
+    {
+      id: 'glossary',
+      title: t.explore.cards.glossary.title,
+      desc: t.explore.cards.glossary.desc,
+      icon: BookOpenText,
+      accentBg: 'bg-[#174D35]/10 text-[#174D35]'
+    },
+    {
+      id: 'articles',
+      title: t.explore.cards.articles.title,
+      desc: t.explore.cards.articles.desc,
+      icon: Newspaper,
+      accentBg: 'bg-[#72A85B]/15 text-[#174D35]'
     }
   ];
 
   return (
-    <section className="py-12 sm:py-16 bg-stone-50/50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-3">
-            <BookOpen className="w-3.5 h-3.5" />
-            Core Agronomic Modules
-          </div>
-          <h2 className="text-2xl sm:text-4xl font-black text-stone-900 tracking-tight">
-            Four Pillars of Agricultural Knowledge
-          </h2>
-          <p className="mt-3 text-sm sm:text-base text-stone-600">
-            Tailored for agricultural college students conducting research and hardworking farmers aiming to optimize crop yields and soil health.
-          </p>
-        </div>
-
-        {/* 4 Feature Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-          {features.map(f => {
-            const Icon = f.icon;
-            return (
-              <div
-                key={f.id}
-                onClick={() => onNavigate(f.id)}
-                className={`group relative bg-white rounded-3xl p-6 sm:p-8 border-2 ${f.borderColor} shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between cursor-pointer`}
+    <>
+      {/* 1. Explore Agrovya (8 Rounded Cards) */}
+      <section className="py-12 sm:py-16 bg-[#F5F3E8]" aria-labelledby="explore-agrovya-heading">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
+            <div>
+              <h2
+                id="explore-agrovya-heading"
+                className="font-display text-2xl sm:text-4xl font-bold text-[#26352D] tracking-tight"
               >
-                <div>
-                  {/* Card Header */}
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-12 h-12 rounded-2xl ${f.iconBg} flex items-center justify-center transition-transform group-hover:scale-110 shadow-xs`}>
-                        <Icon className="w-6 h-6 stroke-[2.2]" />
+                {t.explore.heading}
+              </h2>
+              <p className="mt-2 text-sm sm:text-base text-[#26352D]/75 max-w-2xl">
+                {t.explore.subheading}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {exploreCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => onNavigate(card.id)}
+                  data-testid={`explore-card-${card.id}`}
+                  className="group text-left bg-white hover:bg-white rounded-2xl p-5 sm:p-6 border border-[#E5E8DD] hover:border-[#72A85B] shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between cursor-pointer"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <div
+                        className={`w-11 h-11 rounded-xl ${card.accentBg} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}
+                      >
+                        <Icon className="w-5 h-5" />
                       </div>
-                      <div>
-                        <h3 className="text-xl sm:text-2xl font-bold text-stone-900 group-hover:text-emerald-700 transition-colors">
-                          {f.title}
-                        </h3>
-                        <span className="text-xs font-semibold text-stone-400">
-                          Interactive Database
-                        </span>
-                      </div>
+                      <ArrowRight className="w-4 h-4 text-[#26352D]/35 group-hover:text-[#174D35] group-hover:translate-x-0.5 transition-all shrink-0" />
                     </div>
-                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-stone-100 text-stone-700 border border-stone-200">
-                      {f.badge}
-                    </span>
+                    <h3 className="text-base sm:text-lg font-bold text-[#26352D] group-hover:text-[#174D35] transition-colors">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs sm:text-sm text-[#26352D]/70 leading-relaxed line-clamp-3">
+                      {card.desc}
+                    </p>
                   </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-                  {/* Card Description */}
-                  <p className="text-sm sm:text-base text-stone-600 leading-relaxed mb-6">
-                    {f.description}
-                  </p>
+      {/* 1a. AGROVYA AI Section (AI Assistant & AI Crop Doctor) */}
+      <section
+        className="py-12 sm:py-16 bg-white border-t border-[#E5E8DD]"
+        aria-labelledby="agrovya-ai-heading"
+        data-testid="homepage-agrovya-ai-section"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mb-8 sm:mb-10">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B] mb-1.5">
+              {t.agrovyaAi.kicker}
+            </p>
+            <h2
+              id="agrovya-ai-heading"
+              className="font-display text-2xl sm:text-4xl font-bold text-[#26352D] tracking-tight"
+            >
+              {t.agrovyaAi.heading}
+            </h2>
+            <p className="mt-2 text-sm sm:text-base text-[#26352D]/75">
+              {t.agrovyaAi.subheading}
+            </p>
+          </div>
 
-                  {/* Highlights Bullet List */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-6">
-                    {f.highlights.map((h, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs font-medium text-stone-700">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span>{h}</span>
-                      </div>
-                    ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Card 1: Agrovya AI Assistant */}
+            <div
+              className="bg-[#F5F3E8] rounded-3xl p-6 sm:p-8 border border-[#E5E8DD] hover:border-[#72A85B] transition-all flex flex-col justify-between shadow-2xs"
+              data-testid="agrovya-ai-assistant-card"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-[#174D35] text-[#D9A441] flex items-center justify-center shrink-0">
+                    <Bot className="w-6 h-6" />
                   </div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#174D35]">
+                    English · हिंदी · मराठी
+                  </span>
                 </div>
 
-                {/* Footer Link */}
-                <div className="pt-4 border-t border-stone-100 flex items-center justify-between">
-                  <span className="text-sm font-bold text-emerald-700 group-hover:text-emerald-800 flex items-center gap-1.5">
-                    {f.cta}
-                    <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <div>
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#26352D]">
+                    {t.agrovyaAi.assistantCard.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-[#26352D]/80 leading-relaxed">
+                    {t.agrovyaAi.assistantCard.desc}
+                  </p>
+                </div>
+
+                <ul className="space-y-2 pt-1">
+                  {t.agrovyaAi.assistantCard.highlights.map((item, idx) => (
+                    <li key={idx} className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#26352D]/85">
+                      <CheckCircle2 className="w-4 h-4 text-[#72A85B] shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-6">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('ai-assistant')}
+                  data-testid="homepage-open-ai-assistant-btn"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>{t.agrovyaAi.assistantCard.cta}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Card 2: AI Crop Doctor */}
+            <div
+              className="bg-[#F5F3E8] rounded-3xl p-6 sm:p-8 border border-[#E5E8DD] hover:border-[#D9A441] transition-all flex flex-col justify-between shadow-2xs"
+              data-testid="agrovya-ai-doctor-card"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-[#D9A441]/25 text-[#174D35] flex items-center justify-center shrink-0">
+                    <Camera className="w-6 h-6" />
+                  </div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#9a6b15]">
+                    Photo Symptom Screening
                   </span>
-                  <span className="text-xs font-semibold text-stone-400">
-                    Click to browse
-                  </span>
+                </div>
+
+                <div>
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#26352D]">
+                    {t.agrovyaAi.doctorCard.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-[#26352D]/80 leading-relaxed">
+                    {t.agrovyaAi.doctorCard.desc}
+                  </p>
+                </div>
+
+                <ul className="space-y-2 pt-1">
+                  {t.agrovyaAi.doctorCard.highlights.map((item, idx) => (
+                    <li key={idx} className="flex items-center gap-2 text-xs sm:text-sm font-medium text-[#26352D]/85">
+                      <CheckCircle2 className="w-4 h-4 text-[#D9A441] shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="pt-6">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('crop-doctor')}
+                  data-testid="homepage-open-crop-doctor-btn"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#D9A441] hover:bg-[#c89434] text-[#174D35] text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>{t.agrovyaAi.doctorCard.cta}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 1b. Live Weather According to Current Location on Homepage */}
+      <WeatherAdvisorySection embedded />
+
+      {/* 2. Discover Top Crops — Soybean Featured Spotlight */}
+      <section className="py-12 sm:py-16 bg-[#F5F3E8] border-b border-[#E5E8DD]" aria-labelledby="discover-crops-heading">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B] mb-1.5">
+                {t.discover.featuredLabel}
+              </p>
+              <h2
+                id="discover-crops-heading"
+                className="font-display text-2xl sm:text-4xl font-bold text-[#26352D] tracking-tight"
+              >
+                {t.discover.heading}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onNavigate('crops')}
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#174D35] hover:text-[#103826] self-start sm:self-auto cursor-pointer whitespace-nowrap"
+            >
+              <span>{t.discover.viewAllCrops} ({cropCount})</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          {soybeanCrop && (
+            <div className="bg-white rounded-3xl border border-[#E5E8DD] overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch shadow-2xs">
+              <div className="lg:col-span-6 p-3 sm:p-4 flex">
+                <div className="w-full rounded-2xl overflow-hidden bg-[#F5F3E8] border border-[#E5E8DD]">
+                  <img
+                    src={
+                      soybeanCrop.imageUrl && !soybeanCrop.imageUrl.includes('unsplash.com')
+                        ? soybeanCrop.imageUrl
+                        : discoverSoybeanImg
+                    }
+                    alt={`${soybeanCrop.commonName} (${soybeanCrop.scientificName}) growing in farmland`}
+                    className="w-full h-64 sm:h-80 lg:h-full object-cover"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = discoverSoybeanImg;
+                    }}
+                  />
                 </div>
               </div>
-            );
-          })}
-        </div>
 
-      </div>
-    </section>
+              <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
+                <p className="text-xs sm:text-sm font-semibold text-[#174D35]/85">
+                  <span className="italic font-serif">{soybeanCrop.scientificName}</span>
+                  <span className="mx-2 text-[#26352D]/35">·</span>
+                  <span>{soybeanCrop.family}</span>
+                  <span className="mx-2 text-[#26352D]/35">·</span>
+                  <span>{soybeanCrop.cropCategory}</span>
+                </p>
+
+                <h3 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#26352D]">
+                  {soybeanCrop.commonName}
+                </h3>
+
+                <p className="mt-3 text-sm sm:text-base text-[#26352D]/80 leading-relaxed">
+                  {soybeanCrop.description}
+                </p>
+
+                <dl className="mt-6 grid grid-cols-2 gap-3 text-xs sm:text-sm">
+                  <div className="bg-[#F5F3E8] rounded-xl p-3 border border-[#E5E8DD]">
+                    <dt className="text-[#26352D]/60 font-semibold">Sowing Season</dt>
+                    <dd className="font-bold text-[#26352D] mt-0.5">{soybeanCrop.season || 'Kharif / Monsoon'}</dd>
+                  </div>
+                  <div className="bg-[#F5F3E8] rounded-xl p-3 border border-[#E5E8DD]">
+                    <dt className="text-[#26352D]/60 font-semibold">Growth Duration</dt>
+                    <dd className="font-bold text-[#26352D] mt-0.5">{soybeanCrop.growthDuration || '90 - 110 days'}</dd>
+                  </div>
+                  <div className="bg-[#F5F3E8] rounded-xl p-3 border border-[#E5E8DD]">
+                    <dt className="text-[#26352D]/60 font-semibold">Water Requirement</dt>
+                    <dd className="font-bold text-[#26352D] mt-0.5">{soybeanCrop.waterRequirement || '450 - 650 mm'}</dd>
+                  </div>
+                  <div className="bg-[#F5F3E8] rounded-xl p-3 border border-[#E5E8DD]">
+                    <dt className="text-[#26352D]/60 font-semibold">Preferred Soil</dt>
+                    <dd className="font-bold text-[#26352D] mt-0.5 line-clamp-1">{soybeanCrop.soilType || 'Fertile loams'}</dd>
+                  </div>
+                </dl>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCrop(soybeanCrop)}
+                    data-testid="discover-soybean-details-btn"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-sm font-bold transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+                  >
+                    <span>{t.discover.viewDetails}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('crops')}
+                    className="inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-[#F5F3E8] hover:bg-[#E5E8DD]/60 text-[#174D35] border border-[#E5E8DD] text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <span>{t.hero.browseCropsBtn}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 3. Trust Strip: Trusted Knowledge / For Farmers & Students / Building a Greener Future */}
+      <section className="py-12 sm:py-16 bg-[#F5F3E8]" aria-label="Agrovya Pillars">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E5E8DD] flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#174D35]/10 text-[#174D35] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-[#26352D]">
+                  {t.trust.trustedKnowledgeTitle}
+                </h3>
+                <p className="mt-1.5 text-xs sm:text-sm text-[#26352D]/75 leading-relaxed">
+                  {t.trust.trustedKnowledgeDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E5E8DD] flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#D9A441]/20 text-[#26352D] flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-[#26352D]">
+                  {t.trust.farmersStudentsTitle}
+                </h3>
+                <p className="mt-1.5 text-xs sm:text-sm text-[#26352D]/75 leading-relaxed">
+                  {t.trust.farmersStudentsDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-6 sm:p-7 border border-[#E5E8DD] flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-[#72A85B]/20 text-[#174D35] flex items-center justify-center shrink-0">
+                <Leaf className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-[#26352D]">
+                  {t.trust.greenerFutureTitle}
+                </h3>
+                <p className="mt-1.5 text-xs sm:text-sm text-[#26352D]/75 leading-relaxed">
+                  {t.trust.greenerFutureDesc}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   );
 };

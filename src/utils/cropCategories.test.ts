@@ -307,3 +307,71 @@ test('mergeAndNormalizeCrops: preserves uploaded images even when timestamps mat
   assert.equal(winner.floweringImageUrl, 'data:image/jpeg;base64,riceFlower');
   assert.equal(winner.matureImageUrl, 'data:image/jpeg;base64,riceMature');
 });
+
+test('Spices and Condiments: includes all 67 required crops with complete agronomic fields and 3 stage photos without collisions', () => {
+  const expected67Names = [
+    'Coriander', 'Cumin', 'Fennel', 'Fenugreek', 'Dill', 'Ajwain', 'Celery', 'Anise',
+    'Nigella (Kalonji)', 'Caraway', 'Mustard', 'Sesame', 'Poppy', 'Ginger', 'Turmeric',
+    'Black Turmeric', 'Mango Ginger', 'Galangal', 'Garlic', 'Onion', 'Black Pepper',
+    'White Pepper', 'Long Pepper', 'Chilli', "Bird's Eye Chilli", 'Capsicum', 'Paprika',
+    'Small Cardamom', 'Large Cardamom', 'Vanilla', 'Allspice', 'Sichuan Pepper',
+    'Cubeb Pepper', 'Cinnamon', 'Cassia', 'Clove', 'Saffron', 'Star Anise', 'Curry Leaf',
+    'Bay Leaf (Tej Patta)', 'Mint', 'Basil', 'Holy Basil (Tulsi)', 'Oregano', 'Thyme',
+    'Rosemary', 'Sage', 'Parsley', 'Marjoram', 'Lemongrass', 'Asafoetida (Hing)',
+    'Nutmeg', 'Mace', 'Kokum', 'Tamarind', 'Capers', 'Horseradish', 'Wasabi',
+    'Stone Flower (Dagad Phool)', 'Malabar Tamarind', 'Amchur (Dry Mango)',
+    'Anardana (Dried Pomegranate)', 'Rose', 'Chamomile', 'Pandan', 'Chives',
+    'Gondhoraj Lime'
+  ];
+
+  const spices = filterCropsByCategory(INITIAL_CROPS, 'Spices and Condiments', 'All');
+  assert.equal(spices.length, 67, `Expected 67 spices, got ${spices.length}`);
+
+  const ids = new Set(spices.map(c => c.id));
+  assert.equal(ids.size, 67, 'Expected 67 unique crop IDs in Spices and Condiments');
+
+  for (const requiredName of expected67Names) {
+    const found = spices.find(c =>
+      c.commonName === requiredName ||
+      c.commonName.toLowerCase().startsWith(`${requiredName.toLowerCase()} (`)
+    );
+    assert.ok(found, `Missing required spice crop: ${requiredName}`);
+    assert.ok(found.scientificName?.trim(), `${requiredName}: missing scientificName`);
+    assert.ok(found.family?.trim(), `${requiredName}: missing family`);
+    assert.ok(found.origin?.trim(), `${requiredName}: missing origin`);
+    assert.ok(found.climate?.trim(), `${requiredName}: missing climate`);
+    assert.ok(found.soilType?.trim(), `${requiredName}: missing soilType`);
+    assert.ok(found.season?.trim(), `${requiredName}: missing season`);
+    assert.ok(found.seedRate?.trim(), `${requiredName}: missing seedRate`);
+    assert.ok(found.sowingMethod?.trim(), `${requiredName}: missing sowingMethod`);
+    assert.ok(found.fertilizerRequirements?.trim(), `${requiredName}: missing fertilizerRequirements`);
+    assert.ok((found.irrigation || found.waterRequirement)?.trim(), `${requiredName}: missing irrigation`);
+    assert.ok(found.harvesting?.trim(), `${requiredName}: missing harvesting`);
+    assert.ok(found.yield?.trim(), `${requiredName}: missing yield`);
+    assert.ok(found.uses?.trim(), `${requiredName}: missing uses`);
+    assert.ok(found.seedImageUrl?.startsWith('/assets/spices/'), `${requiredName}: missing seedImageUrl`);
+    assert.ok(found.floweringImageUrl?.startsWith('/assets/spices/'), `${requiredName}: missing floweringImageUrl`);
+    assert.ok(found.matureImageUrl?.startsWith('/assets/spices/'), `${requiredName}: missing matureImageUrl`);
+  }
+
+  // Category-scoped deduplication keeps Turmeric/Ginger in BOTH Medicinal Plants and Spices and Condiments
+  const merged = mergeAndNormalizeCrops([], INITIAL_CROPS);
+  assert.equal(filterCropsByCategory(merged, 'Spices and Condiments', 'All').length, 67);
+  assert.equal(filterCropsByCategory(merged, 'Medicinal Plants', 'All').length, 10);
+});
+
+test('Spices and Condiments: every referenced local stage image asset exists on disk cleanly', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const spices = filterCropsByCategory(INITIAL_CROPS, 'Spices and Condiments', 'All');
+  for (const spice of spices) {
+    for (const rel of [spice.seedImageUrl, spice.floweringImageUrl, spice.matureImageUrl]) {
+      assert.ok(rel && rel.startsWith('/assets/spices/'), `Expected local asset path on ${spice.commonName}`);
+      const fullPath = path.join(process.cwd(), 'public', rel.replace(/^\//, ''));
+      assert.ok(fs.existsSync(fullPath), `Missing image asset on disk: ${fullPath}`);
+      assert.ok(fs.statSync(fullPath).size > 4000, `Image asset too small: ${fullPath}`);
+    }
+  }
+});
+
+
