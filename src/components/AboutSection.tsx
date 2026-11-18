@@ -5,13 +5,13 @@ import { PRIMARY_OWNER_EMAIL, BUSINESS_CONTACT_EMAIL } from '../services/auth';
 interface AboutSectionProps {
   isOwner: boolean;
   currentUserEmail?: string | null;
-  onOpenSheetModal: () => void;
+  onOpenFirestoreModal: () => void;
 }
 
 export const AboutSection: React.FC<AboutSectionProps> = ({
   isOwner,
   currentUserEmail,
-  onOpenSheetModal
+  onOpenFirestoreModal
 }) => {
   return (
     <section className="py-12 sm:py-16 bg-[#F5F3E8] border-t border-[#E5E8DD]">
@@ -58,7 +58,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             </div>
             <h3 className="text-xl font-bold text-[#26352D] mb-2">Role-Protected Knowledge Core</h3>
             <p className="text-sm text-[#26352D]/75 leading-relaxed">
-              Served through verified backend APIs and Firebase, with private Google Sheets synchronization accessible exclusively to authenticated Agrovya owners.
+              Served through verified backend APIs and Firebase Firestore, with real-time catalog administration accessible exclusively to authenticated Agrovya owners.
             </p>
           </div>
         </div>
@@ -90,11 +90,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
               {isOwner && (
                 <button
                   type="button"
-                  onClick={onOpenSheetModal}
+                  onClick={onOpenFirestoreModal}
                   className="px-5 py-3 rounded-xl bg-[#D9A441] hover:bg-[#c89535] text-[#174D35] text-sm font-bold transition-all shadow-xs flex items-center gap-2 cursor-pointer"
                 >
                   <Database className="w-4 h-4" />
-                  <span>Google Sheets Database Configuration</span>
+                  <span>Firestore Database Configuration</span>
                 </button>
               )}
               

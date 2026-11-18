@@ -26,8 +26,7 @@ interface CropDetailModalProps {
   onRequestSignIn?: () => void;
 }
 
-const FALLBACK_STAGE_IMAGE =
-  'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=800&q=80';
+const FALLBACK_STAGE_IMAGE = '/assets/stages/wheat_harvesting_stage_1794561240623.jpg';
 
 export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   crop,
@@ -340,10 +339,24 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 </div>
               </div>
 
+              {crop.landPreparation && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                  <span className="font-bold text-stone-800 block">Land Preparation</span>
+                  <span className="text-stone-600">{crop.landPreparation}</span>
+                </div>
+              )}
+
               <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
                 <span className="font-bold text-stone-800 block">Seed Rate / Planting Material</span>
                 <span className="text-stone-600">{resolvedAgronomy.seedRate}</span>
               </div>
+
+              {crop.seedTreatment && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                  <span className="font-bold text-stone-800 block">Seed Treatment</span>
+                  <span className="text-stone-600">{crop.seedTreatment}</span>
+                </div>
+              )}
 
               <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
                 <span className="font-bold text-stone-800 block">Recommended Spacing</span>
@@ -375,6 +388,27 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 </div>
               </div>
 
+              {crop.weedManagement && (
+                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
+                  <span className="font-bold text-stone-800 block">Weed Management</span>
+                  <span className="text-stone-600">{crop.weedManagement}</span>
+                </div>
+              )}
+
+              {crop.majorPests && (
+                <div className="p-3 bg-amber-50/50 rounded-xl border border-amber-100">
+                  <span className="font-bold text-amber-950 block">Major Pests</span>
+                  <span className="text-stone-700">{crop.majorPests}</span>
+                </div>
+              )}
+
+              {crop.majorDiseases && (
+                <div className="p-3 bg-rose-50/40 rounded-xl border border-rose-100">
+                  <span className="font-bold text-rose-950 block">Major Diseases</span>
+                  <span className="text-stone-700">{crop.majorDiseases}</span>
+                </div>
+              )}
+
               <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
                 <span className="font-bold text-stone-800 block">Harvesting</span>
                 <span className="text-stone-600">{resolvedAgronomy.harvesting}</span>
@@ -395,6 +429,15 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {crop.importantVarieties && (
+              <div className="p-4 bg-amber-50/40 rounded-2xl border border-amber-100 text-xs sm:text-sm">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-900 block mb-1">
+                  Important Improved &amp; Regional Varieties
+                </span>
+                <p className="text-stone-700 leading-relaxed font-medium">{crop.importantVarieties}</p>
+              </div>
+            )}
 
             {crop.uses && (
               <div className="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100 text-xs sm:text-sm">

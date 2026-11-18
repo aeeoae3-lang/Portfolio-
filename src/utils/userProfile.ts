@@ -30,6 +30,7 @@ export function resolveSafeUserRole(
     return 'owner';
   }
   if (requestedRole === 'student') return 'student';
+  if (requestedRole === 'researcher') return 'researcher';
   return 'farmer';
 }
 

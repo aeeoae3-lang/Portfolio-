@@ -28,11 +28,17 @@
         "spacing": { "type": "string", "maxLength": 250 },
         "sowingTime": { "type": "string", "maxLength": 200 },
         "sowingMethod": { "type": "string", "maxLength": 500 },
+        "landPreparation": { "type": "string", "maxLength": 600 },
+        "seedTreatment": { "type": "string", "maxLength": 500 },
         "fertilizerRequirements": { "type": "string", "maxLength": 500 },
         "irrigation": { "type": "string", "maxLength": 400 },
+        "weedManagement": { "type": "string", "maxLength": 500 },
+        "majorPests": { "type": "string", "maxLength": 500 },
+        "majorDiseases": { "type": "string", "maxLength": 500 },
         "harvesting": { "type": "string", "maxLength": 500 },
         "yield": { "type": "string", "maxLength": 300 },
         "uses": { "type": "string", "maxLength": 600 },
+        "importantVarieties": { "type": "string", "maxLength": 500 },
         "cropCategory": { "type": "string", "maxLength": 100 },
         "category": { "type": "string", "maxLength": 100 },
         "subcategory": { "type": "string", "maxLength": 100 },
@@ -129,13 +135,94 @@
         "email": { "type": "string", "maxLength": 200 },
         "displayName": { "type": "string", "maxLength": 100 },
         "photoURL": { "type": "string", "maxLength": 500 },
-        "role": { "type": "string", "enum": ["owner", "farmer", "student"] },
+        "role": { "type": "string", "enum": ["owner", "farmer", "student", "researcher"] },
         "bookmarkedCrops": { "type": "array" },
         "lastLoginAt": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "email"]
+    },
+    "FarmRecord": {
+      "title": "FarmRecord",
+      "description": "User-private farm diary, expense ledger, crop rotation plan, calendar task, profit budget, or farmer-logged mandi rate",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordType": { "type": "string", "enum": ["diary", "expense", "rotation", "calendar", "profit_plan", "mandi_log"] },
+        "title": { "type": "string", "maxLength": 150 },
+        "cropName": { "type": "string", "maxLength": 120 },
+        "season": { "type": "string", "maxLength": 60 },
+        "date": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "maxLength": 60 },
+        "amountInr": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "metricsJson": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "recordType", "title"]
+    },
+    "SoilReport": {
+      "title": "SoilReport",
+      "description": "User-private soil test report with pH, EC, organic carbon, and NPK readings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plotName": { "type": "string", "maxLength": 120 },
+        "sampleDate": { "type": "string", "maxLength": 40 },
+        "soilType": { "type": "string", "maxLength": 80 },
+        "ph": { "type": "number" },
+        "ec": { "type": "number" },
+        "nitrogenKgHa": { "type": "number" },
+        "phosphorusKgHa": { "type": "number" },
+        "potassiumKgHa": { "type": "number" },
+        "organicCarbonPct": { "type": "number" },
+        "recommendationsSummary": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "plotName", "soilType", "ph", "ec"]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "User-private student agriculture notes, practical records, and quiz mastery attempts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordType": { "type": "string", "enum": ["study_note", "practical_record", "quiz_attempt"] },
+        "title": { "type": "string", "maxLength": 150 },
+        "subject": { "type": "string", "maxLength": 100 },
+        "content": { "type": "string", "maxLength": 5000 },
+        "observationData": { "type": "string", "maxLength": 2000 },
+        "scorePct": { "type": "number" },
+        "topic": { "type": "string", "maxLength": 100 },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "recordType", "title"]
+    },
+    "ResearchNote": {
+      "title": "ResearchNote",
+      "description": "User-private research notes, literature syntheses, and field study logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "domain": { "type": "string", "maxLength": 100 },
+        "citationRef": { "type": "string", "maxLength": 500 },
+        "hypothesisOrSummary": { "type": "string", "maxLength": 4000 },
+        "tags": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "review", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "status"]
     }
   },
   "firestore": {
@@ -166,6 +253,22 @@
     "/admins/{adminId}": {
       "schema": "UserProfile",
       "description": "Trusted admin role lookup document for the verified owner"
+    },
+    "/farmRecords/{recordId}": {
+      "schema": "FarmRecord",
+      "description": "User-private farmer records strictly scoped to resource.data.userId == request.auth.uid"
+    },
+    "/soilReports/{reportId}": {
+      "schema": "SoilReport",
+      "description": "User-private soil test reports strictly scoped to resource.data.userId == request.auth.uid"
+    },
+    "/studentRecords/{recordId}": {
+      "schema": "StudentRecord",
+      "description": "User-private student notes, practical records, and quiz history scoped to request.auth.uid"
+    },
+    "/researchNotes/{noteId}": {
+      "schema": "ResearchNote",
+      "description": "User-private researcher notes and literature syntheses scoped to request.auth.uid"
     }
   }
 }

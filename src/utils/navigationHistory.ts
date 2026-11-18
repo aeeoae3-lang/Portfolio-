@@ -16,10 +16,16 @@ export interface NavigationSnapshot {
 
 const VALID_SECTIONS: ReadonlySet<SectionType> = new Set([
   'home',
+  'dashboard',
   'crops',
   'knowledge',
   'farmer',
   'student',
+  'smart-farming',
+  'soil-health',
+  'marketplace',
+  'student-research',
+  'crop-intelligence',
   'weather',
   'glossary',
   'articles',
@@ -28,7 +34,8 @@ const VALID_SECTIONS: ReadonlySet<SectionType> = new Set([
   'tips',
   'about',
   'ai-assistant',
-  'crop-doctor'
+  'crop-doctor',
+  'calculators'
 ]);
 
 const VALID_CATEGORY_MAP = new Map<string, string>(
@@ -210,13 +217,20 @@ export function getBackButtonLabel(
     return 'Back to Crop Library';
   }
   if (snapshot.section === 'home') return 'Back to Home';
+  if (snapshot.section === 'dashboard') return 'Back to Dashboard';
   if (snapshot.section === 'farmer') return 'Back to Farmer Corner';
   if (snapshot.section === 'student') return 'Back to Student Corner';
+  if (snapshot.section === 'smart-farming') return 'Back to Smart Farming Hub';
+  if (snapshot.section === 'soil-health') return 'Back to Soil Health Hub';
+  if (snapshot.section === 'marketplace') return 'Back to Agri Marketplace';
+  if (snapshot.section === 'student-research') return 'Back to Student & Research Hub';
+  if (snapshot.section === 'crop-intelligence') return 'Back to Crop Intelligence';
   if (snapshot.section === 'knowledge') return 'Back to Knowledge';
   if (snapshot.section === 'weather') return 'Back to Weather';
   if (snapshot.section === 'glossary') return 'Back to Glossary';
   if (snapshot.section === 'articles') return 'Back to Articles';
   if (snapshot.section === 'ai-assistant') return 'Back to Agrovya AI Assistant';
   if (snapshot.section === 'crop-doctor') return 'Back to AI Crop Doctor';
+  if (snapshot.section === 'calculators') return 'Back to Farmer Calculator Hub';
   return 'Back';
 }

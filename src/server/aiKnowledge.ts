@@ -139,10 +139,12 @@ export function retrieveGroundedAgrovyaContext(
 
       score += scoreFieldMatch(crop.commonName, tokens, 14);
       score += scoreFieldMatch(crop.scientificName, tokens, 11);
+      score += scoreFieldMatch(crop.importantVarieties || '', tokens, 9);
       score += scoreFieldMatch(crop.family || crop.botanical_family || '', tokens, 7);
       score += scoreFieldMatch(resolveCropCategory(crop), tokens, 6);
+      score += scoreFieldMatch(`${crop.majorPests || ''} ${crop.majorDiseases || ''}`, tokens, 5);
       score += scoreFieldMatch(crop.season || '', tokens, 4);
-      score += scoreFieldMatch(crop.description || '', tokens, 2);
+      score += scoreFieldMatch(`${crop.description || ''} ${crop.uses || ''}`, tokens, 2);
 
       return { crop, score };
     })
@@ -256,15 +258,22 @@ export function retrieveGroundedAgrovyaContext(
         [
           `${idx + 1}. [ID: ${crop.id}] ${crop.commonName} (${crop.scientificName})`,
           `   - Botanical Family: ${row.botanicalFamily} | Category: ${row.cropCategory}`,
+          crop.origin ? `   - Origin: ${crop.origin}` : '',
           `   - Season: ${row.cropSeason} | Sowing Time: ${row.sowingTime}`,
+          crop.landPreparation ? `   - Land Preparation: ${crop.landPreparation}` : '',
           `   - Seed Rate: ${row.seedRate} | Spacing: ${row.spacing}`,
+          crop.seedTreatment ? `   - Seed Treatment: ${crop.seedTreatment}` : '',
           `   - Fertilizer Recommendation: ${row.fertilizerRecommendation}`,
           `   - Irrigation: ${row.irrigation}`,
+          crop.weedManagement ? `   - Weed Management: ${crop.weedManagement}` : '',
+          crop.majorPests ? `   - Major Pests: ${crop.majorPests}` : '',
+          crop.majorDiseases ? `   - Major Diseases: ${crop.majorDiseases}` : '',
           `   - Harvesting: ${row.harvesting}`,
           crop.soilType ? `   - Soil Type: ${crop.soilType}` : '',
           crop.climate ? `   - Climate: ${crop.climate}` : '',
           crop.growthDuration ? `   - Duration: ${crop.growthDuration}` : '',
           crop.yield ? `   - Yield: ${crop.yield}` : '',
+          crop.importantVarieties ? `   - Important Varieties: ${crop.importantVarieties}` : '',
           crop.uses ? `   - Uses: ${crop.uses}` : '',
           crop.description ? `   - Description: ${crop.description}` : ''
         ]

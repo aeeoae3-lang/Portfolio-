@@ -1,4 +1,4 @@
-import type { AiLanguage, UserRole } from '../types/index.ts';
+import type { AiLanguage, CropIntelligenceMode, UserRole } from '../types/index.ts';
 
 export interface AiQuotaBucket {
   dayKey: string;
@@ -41,7 +41,7 @@ export function getAiQuotaLimits(role: UserRole | 'guest'): { dailyLimit: number
   if (role === 'owner') {
     return { dailyLimit: 300, windowLimit: 25 };
   }
-  if (role === 'farmer' || role === 'student') {
+  if (role === 'farmer' || role === 'student' || role === 'researcher') {
     return { dailyLimit: 120, windowLimit: 15 };
   }
   return { dailyLimit: 35, windowLimit: 8 };
@@ -201,7 +201,17 @@ export function validateAiChatRequest(body: unknown): ValidationResult<{
   };
 }
 
+const VALID_INTELLIGENCE_MODES: ReadonlySet<CropIntelligenceMode> = new Set([
+  'disease',
+  'pest',
+  'weed',
+  'growth_stage',
+  'crop_recommendation',
+  'crop_health'
+]);
+
 export function validateCropDoctorRequest(body: unknown): ValidationResult<{
+  mode: CropIntelligenceMode;
   mimeType: string;
   base64Data: string;
   sizeBytes: number;
@@ -215,11 +225,37 @@ export function validateCropDoctorRequest(body: unknown): ValidationResult<{
 
   const raw = body as Record<string, unknown>;
   const language = normalizeAiLanguage(raw.language);
+  const mode: CropIntelligenceMode = VALID_INTELLIGENCE_MODES.has(raw.mode as CropIntelligenceMode)
+    ? (raw.mode as CropIntelligenceMode)
+    : 'disease';
   const rawImage = typeof raw.imageData === 'string' ? raw.imageData.trim() : '';
   const explicitMime = typeof raw.mimeType === 'string' ? raw.mimeType.trim().toLowerCase() : '';
+  const cropName = typeof raw.cropName === 'string' ? raw.cropName.trim().slice(0, 100) : '';
+  const notes = typeof raw.notes === 'string' ? raw.notes.trim().slice(0, 800) : '';
+
+  const textAdvisoryAllowed = mode === 'crop_recommendation' || mode === 'crop_health';
 
   if (!rawImage) {
-    return { ok: false, error: 'Please upload or capture a crop photograph first.' };
+    if (textAdvisoryAllowed && (cropName.length >= 2 || notes.length >= 6)) {
+      return {
+        ok: true,
+        data: {
+          mode,
+          mimeType: '',
+          base64Data: '',
+          sizeBytes: 0,
+          cropName,
+          notes,
+          language
+        }
+      };
+    }
+    return {
+      ok: false,
+      error: textAdvisoryAllowed
+        ? 'Please upload a field photo or provide crop/soil/season notes for assessment.'
+        : 'Please upload or capture a crop photograph first.'
+    };
   }
 
   let mimeType = explicitMime || 'image/jpeg';
@@ -259,12 +295,10 @@ export function validateCropDoctorRequest(body: unknown): ValidationResult<{
     };
   }
 
-  const cropName = typeof raw.cropName === 'string' ? raw.cropName.trim().slice(0, 100) : '';
-  const notes = typeof raw.notes === 'string' ? raw.notes.trim().slice(0, 600) : '';
-
   return {
     ok: true,
     data: {
+      mode,
       mimeType,
       base64Data,
       sizeBytes: approxBytes,

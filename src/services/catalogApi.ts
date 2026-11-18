@@ -15,7 +15,6 @@ export interface ServerSessionStatus {
     canAccessEducationalResources: boolean;
     canManageOwnProfile: boolean;
     canWriteDatabase: boolean;
-    canAccessGoogleSheets: boolean;
   };
 }
 
@@ -70,7 +69,7 @@ export async function fetchServerCatalog(): Promise<ServerCatalogPayload | null>
   }
 }
 
-export async function updateServerStudyRole(role: 'farmer' | 'student'): Promise<void> {
+export async function updateServerStudyRole(role: 'farmer' | 'student' | 'researcher'): Promise<void> {
   const headers = await requireAuthHeaders();
   const res = await fetch('/api/profile/role', {
     method: 'PUT',

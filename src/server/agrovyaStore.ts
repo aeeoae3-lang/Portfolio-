@@ -7,7 +7,6 @@ import { filterPhotosByCropId, normalizeCropPhoto } from '../utils/cropGallery.t
 
 const DATA_DIR = path.resolve(process.cwd(), '.agrovya-data');
 const CATALOG_FILE = path.join(DATA_DIR, 'catalog.json');
-const PRIVATE_SHEETS_FILE = path.join(DATA_DIR, 'private-sheets.json');
 const ROLES_FILE = path.join(DATA_DIR, 'user-roles.json');
 
 export interface ServerCatalogState {
@@ -21,13 +20,6 @@ export interface ServerCatalogState {
   deletedDiseaseIds: string[];
   deletedTipIds: string[];
   updatedAt: string;
-}
-
-export interface PrivateSheetsConfig {
-  spreadsheetId: string | null;
-  spreadsheetUrl: string | null;
-  lastSyncedAt: string | null;
-  updatedByEmail: string | null;
 }
 
 function ensureDataDir(): void {
@@ -44,7 +36,6 @@ function atomicWriteJson(filePath: string, data: unknown): void {
 }
 
 let catalogCache: ServerCatalogState | null = null;
-let privateSheetsCache: PrivateSheetsConfig | null = null;
 let userRolesCache: Record<string, UserRole> | null = null;
 
 function buildInitialCatalog(): ServerCatalogState {
@@ -264,83 +255,7 @@ export function deleteTipFromStore(tipId: string): boolean {
   return existed;
 }
 
-export function mergeSheetDataIntoStore(data: {
-  crops: Crop[];
-  pests: Pest[];
-  diseases: Disease[];
-  tips: FarmingTip[];
-}): ServerCatalogState {
-  const state = getCatalogState();
-  const deletedCrops = new Set(state.deletedCropIds);
-  const deletedPests = new Set(state.deletedPestIds);
-  const deletedDiseases = new Set(state.deletedDiseaseIds);
-  const deletedTips = new Set(state.deletedTipIds);
-
-  const nextCrops =
-    data.crops.length > 0
-      ? mergeAndNormalizeCrops(data.crops, state.crops).filter(c => !deletedCrops.has(c.id))
-      : state.crops;
-
-  const mergeList = <T extends { id: string }>(incoming: T[], existing: T[], deleted: Set<string>): T[] => {
-    if (incoming.length === 0) return existing;
-    const byId = new Map<string, T>();
-    for (const item of existing) {
-      if (!deleted.has(item.id)) byId.set(item.id, item);
-    }
-    for (const item of incoming) {
-      if (!deleted.has(item.id)) byId.set(item.id, item);
-    }
-    return Array.from(byId.values());
-  };
-
-  return saveCatalogState({
-    ...state,
-    crops: nextCrops,
-    pests: mergeList(data.pests, state.pests, deletedPests),
-    diseases: mergeList(data.diseases, state.diseases, deletedDiseases),
-    tips: mergeList(data.tips, state.tips, deletedTips)
-  });
-}
-
-// PRIVATE GOOGLE SHEETS SERVER-ONLY CONFIGURATION
-export function getPrivateSheetsConfig(): PrivateSheetsConfig {
-  if (privateSheetsCache) return privateSheetsCache;
-
-  const envSheetId = process.env.AGROVYA_GOOGLE_SHEET_ID?.trim() || null;
-  try {
-    if (fs.existsSync(PRIVATE_SHEETS_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(PRIVATE_SHEETS_FILE, 'utf8')) as Partial<PrivateSheetsConfig>;
-      const resolvedId = parsed.spreadsheetId || envSheetId;
-      privateSheetsCache = {
-        spreadsheetId: resolvedId || null,
-        spreadsheetUrl:
-          parsed.spreadsheetUrl ||
-          (resolvedId ? `https://docs.google.com/spreadsheets/d/${resolvedId}/edit` : null),
-        lastSyncedAt: parsed.lastSyncedAt || null,
-        updatedByEmail: parsed.updatedByEmail || null
-      };
-      return privateSheetsCache;
-    }
-  } catch (err) {
-    console.warn('Could not read private sheets config:', err);
-  }
-
-  privateSheetsCache = {
-    spreadsheetId: envSheetId,
-    spreadsheetUrl: envSheetId ? `https://docs.google.com/spreadsheets/d/${envSheetId}/edit` : null,
-    lastSyncedAt: null,
-    updatedByEmail: null
-  };
-  return privateSheetsCache;
-}
-
-export function savePrivateSheetsConfig(config: PrivateSheetsConfig): PrivateSheetsConfig {
-  privateSheetsCache = config;
-  atomicWriteJson(PRIVATE_SHEETS_FILE, config);
-  return config;
-}
-
-// SERVER-SIDE NON-OWNER ROLE PREFERENCES (Farmer vs Student ONLY, never Owner)
+// SERVER-SIDE NON-OWNER ROLE PREFERENCES (Farmer, Student, Researcher ONLY — never Owner)
 export function getSavedUserStudyRole(uid: string): UserRole | null {
   if (!userRolesCache) {
     try {
@@ -354,10 +269,16 @@ export function getSavedUserStudyRole(uid: string): UserRole | null {
     }
   }
   const role = userRolesCache[uid];
-  return role === 'student' ? 'student' : role === 'farmer' ? 'farmer' : null;
+  return role === 'student'
+    ? 'student'
+    : role === 'researcher'
+      ? 'researcher'
+      : role === 'farmer'
+        ? 'farmer'
+        : null;
 }
 
-export function saveUserStudyRole(uid: string, role: 'farmer' | 'student'): UserRole {
+export function saveUserStudyRole(uid: string, role: 'farmer' | 'student' | 'researcher'): UserRole {
   getSavedUserStudyRole(uid);
   const next: Record<string, UserRole> = { ...(userRolesCache || {}), [uid]: role };
   userRolesCache = next;

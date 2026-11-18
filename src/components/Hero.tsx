@@ -112,6 +112,25 @@ export const Hero: React.FC<HeroProps> = ({
                   Weather Advisory
                 </button>
               </div>
+              {/* Primary Ecosystem Shortcuts */}
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('dashboard')}
+                  data-testid="hero-open-dashboard-btn"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>{t.hero.openDashboardBtn}</span>
+                  <ArrowRight className="w-4 h-4 text-[#D9A441]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('crops')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#E5E8DD]/40 text-[#174D35] border border-[#E5E8DD] text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>{t.hero.browseCropsBtn}</span>
+                </button>
+              </div>
             </form>
           </div>
 

@@ -54,6 +54,11 @@ const STARTER_PROMPTS: Record<AiLanguage, Array<{ title: string; prompt: string;
       tag: 'Crop Production'
     },
     {
+      title: 'Step-by-Step Fertilizer Math',
+      prompt: 'Calculate how many kg and 45-kg bags of Urea, DAP, and MOP are needed for 2 acres of Paddy targeting 120:60:40 kg/ha N:P2O5:K2O.',
+      tag: 'Agri Math'
+    },
+    {
       title: 'Soybean Pest & Disease Control',
       prompt: 'How do farmers manage key Soybean pests and fungal diseases sustainably during Kharif season?',
       tag: 'Crop Protection'
@@ -62,11 +67,6 @@ const STARTER_PROMPTS: Record<AiLanguage, Array<{ title: string; prompt: string;
       title: 'Student Exam Note: Genetics & Soil',
       prompt: 'Explain the difference between C3 and C4 crops with examples, and how Rhizobium biofertilizer improves soil nitrogen.',
       tag: 'Agri Study'
-    },
-    {
-      title: 'Smart Irrigation & Ag-Tech',
-      prompt: 'How do Drip Irrigation and Alternate Wetting & Drying (AWD) save water while maintaining yield?',
-      tag: 'Agri Technology'
     }
   ],
   hi: [
@@ -74,6 +74,11 @@ const STARTER_PROMPTS: Record<AiLanguage, Array<{ title: string; prompt: string;
       title: 'गेहूं की खेती और उर्वरक',
       prompt: 'गेहूं के लिए प्रमाणित बीज दर, बुवाई अंतर, NPK खाद और सिंचाई की मुख्य अवस्थाएं बताएं।',
       tag: 'फसल उत्पादन'
+    },
+    {
+      title: 'यूरिया, DAP व MOP गणित',
+      prompt: '2 एकड़ धान में 120:60:40 kg/ha NPK लक्ष्य के लिए यूरिया, DAP और MOP की मात्रा और बोरियों की चरणबद्ध गणना करें।',
+      tag: 'कृषि गणना'
     },
     {
       title: 'सोयाबीन कीट व रोग नियंत्रण',
@@ -84,11 +89,6 @@ const STARTER_PROMPTS: Record<AiLanguage, Array<{ title: string; prompt: string;
       title: 'छात्र अध्ययन: मृदा और आनुवंशिकी',
       prompt: 'C3 और C4 फसलों में क्या अंतर है और राइजोबियम (Rhizobium) मिट्टी में नाइट्रोजन कैसे बढ़ाता है?',
       tag: 'कृषि अध्ययन'
-    },
-    {
-      title: 'आधुनिक सिंचाई तकनीक',
-      prompt: 'ड्रिप सिंचाई और AWD तकनीक से पानी की बचत और उपज कैसे बढ़ती है?',
-      tag: 'कृषि तकनीक'
     }
   ],
   mr: [
@@ -96,6 +96,11 @@ const STARTER_PROMPTS: Record<AiLanguage, Array<{ title: string; prompt: string;
       title: 'गहू लागवड व खत व्यवस्थापन',
       prompt: 'गहू पिकासाठी प्रमाणित बियाणे दर, पेरणी अंतर, NPK खत मात्रा आणि सिंचनाच्या महत्त्वाच्या अवस्था सांगा.',
       tag: 'पीक उत्पादन'
+    },
+    {
+      title: 'खत मात्रा व बियाणे गणित',
+      prompt: '2 एकर भात पिकासाठी 120:60:40 kg/ha NPK प्रमाणानुसार युरिया, DAP आणि MOP ची गोणी संख्या टप्प्याटप्प्याने मोजा.',
+      tag: 'शेती गणित'
     },
     {
       title: 'सोयाबीन कीड व रोग नियंत्रण',
@@ -106,11 +111,6 @@ const STARTER_PROMPTS: Record<AiLanguage, Array<{ title: string; prompt: string;
       title: 'विद्यार्थी अभ्यास: मृदा व आनुवंशिकी',
       prompt: 'C3 आणि C4 पिकांमधील फरक उदाहरणासह समजावून सांगा आणि रायझोबियम (Rhizobium) नत्र कसे स्थिर करते?',
       tag: 'कृषी अभ्यास'
-    },
-    {
-      title: 'आधुनिक सिंचन तंत्रज्ञान',
-      prompt: 'ठिबक सिंचन (Drip) आणि AWD पद्धतीमुळे पाण्याची बचत व उत्पादन कसे वाढते?',
-      tag: 'कृषी तंत्रज्ञान'
     }
   ]
 };

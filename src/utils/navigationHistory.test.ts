@@ -110,4 +110,12 @@ test('getBackButtonLabel reflects exact previous crop category or section', () =
     getBackButtonLabel({ section: 'crop-doctor', category: 'All', showSavedOnly: false }),
     'Back to AI Crop Doctor'
   );
+  assert.equal(
+    parseNavigationFromLocation('?section=calculators').section,
+    'calculators'
+  );
+  assert.equal(
+    getBackButtonLabel({ section: 'calculators', category: 'All', showSavedOnly: false }),
+    'Back to Farmer Calculator Hub'
+  );
 });

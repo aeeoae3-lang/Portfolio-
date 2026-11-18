@@ -21,9 +21,10 @@ import type {
   AiCropDoctorReport,
   AiServiceStatus,
   Crop,
+  CropIntelligenceMode,
   SectionType
 } from '../types';
-import { AppLanguage, SUPPORTED_LANGUAGES } from '../utils/i18n';
+import { AppLanguage, SUPPORTED_LANGUAGES, getTranslations } from '../utils/i18n';
 import { compressImageFile, formatFileSize, validateImageFile } from '../utils/imageUtils';
 import { analyzeCropPhotoWithDoctor, fetchAiServiceStatus } from '../services/aiService';
 
@@ -42,6 +43,8 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
   onSelectCrop,
   onNavigate
 }) => {
+  const t = getTranslations(language);
+  const [mode, setMode] = useState<CropIntelligenceMode>('disease');
   const [selectedImageUrl, setSelectedImageUrl] = useState<string>('');
   const [selectedMimeType, setSelectedMimeType] = useState<string>('image/jpeg');
   const [imageMetaLabel, setImageMetaLabel] = useState<string>('');
@@ -52,6 +55,49 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
   const [report, setReport] = useState<AiCropDoctorReport | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [aiStatus, setAiStatus] = useState<AiServiceStatus | null>(null);
+
+  const INTELLIGENCE_MODES: Array<{
+    id: CropIntelligenceMode;
+    label: string;
+    hint: string;
+    photoOptional?: boolean;
+  }> = [
+    {
+      id: 'disease',
+      label: 'Disease Identifier',
+      hint: 'Leaf spots, blights, rusts, wilt or fruit rot photos'
+    },
+    {
+      id: 'pest',
+      label: 'Pest Identification',
+      hint: 'Insects, caterpillars, aphids, mites or feeding damage'
+    },
+    {
+      id: 'weed',
+      label: 'Weed Identification',
+      hint: 'Broadleaf, sedge or grassy field weed species'
+    },
+    {
+      id: 'growth_stage',
+      label: 'Growth Stage Check',
+      hint: 'Identify BBCH / physiological crop growth stage'
+    },
+    {
+      id: 'crop_recommendation',
+      label: 'Crop Recommendation',
+      hint: 'Enter soil type, season & rainfall notes (photo optional)',
+      photoOptional: true
+    },
+    {
+      id: 'crop_health',
+      label: 'Crop Health Advisory',
+      hint: 'Overall vigour, stress, or yellowing assessment',
+      photoOptional: true
+    }
+  ];
+
+  const activeModeSpec = INTELLIGENCE_MODES.find((m) => m.id === mode) || INTELLIGENCE_MODES[0];
+  const canSubmitWithoutPhoto = Boolean(activeModeSpec.photoOptional && (cropHint.trim() || notes.trim()));
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -110,7 +156,7 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
 
   const handleAnalyzePhoto = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedImageUrl || isAnalyzing) return;
+    if ((!selectedImageUrl && !canSubmitWithoutPhoto) || isAnalyzing) return;
 
     setErrorMsg(null);
     setIsAnalyzing(true);
@@ -120,8 +166,9 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
 
     try {
       const result = await analyzeCropPhotoWithDoctor({
-        imageData: selectedImageUrl,
-        mimeType: selectedMimeType,
+        mode,
+        imageData: selectedImageUrl || undefined,
+        mimeType: selectedImageUrl ? selectedMimeType : undefined,
         cropName: cropHint.trim(),
         notes: notes.trim(),
         language,
@@ -175,16 +222,16 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
             </button>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B]">
-                Multimodal Visual Plant Health Screening
+                6-Mode Crop Intelligence &amp; Visual Screening
               </p>
               <h1
                 id="crop-doctor-heading"
                 className="font-display text-2xl sm:text-3xl font-bold text-[#26352D] tracking-tight"
               >
-                AI Crop Doctor
+                {t.ecosystemHeaders.cropIntelligenceTitle}
               </h1>
               <p className="text-xs sm:text-sm text-[#26352D]/75 mt-0.5">
-                Upload or capture a clear photograph of affected leaves, stems, or fruits to inspect possible diseases, pests, and nutrient deficiencies.
+                {t.ecosystemHeaders.cropIntelligenceSubtitle}
               </p>
             </div>
           </div>
@@ -235,6 +282,39 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
           </div>
         </div>
 
+        {/* 6-Mode Intelligence Selector */}
+        <div
+          className="bg-white rounded-2xl p-3 border border-[#E5E8DD] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"
+          role="tablist"
+          aria-label="Crop Intelligence Mode"
+          data-testid="crop-intelligence-modes"
+        >
+          {INTELLIGENCE_MODES.map((m) => {
+            const active = mode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                disabled={isAnalyzing}
+                onClick={() => {
+                  setMode(m.id);
+                  setErrorMsg(null);
+                }}
+                data-testid={`crop-intel-mode-${m.id}`}
+                className={`px-3 py-2.5 rounded-xl text-left border transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#174D35] text-white border-[#174D35]'
+                    : 'bg-[#F5F3E8]/70 text-[#26352D] border-[#E5E8DD] hover:border-[#72A85B]'
+                }`}
+              >
+                <span className="text-xs font-bold block leading-snug">{m.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Two-Column Workspace: Left Upload/Capture Form + Right Structured Report */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Photo Capture & Context Form */}
@@ -244,10 +324,10 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
           >
             <div>
               <h2 className="font-display text-lg font-bold text-[#26352D]">
-                1. Submit Crop Photograph
+                1. {activeModeSpec.label}
               </h2>
               <p className="text-xs text-[#26352D]/70 mt-0.5">
-                Use good daylight and focus closely on the affected leaf, stem, or fruit.
+                {activeModeSpec.hint}
               </p>
             </div>
 
@@ -419,12 +499,18 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
 
             <button
               type="submit"
-              disabled={!selectedImageUrl || isAnalyzing}
+              disabled={(!selectedImageUrl && !canSubmitWithoutPhoto) || isAnalyzing}
               data-testid="crop-doctor-analyze-btn"
               className="w-full py-3 px-5 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-50 text-white text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <Sparkles className={`w-4 h-4 ${isAnalyzing ? 'animate-spin' : ''}`} />
-              <span>{isAnalyzing ? 'Analyzing Crop Photo...' : 'Analyze Crop Photo'}</span>
+              <span>
+                {isAnalyzing
+                  ? 'Running Crop Intelligence...'
+                  : activeModeSpec.photoOptional && !selectedImageUrl
+                    ? `Run ${activeModeSpec.label}`
+                    : `Analyze (${activeModeSpec.label})`}
+              </span>
             </button>
 
             {aiStatus && (

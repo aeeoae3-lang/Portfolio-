@@ -2,7 +2,8 @@ import type {
   AiCropDoctorReport,
   AiGroundedContextRefs,
   AiLanguage,
-  AiServiceStatus
+  AiServiceStatus,
+  CropIntelligenceMode
 } from '../types';
 import { getFirebaseIdToken } from './auth';
 
@@ -72,8 +73,9 @@ export async function sendAgrovyaAiChat(params: {
 }
 
 export async function analyzeCropPhotoWithDoctor(params: {
-  imageData: string;
-  mimeType: string;
+  mode?: CropIntelligenceMode;
+  imageData?: string;
+  mimeType?: string;
   cropName?: string;
   notes?: string;
   language: AiLanguage;
@@ -85,8 +87,9 @@ export async function analyzeCropPhotoWithDoctor(params: {
     headers,
     signal: params.signal,
     body: JSON.stringify({
-      imageData: params.imageData,
-      mimeType: params.mimeType,
+      mode: params.mode || 'disease',
+      imageData: params.imageData || '',
+      mimeType: params.mimeType || '',
       cropName: params.cropName || '',
       notes: params.notes || '',
       language: params.language

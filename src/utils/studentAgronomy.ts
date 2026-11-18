@@ -629,7 +629,7 @@ export function extractSowingTimeFromCrop(crop: Crop): string {
 }
 
 /**
- * Resolves a single Crop into a complete 13-column spreadsheet row bound to `crop.id`.
+ * Resolves a single Crop into a complete 13-column agronomic reference row bound to `crop.id`.
  */
 export function resolveStudentCropRow(crop: Crop, srNo: number = 1): StudentAgronomyRow {
   const spec = getSpecForCrop(crop);

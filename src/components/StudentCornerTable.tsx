@@ -6,6 +6,7 @@ import {
   BookOpenText,
   Bookmark,
   GraduationCap,
+  Microscope,
   Search,
   X
 } from 'lucide-react';
@@ -74,17 +75,26 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
               Student Corner
             </h1>
             <p className="mt-1.5 text-sm sm:text-base text-[#26352D]/75 max-w-2xl">
-              Structured agronomic spreadsheet covering botanical nomenclature, plant families, seed rates, crop spacing, sowing windows, fertilizer doses, irrigation, and harvesting across {totalUniqueCrops} crops.
+              Structured agronomic reference table covering botanical nomenclature, plant families, seed rates, crop spacing, sowing windows, fertilizer doses, irrigation, and harvesting across {totalUniqueCrops} crops.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onNavigate('glossary')}
+              onClick={() => onNavigate('student-research')}
+              data-testid="student-corner-open-research-hub-btn"
               className="px-4 py-2 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <BookOpenText className="w-4 h-4 text-[#D9A441]" />
+              <Microscope className="w-4 h-4 text-[#D9A441]" />
+              <span>Student &amp; Research Hub</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('glossary')}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5F3E8] text-[#26352D] border border-[#E5E8DD] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <BookOpenText className="w-4 h-4 text-[#174D35]" />
               <span>Agricultural Glossary</span>
             </button>
             <button
@@ -227,7 +237,7 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
           </div>
         </div>
 
-        {/* Spreadsheet Database Table */}
+        {/* Reference Database Table */}
         {tableRows.length === 0 ? (
           <div className="bg-white rounded-2xl p-10 text-center border border-[#E5E8DD]">
             <GraduationCap className="w-10 h-10 text-[#72A85B] mx-auto mb-2.5 opacity-80" />

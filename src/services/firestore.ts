@@ -355,16 +355,89 @@ function sanitizeCropPayload(crop: Crop): Record<string, any> {
     origin: clampStr(normalized.origin, 300),
     climate: clampStr(normalized.climate, 400),
     seedRate: clampStr(normalized.seedRate, 300),
+    seedTreatment: clampStr(normalized.seedTreatment, 400),
     spacing: clampStr(normalized.spacing, 250),
+    landPreparation: clampStr(normalized.landPreparation, 500),
     sowingTime: clampStr(normalized.sowingTime, 200),
     sowingMethod: clampStr(normalized.sowingMethod, 500),
     fertilizerRequirements: clampStr(normalized.fertilizerRequirements, 500),
     irrigation: clampStr(normalized.irrigation, 400),
+    weedManagement: clampStr(normalized.weedManagement, 500),
+    majorPests: clampStr(normalized.majorPests, 400),
+    majorDiseases: clampStr(normalized.majorDiseases, 400),
     harvesting: clampStr(normalized.harvesting, 500),
     yield: clampStr(normalized.yield, 300),
     uses: clampStr(normalized.uses, 600),
+    importantVarieties: clampStr(normalized.importantVarieties, 400),
     ...(auth.currentUser?.uid ? { authorId: auth.currentUser.uid } : {})
   });
+}
+
+export interface FirestoreSyncSummary {
+  cropsSynced: number;
+  pestsSynced: number;
+  diseasesSynced: number;
+  tipsSynced: number;
+  stoppedByQuota: boolean;
+}
+
+/**
+ * Owner-only non-destructive upsert of catalog collections into Firebase Firestore.
+ */
+export async function syncCatalogToFirestore(
+  crops: Crop[],
+  pests: Pest[],
+  diseases: Disease[],
+  tips: FarmingTip[]
+): Promise<FirestoreSyncSummary> {
+  if (!checkIsOwner(auth.currentUser?.email, auth.currentUser?.emailVerified)) {
+    throw new Error('Only a verified AgroVya owner can synchronize data to Firestore.');
+  }
+
+  let cropsSynced = 0;
+  let pestsSynced = 0;
+  let diseasesSynced = 0;
+  let tipsSynced = 0;
+
+  for (const crop of crops) {
+    if (quotaExhaustedForSession) {
+      return { cropsSynced, pestsSynced, diseasesSynced, tipsSynced, stoppedByQuota: true };
+    }
+    const ok = await saveCropToFirestore(crop);
+    if (ok) cropsSynced += 1;
+  }
+
+  for (const pest of pests) {
+    if (quotaExhaustedForSession) {
+      return { cropsSynced, pestsSynced, diseasesSynced, tipsSynced, stoppedByQuota: true };
+    }
+    const ok = await savePestToFirestore(pest);
+    if (ok) pestsSynced += 1;
+  }
+
+  for (const disease of diseases) {
+    if (quotaExhaustedForSession) {
+      return { cropsSynced, pestsSynced, diseasesSynced, tipsSynced, stoppedByQuota: true };
+    }
+    const ok = await saveDiseaseToFirestore(disease);
+    if (ok) diseasesSynced += 1;
+  }
+
+  for (const tip of tips) {
+    if (quotaExhaustedForSession) {
+      return { cropsSynced, pestsSynced, diseasesSynced, tipsSynced, stoppedByQuota: true };
+    }
+    const ok = await saveTipToFirestore(tip);
+    if (ok) tipsSynced += 1;
+  }
+
+  return {
+    cropsSynced,
+    pestsSynced,
+    diseasesSynced,
+    tipsSynced,
+    stoppedByQuota: false
+  };
 }
 
 // CROP MUTATIONS

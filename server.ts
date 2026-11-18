@@ -13,7 +13,6 @@ import {
   isValidEntityId,
   resolveServerPrincipal,
   sanitizePublicResponse,
-  sanitizeSpreadsheetIdInput,
   type ServerAction,
   validateCropPayload,
   validateCropPhotoPayload,
@@ -29,10 +28,7 @@ import {
   deletePestFromStore,
   deleteTipFromStore,
   getCatalogState,
-  getPrivateSheetsConfig,
   getSavedUserStudyRole,
-  mergeSheetDataIntoStore,
-  savePrivateSheetsConfig,
   saveUserStudyRole,
   upsertCropInStore,
   upsertCropPhotoInStore,
@@ -40,13 +36,6 @@ import {
   upsertPestInStore,
   upsertTipInStore
 } from './src/server/agrovyaStore.ts';
-import {
-  createPrivateSpreadsheetOnGoogle,
-  fetchPrivateSheetDataFromGoogle,
-  hasConfiguredServerServiceAccount,
-  pushCatalogToPrivateGoogleSheet,
-  resolveSheetsAccessToken
-} from './src/server/googleSheetsProxy.ts';
 import {
   formatGeminiError,
   GEMINI_MODEL,
@@ -118,8 +107,7 @@ async function startServer() {
     const reqPath = req.path.toLowerCase();
     if (
       reqPath.startsWith('/.agrovya-data') ||
-      reqPath.startsWith('/.env') ||
-      reqPath.includes('private-sheets')
+      reqPath.startsWith('/.env')
     ) {
       return res.status(403).json({ error: 'Forbidden' });
     }
@@ -131,7 +119,7 @@ async function startServer() {
 
   app.use('/api', attachPrincipal);
 
-  // Health Check (No secrets, no spreadsheet metadata)
+  // Health Check
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'agrovya-api' });
   });
@@ -152,7 +140,7 @@ async function startServer() {
     );
   });
 
-  // Farmer <-> Student study focus preference (Strictly non-owner; cannot elevate to 'owner')
+  // Farmer <-> Student <-> Researcher focus preference (Strictly non-owner; cannot elevate to 'owner')
   app.put(
     '/api/profile/role',
     requirePermission('manage_own_profile'),
@@ -162,9 +150,9 @@ async function startServer() {
         return res.json({ role: 'owner', isOwner: true });
       }
       const requestedRole = req.body?.role;
-      if (requestedRole !== 'farmer' && requestedRole !== 'student') {
+      if (requestedRole !== 'farmer' && requestedRole !== 'student' && requestedRole !== 'researcher') {
         return res.status(403).json({
-          error: 'Forbidden: Accounts can only select Farmer or Student focus. Owner privileges cannot be self-assigned.'
+          error: 'Forbidden: Accounts can only select Farmer, Student, or Researcher focus. Owner privileges cannot be self-assigned.'
         });
       }
       const saved = saveUserStudyRole(principal.uid!, requestedRole);
@@ -174,7 +162,7 @@ async function startServer() {
 
   // ============================================================================
   // PUBLIC / FARMER / STUDENT READ-ONLY AGRICULTURAL CATALOG ENDPOINTS
-  // Strictly zero Google Sheets IDs, URLs, or credentials returned here.
+  // Powered by Firebase Firestore & verified backend catalog state.
   // ============================================================================
   app.get('/api/catalog', (_req, res) => {
     const state = getCatalogState();
@@ -342,168 +330,8 @@ async function startServer() {
   });
 
   // ============================================================================
-  // PRIVATE GOOGLE SHEETS PROXY ENDPOINTS (Strictly Owner-Only — 401/403 blocked)
-  // ============================================================================
-  app.get('/api/sheets/status', requirePermission('access_google_sheets'), (_req, res) => {
-    const cfg = getPrivateSheetsConfig();
-    res.json({
-      connected: Boolean(cfg.spreadsheetId),
-      spreadsheetId: cfg.spreadsheetId,
-      spreadsheetUrl: cfg.spreadsheetUrl,
-      lastSyncedAt: cfg.lastSyncedAt,
-      hasServerServiceAccount: hasConfiguredServerServiceAccount()
-    });
-  });
-
-  app.post(
-    '/api/sheets/create',
-    requirePermission('access_google_sheets'),
-    async (req: AuthenticatedRequest, res) => {
-      try {
-        const ownerOAuthToken =
-          typeof req.headers['x-google-access-token'] === 'string'
-            ? req.headers['x-google-access-token']
-            : null;
-        const accessToken = await resolveSheetsAccessToken(ownerOAuthToken);
-        const state = getCatalogState();
-        const created = await createPrivateSpreadsheetOnGoogle(accessToken, {
-          crops: state.crops,
-          pests: state.pests,
-          diseases: state.diseases,
-          tips: state.tips
-        });
-        const savedCfg = savePrivateSheetsConfig({
-          spreadsheetId: created.spreadsheetId,
-          spreadsheetUrl: created.spreadsheetUrl,
-          lastSyncedAt: new Date().toISOString(),
-          updatedByEmail: req.principal?.email || null
-        });
-        return res.status(201).json(savedCfg);
-      } catch (err: any) {
-        return res.status(400).json({ error: err?.message || 'Failed to create spreadsheet.' });
-      }
-    }
-  );
-
-  app.post(
-    '/api/sheets/connect',
-    requirePermission('access_google_sheets'),
-    async (req: AuthenticatedRequest, res) => {
-      const cleanId = sanitizeSpreadsheetIdInput(req.body?.spreadsheetId);
-      if (!cleanId) {
-        return res.status(400).json({ error: 'Invalid Google Spreadsheet ID or URL.' });
-      }
-      try {
-        const ownerOAuthToken =
-          typeof req.headers['x-google-access-token'] === 'string'
-            ? req.headers['x-google-access-token']
-            : null;
-        const accessToken = await resolveSheetsAccessToken(ownerOAuthToken);
-        const loaded = await fetchPrivateSheetDataFromGoogle(accessToken, cleanId);
-        const merged = mergeSheetDataIntoStore(loaded);
-        const savedCfg = savePrivateSheetsConfig({
-          spreadsheetId: cleanId,
-          spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${cleanId}/edit`,
-          lastSyncedAt: new Date().toISOString(),
-          updatedByEmail: req.principal?.email || null
-        });
-        return res.json({
-          ...savedCfg,
-          data: {
-            crops: merged.crops,
-            pests: merged.pests,
-            diseases: merged.diseases,
-            tips: merged.tips
-          }
-        });
-      } catch (err: any) {
-        return res.status(400).json({ error: err?.message || 'Could not connect to Google Sheet.' });
-      }
-    }
-  );
-
-  app.post(
-    '/api/sheets/pull',
-    requirePermission('access_google_sheets'),
-    async (req: AuthenticatedRequest, res) => {
-      const cfg = getPrivateSheetsConfig();
-      const targetId = req.body?.spreadsheetId
-        ? sanitizeSpreadsheetIdInput(req.body.spreadsheetId)
-        : cfg.spreadsheetId;
-      if (!targetId) {
-        return res.status(400).json({ error: 'No private Google Sheet is configured yet.' });
-      }
-      try {
-        const ownerOAuthToken =
-          typeof req.headers['x-google-access-token'] === 'string'
-            ? req.headers['x-google-access-token']
-            : null;
-        const accessToken = await resolveSheetsAccessToken(ownerOAuthToken);
-        const loaded = await fetchPrivateSheetDataFromGoogle(accessToken, targetId);
-        const merged = mergeSheetDataIntoStore(loaded);
-        savePrivateSheetsConfig({
-          ...cfg,
-          spreadsheetId: targetId,
-          spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${targetId}/edit`,
-          lastSyncedAt: new Date().toISOString(),
-          updatedByEmail: req.principal?.email || cfg.updatedByEmail
-        });
-        return res.json({
-          syncedAt: new Date().toISOString(),
-          data: {
-            crops: merged.crops,
-            pests: merged.pests,
-            diseases: merged.diseases,
-            tips: merged.tips
-          }
-        });
-      } catch (err: any) {
-        return res.status(400).json({ error: err?.message || 'Failed to pull data from Google Sheet.' });
-      }
-    }
-  );
-
-  app.post(
-    '/api/sheets/push',
-    requirePermission('access_google_sheets'),
-    async (req: AuthenticatedRequest, res) => {
-      const cfg = getPrivateSheetsConfig();
-      const targetId = req.body?.spreadsheetId
-        ? sanitizeSpreadsheetIdInput(req.body.spreadsheetId)
-        : cfg.spreadsheetId;
-      if (!targetId) {
-        return res.status(400).json({ error: 'No private Google Sheet is configured yet.' });
-      }
-      try {
-        const ownerOAuthToken =
-          typeof req.headers['x-google-access-token'] === 'string'
-            ? req.headers['x-google-access-token']
-            : null;
-        const accessToken = await resolveSheetsAccessToken(ownerOAuthToken);
-        const state = getCatalogState();
-        await pushCatalogToPrivateGoogleSheet(accessToken, targetId, {
-          crops: state.crops,
-          pests: state.pests,
-          diseases: state.diseases,
-          tips: state.tips
-        });
-        savePrivateSheetsConfig({
-          ...cfg,
-          spreadsheetId: targetId,
-          spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${targetId}/edit`,
-          lastSyncedAt: new Date().toISOString(),
-          updatedByEmail: req.principal?.email || cfg.updatedByEmail
-        });
-        return res.json({ pushed: true, syncedAt: new Date().toISOString() });
-      } catch (err: any) {
-        return res.status(400).json({ error: err?.message || 'Failed to push updates to Google Sheet.' });
-      }
-    }
-  );
-
-  // ============================================================================
   // AGROVYA AI ENDPOINTS (Server-side Gemini integration + DB grounding + quota)
-  // Strictly read-only access to public catalog; never exposes Sheets or API keys.
+  // Strictly read-only access to public catalog; never exposes API keys.
   // ============================================================================
   const aiQuotaStore = new Map<string, AiQuotaBucket>();
 
@@ -624,6 +452,7 @@ async function startServer() {
     try {
       const state = getCatalogState();
       const result = await runAiCropDoctorAnalysis({
+        mode: validated.data.mode,
         mimeType: validated.data.mimeType,
         base64Data: validated.data.base64Data,
         cropName: validated.data.cropName,

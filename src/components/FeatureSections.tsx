@@ -14,7 +14,14 @@ import {
   Leaf,
   Bot,
   Camera,
-  CheckCircle2
+  CheckCircle2,
+  Calculator,
+  LayoutDashboard,
+  NotebookPen,
+  FlaskConical,
+  Store,
+  Microscope,
+  Compass
 } from 'lucide-react';
 import { Crop, SectionType } from '../types';
 import { AppLanguage, getTranslations } from '../utils/i18n';
@@ -103,9 +110,60 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
     }
   ];
 
+  const ecosystemCards: {
+    id: SectionType;
+    title: string;
+    desc: string;
+    icon: React.ComponentType<{ className?: string }>;
+    accentBg: string;
+  }[] = [
+    {
+      id: 'dashboard',
+      title: t.explore.cards.dashboard.title,
+      desc: t.explore.cards.dashboard.desc,
+      icon: LayoutDashboard,
+      accentBg: 'bg-[#174D35] text-[#D9A441]'
+    },
+    {
+      id: 'smart-farming',
+      title: t.explore.cards.smartFarming.title,
+      desc: t.explore.cards.smartFarming.desc,
+      icon: NotebookPen,
+      accentBg: 'bg-[#72A85B]/15 text-[#174D35]'
+    },
+    {
+      id: 'soil-health',
+      title: t.explore.cards.soilHealth.title,
+      desc: t.explore.cards.soilHealth.desc,
+      icon: FlaskConical,
+      accentBg: 'bg-[#D9A441]/20 text-[#26352D]'
+    },
+    {
+      id: 'crop-intelligence',
+      title: t.explore.cards.cropIntelligence.title,
+      desc: t.explore.cards.cropIntelligence.desc,
+      icon: Compass,
+      accentBg: 'bg-[#174D35]/10 text-[#174D35]'
+    },
+    {
+      id: 'marketplace',
+      title: t.explore.cards.marketplace.title,
+      desc: t.explore.cards.marketplace.desc,
+      icon: Store,
+      accentBg: 'bg-[#D9A441]/20 text-[#26352D]'
+    },
+    {
+      id: 'student-research',
+      title: t.explore.cards.studentResearch.title,
+      desc: t.explore.cards.studentResearch.desc,
+      icon: Microscope,
+      accentBg: 'bg-[#72A85B]/15 text-[#174D35]'
+    }
+  ];
+
   return (
     <>
-      {/* 1. Explore Agrovya (8 Rounded Cards) */}
+      {/* 1. Explore Agrovya Ecosystem */}
       <section className="py-12 sm:py-16 bg-[#F5F3E8]" aria-labelledby="explore-agrovya-heading">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
@@ -122,6 +180,40 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
             </div>
           </div>
 
+          {/* 6 Upgraded Ecosystem Workspaces */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-5">
+            {ecosystemCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => onNavigate(card.id)}
+                  data-testid={`explore-card-${card.id}`}
+                  className="group text-left bg-white hover:bg-white rounded-2xl p-5 sm:p-6 border border-[#E5E8DD] hover:border-[#174D35] shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between cursor-pointer"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <div
+                        className={`w-11 h-11 rounded-xl ${card.accentBg} flex items-center justify-center shrink-0 transition-transform group-hover:scale-105`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-[#26352D]/35 group-hover:text-[#174D35] group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </div>
+                    <h3 className="text-base sm:text-lg font-bold text-[#26352D] group-hover:text-[#174D35] transition-colors">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs sm:text-sm text-[#26352D]/70 leading-relaxed line-clamp-3">
+                      {card.desc}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* 8 Core Library & Field Reference Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {exploreCards.map((card) => {
               const Icon = card.icon;
@@ -152,6 +244,35 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
                 </button>
               );
             })}
+          </div>
+
+          {/* Farmer Calculator Hub Highlight Strip */}
+          <div className="mt-6 bg-white rounded-3xl p-5 sm:p-7 border border-[#E5E8DD] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#174D35] text-[#D9A441] flex items-center justify-center shrink-0">
+                <Calculator className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#72A85B]">
+                  {t.explore.calculatorBanner.kicker}
+                </p>
+                <h3 className="font-display text-lg sm:text-2xl font-bold text-[#26352D] mt-0.5">
+                  {t.explore.calculatorBanner.title}
+                </h3>
+                <p className="mt-1 text-xs sm:text-sm text-[#26352D]/75 max-w-2xl leading-relaxed">
+                  {t.explore.calculatorBanner.desc}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('calculators')}
+              data-testid="homepage-open-calculators-btn"
+              className="px-6 py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            >
+              <span>{t.explore.calculatorBanner.cta}</span>
+              <ArrowRight className="w-4 h-4 text-[#D9A441]" />
+            </button>
           </div>
         </div>
       </section>
@@ -263,7 +384,7 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
               <div className="pt-6">
                 <button
                   type="button"
-                  onClick={() => onNavigate('crop-doctor')}
+                  onClick={() => onNavigate('crop-intelligence')}
                   data-testid="homepage-open-crop-doctor-btn"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#D9A441] hover:bg-[#c89434] text-[#174D35] text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
                 >

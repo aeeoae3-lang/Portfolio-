@@ -80,8 +80,7 @@ export const EditModal: React.FC<EditModalProps> = ({
   );
 };
 
-const DEFAULT_CROP_IMAGE =
-  'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=1200&q=80';
+const DEFAULT_CROP_IMAGE = '/assets/stages/wheat_harvesting_stage_1794561240623.jpg';
 
 // Crop Edit Form
 function CropEditForm({
@@ -117,15 +116,21 @@ function CropEditForm({
     growthDuration: initial.growthDuration || '120 days',
     origin: initial.origin || '',
     climate: initial.climate || '',
+    landPreparation: initial.landPreparation || '',
     seedRate: initial.seedRate || '',
+    seedTreatment: initial.seedTreatment || '',
     spacing: initial.spacing || '',
     sowingTime: initial.sowingTime || '',
     sowingMethod: initial.sowingMethod || '',
     fertilizerRequirements: initial.fertilizerRequirements || '',
     irrigation: initial.irrigation || initial.waterRequirement || '',
+    weedManagement: initial.weedManagement || '',
+    majorPests: initial.majorPests || '',
+    majorDiseases: initial.majorDiseases || '',
     harvesting: initial.harvesting || '',
     yield: initial.yield || '',
     uses: initial.uses || '',
+    importantVarieties: initial.importantVarieties || '',
     featured: initial.featured ?? false,
     createdAt: initial.createdAt
   });
@@ -216,15 +221,21 @@ function CropEditForm({
         growthDuration: (formData.growthDuration || '').trim(),
         origin: (formData.origin || '').trim() || undefined,
         climate: (formData.climate || '').trim() || undefined,
+        landPreparation: (formData.landPreparation || '').trim() || undefined,
         seedRate: (formData.seedRate || '').trim() || undefined,
+        seedTreatment: (formData.seedTreatment || '').trim() || undefined,
         spacing: (formData.spacing || '').trim() || undefined,
         sowingTime: (formData.sowingTime || '').trim() || undefined,
         sowingMethod: (formData.sowingMethod || '').trim() || undefined,
         fertilizerRequirements: (formData.fertilizerRequirements || '').trim() || undefined,
         irrigation: (formData.irrigation || '').trim() || undefined,
+        weedManagement: (formData.weedManagement || '').trim() || undefined,
+        majorPests: (formData.majorPests || '').trim() || undefined,
+        majorDiseases: (formData.majorDiseases || '').trim() || undefined,
         harvesting: (formData.harvesting || '').trim() || undefined,
         yield: (formData.yield || '').trim() || undefined,
         uses: (formData.uses || '').trim() || undefined,
+        importantVarieties: (formData.importantVarieties || '').trim() || undefined,
         featured: Boolean(formData.featured),
         createdAt: formData.createdAt || nowIso,
         updatedAt: nowIso
@@ -558,6 +569,56 @@ function CropEditForm({
             />
           </div>
           <div>
+            <label className="block font-bold text-stone-700 mb-1">Land Preparation</label>
+            <input
+              type="text"
+              value={formData.landPreparation || ''}
+              onChange={(e) => setFormData({ ...formData, landPreparation: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. 2 ploughings + 2 harrowings with planking"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Seed Treatment</label>
+            <input
+              type="text"
+              value={formData.seedTreatment || ''}
+              onChange={(e) => setFormData({ ...formData, seedTreatment: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. Carbendazim (2 g/kg) + Trichoderma / Rhizobium"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Weed Management</label>
+            <input
+              type="text"
+              value={formData.weedManagement || ''}
+              onChange={(e) => setFormData({ ...formData, weedManagement: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. Pre-emergence Pendimethalin + 1 hand weeding"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Major Pests</label>
+            <input
+              type="text"
+              value={formData.majorPests || ''}
+              onChange={(e) => setFormData({ ...formData, majorPests: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. Aphids, Pod borer, Stem borer"
+            />
+          </div>
+          <div>
+            <label className="block font-bold text-stone-700 mb-1">Major Diseases</label>
+            <input
+              type="text"
+              value={formData.majorDiseases || ''}
+              onChange={(e) => setFormData({ ...formData, majorDiseases: e.target.value })}
+              className="w-full px-3 py-2 border border-stone-300 rounded-xl"
+              placeholder="e.g. Rust, Wilt, Leaf blight"
+            />
+          </div>
+          <div>
             <label className="block font-bold text-stone-700 mb-1">Expected Yield</label>
             <input
               type="text"
@@ -567,6 +628,17 @@ function CropEditForm({
               placeholder="e.g. 1.2 – 1.8 t/ha dried seed"
             />
           </div>
+        </div>
+
+        <div>
+          <label className="block font-bold text-stone-700 mb-1">Important Varieties</label>
+          <input
+            type="text"
+            value={formData.importantVarieties || ''}
+            onChange={(e) => setFormData({ ...formData, importantVarieties: e.target.value })}
+            className="w-full px-3 py-2 border border-stone-300 rounded-xl focus:outline-hidden focus:border-emerald-500"
+            placeholder="e.g. HD 2967, Pusa Bold, Arka Anamika..."
+          />
         </div>
 
         <div>

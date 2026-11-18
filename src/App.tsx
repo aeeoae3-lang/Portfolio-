@@ -22,7 +22,7 @@ import {
   Bookmark
 } from 'lucide-react';
 
-import { Crop, CropPhoto, Pest, Disease, FarmingTip, SectionType, CropCategory, UserProfile, UserRole } from './types';
+import { Crop, CropPhoto, Pest, Disease, FarmingTip, SectionType, CropCategory, UserProfile, UserRole, FarmRecord, SoilReport, StudentRecord, ResearchNote } from './types';
 import {
   NavigationSnapshot,
   createNavigationSnapshot,
@@ -102,10 +102,6 @@ import {
   getCachedUserProfile
 } from './services/firestore';
 import {
-  getServerSheetsStatus,
-  pushFullDataToSheet
-} from './services/sheets';
-import {
   fetchServerCatalog,
   fetchServerSession,
   saveCropToApi,
@@ -138,12 +134,32 @@ import {
   KnowledgeHubSection
 } from './components/AgroPortalSections';
 import { SearchModal } from './components/SearchModal';
-import { GoogleSheetModal } from './components/GoogleSheetModal';
+import { FirestoreSyncModal } from './components/FirestoreSyncModal';
 import { EditModal, EditEntity } from './components/EditModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { ImageZoomModal } from './components/ImageZoomModal';
 import { AgrovyaAiAssistantSection } from './components/AgrovyaAiAssistantSection';
 import { AiCropDoctorSection } from './components/AiCropDoctorSection';
+import { FarmerCalculatorHub } from './components/FarmerCalculatorHub';
+import { RoleDashboardSection } from './components/RoleDashboardSection';
+import { SmartFarmingHub } from './components/SmartFarmingHub';
+import { SoilHealthHub } from './components/SoilHealthHub';
+import { MarketplaceSection } from './components/MarketplaceSection';
+import { StudentResearchHub } from './components/StudentResearchHub';
+import {
+  subscribeToFarmRecords,
+  saveFarmRecord,
+  deleteFarmRecord,
+  subscribeToSoilReports,
+  saveSoilReport,
+  deleteSoilReport,
+  subscribeToStudentRecords,
+  saveStudentRecord,
+  deleteStudentRecord,
+  subscribeToResearchNotes,
+  saveResearchNote,
+  deleteResearchNote
+} from './services/ecosystemPersistence';
 import {
   AppLanguage,
   loadSavedLanguage,
@@ -273,8 +289,13 @@ export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isOwner, setIsOwner] = useState<boolean>(false);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
-  const [accessToken, setLocalAccessToken] = useState<string | null>(null);
   const pendingBookmarkCropRef = React.useRef<Crop | null>(null);
+
+  // User-Scoped Ecosystem Records (Firestore when signed in, local scratchpad when guest)
+  const [farmRecords, setFarmRecords] = useState<FarmRecord[]>([]);
+  const [soilReports, setSoilReports] = useState<SoilReport[]>([]);
+  const [studentRecords, setStudentRecords] = useState<StudentRecord[]>([]);
+  const [researchNotes, setResearchNotes] = useState<ResearchNote[]>([]);
 
   // Toast Feedback State
   const [toast, setToast] = useState<{
@@ -290,9 +311,8 @@ export default function App() {
     }, 4500);
   };
 
-  // Private Google Sheets state (Owner-only, never stored in browser localStorage)
-  const [connectedSheetId, setConnectedSheetId] = useState<string | null>(null);
-  const [isSheetModalOpen, setIsSheetModalOpen] = useState(false);
+  // Owner-only Firebase Firestore administration modal
+  const [isFirestoreModalOpen, setIsFirestoreModalOpen] = useState(false);
 
   // Language Preference (English / हिंदी / मराठी)
   const [language, setLanguage] = useState<AppLanguage>(() => loadSavedLanguage());
@@ -364,6 +384,12 @@ export default function App() {
     }
     const sectionTitles: Record<SectionType, string> = {
       home: 'Agrovya — Grow Knowledge. Grow Agriculture.',
+      dashboard: 'Role Dashboard | Agrovya — Grow Knowledge. Grow Agriculture.',
+      'smart-farming': 'Smart Farming Hub | Agrovya — Grow Knowledge. Grow Agriculture.',
+      'soil-health': 'Soil Health Hub | Agrovya — Grow Knowledge. Grow Agriculture.',
+      marketplace: 'Agri Marketplace | Agrovya — Grow Knowledge. Grow Agriculture.',
+      'student-research': 'Student & Research Hub | Agrovya — Grow Knowledge. Grow Agriculture.',
+      'crop-intelligence': 'Crop Intelligence | Agrovya — Grow Knowledge. Grow Agriculture.',
       crops: 'Crop Library | Agrovya — Grow Knowledge. Grow Agriculture.',
       knowledge: 'Knowledge Hub | Agrovya — Grow Knowledge. Grow Agriculture.',
       farmer: 'Farmer Corner | Agrovya — Grow Knowledge. Grow Agriculture.',
@@ -376,7 +402,8 @@ export default function App() {
       tips: 'Farming Guide | Agrovya — Grow Knowledge. Grow Agriculture.',
       about: 'About Us | Agrovya — Grow Knowledge. Grow Agriculture.',
       'ai-assistant': 'Agrovya AI Assistant | Agrovya — Grow Knowledge. Grow Agriculture.',
-      'crop-doctor': 'AI Crop Doctor | Agrovya — Grow Knowledge. Grow Agriculture.'
+      'crop-doctor': 'Crop Intelligence | Agrovya — Grow Knowledge. Grow Agriculture.',
+      calculators: 'Farmer Calculator Hub | Agrovya — Grow Knowledge. Grow Agriculture.'
     };
     document.title = sectionTitles[currentSection] || 'Agrovya — Grow Knowledge. Grow Agriculture.';
   }, [currentSection, selectedCrop]);
@@ -790,7 +817,7 @@ export default function App() {
         !isSearchOpen &&
         !editEntity &&
         !confirmDialog.isOpen &&
-        !isSheetModalOpen &&
+        !isFirestoreModalOpen &&
         !zoomState &&
         selectedCrop
       ) {
@@ -800,36 +827,27 @@ export default function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isSearchOpen, editEntity, confirmDialog.isOpen, isSheetModalOpen, zoomState, selectedCrop, closeCropDetail]);
+  }, [isSearchOpen, editEntity, confirmDialog.isOpen, isFirestoreModalOpen, zoomState, selectedCrop, closeCropDetail]);
 
   // Initialize Firebase Auth & Confirm Server-Verified Role
   useEffect(() => {
     const unsubscribe = initAuth(
-      async (authUser, token, clientOwnerCheck) => {
+      async (authUser, _token, clientOwnerCheck) => {
         setUser(authUser);
         setIsOwner(clientOwnerCheck);
-        if (token && clientOwnerCheck) {
-          setLocalAccessToken(token);
-        } else {
-          setLocalAccessToken(null);
-        }
 
         const serverSession = await fetchServerSession();
         const verifiedOwner = Boolean(clientOwnerCheck && (serverSession ? serverSession.isOwner : clientOwnerCheck));
         setIsOwner(verifiedOwner);
         if (!verifiedOwner) {
-          setConnectedSheetId(null);
-          setIsSheetModalOpen(false);
-          setLocalAccessToken(null);
+          setIsFirestoreModalOpen(false);
         }
       },
       () => {
         setUser(null);
         setUserProfile(null);
         setIsOwner(false);
-        setLocalAccessToken(null);
-        setConnectedSheetId(null);
-        setIsSheetModalOpen(false);
+        setIsFirestoreModalOpen(false);
         setShowSavedOnly(false);
       }
     );
@@ -883,6 +901,74 @@ export default function App() {
       unsubProfile();
     };
   }, [user?.uid]);
+
+  // Subscribe to user-scoped Ecosystem Collections (Farm Records, Soil Reports, Student Logs, Research Notes)
+  const ecosystemUid = user?.uid || 'guest';
+  useEffect(() => {
+    const onSubErr = (label: string) => (err: Error) => {
+      if (!isFirestoreQuotaError(err)) {
+        console.warn(`Ecosystem ${label} subscription fallback:`, err.message);
+      }
+    };
+    const unsubFarm = subscribeToFarmRecords(ecosystemUid, setFarmRecords, onSubErr('farmRecords'));
+    const unsubSoil = subscribeToSoilReports(ecosystemUid, setSoilReports, onSubErr('soilReports'));
+    const unsubStudent = subscribeToStudentRecords(ecosystemUid, setStudentRecords, onSubErr('studentRecords'));
+    const unsubResearch = subscribeToResearchNotes(ecosystemUid, setResearchNotes, onSubErr('researchNotes'));
+    return () => {
+      unsubFarm();
+      unsubSoil();
+      unsubStudent();
+      unsubResearch();
+    };
+  }, [ecosystemUid]);
+
+  const handleSaveFarmRecord = async (raw: Partial<FarmRecord>) => {
+    const res = await saveFarmRecord(ecosystemUid, raw);
+    setFarmRecords(prev => [res.item, ...prev.filter(x => x.id !== res.item.id)]);
+    return res;
+  };
+
+  const handleDeleteFarmRecord = async (recordId: string) => {
+    const res = await deleteFarmRecord(ecosystemUid, recordId);
+    setFarmRecords(prev => prev.filter(x => x.id !== recordId));
+    return res;
+  };
+
+  const handleSaveSoilReport = async (raw: Partial<SoilReport>) => {
+    const res = await saveSoilReport(ecosystemUid, raw);
+    setSoilReports(prev => [res.item, ...prev.filter(x => x.id !== res.item.id)]);
+    return res;
+  };
+
+  const handleDeleteSoilReport = async (reportId: string) => {
+    const res = await deleteSoilReport(ecosystemUid, reportId);
+    setSoilReports(prev => prev.filter(x => x.id !== reportId));
+    return res;
+  };
+
+  const handleSaveStudentRecord = async (raw: Partial<StudentRecord>) => {
+    const res = await saveStudentRecord(ecosystemUid, raw);
+    setStudentRecords(prev => [res.item, ...prev.filter(x => x.id !== res.item.id)]);
+    return res;
+  };
+
+  const handleDeleteStudentRecord = async (recordId: string) => {
+    const res = await deleteStudentRecord(ecosystemUid, recordId);
+    setStudentRecords(prev => prev.filter(x => x.id !== recordId));
+    return res;
+  };
+
+  const handleSaveResearchNote = async (raw: Partial<ResearchNote>) => {
+    const res = await saveResearchNote(ecosystemUid, raw);
+    setResearchNotes(prev => [res.item, ...prev.filter(x => x.id !== res.item.id)]);
+    return res;
+  };
+
+  const handleDeleteResearchNote = async (noteId: string) => {
+    const res = await deleteResearchNote(ecosystemUid, noteId);
+    setResearchNotes(prev => prev.filter(x => x.id !== noteId));
+    return res;
+  };
 
   // Initialize Firestore Connection, Seed Data & Realtime Subscriptions
   useEffect(() => {
@@ -953,7 +1039,7 @@ export default function App() {
     };
   }, []);
 
-  // Hydrate read-only catalog from secure backend API & check private Google Sheets status ONLY for verified Owner
+  // Hydrate read-only catalog from secure backend API
   useEffect(() => {
     let active = true;
     fetchServerCatalog().then(serverData => {
@@ -981,25 +1067,6 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!isOwner || !user) {
-      setConnectedSheetId(null);
-      setIsSheetModalOpen(false);
-      return;
-    }
-    let active = true;
-    getServerSheetsStatus()
-      .then(status => {
-        if (active) {
-          setConnectedSheetId(status.connected ? status.spreadsheetId : null);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isOwner, user?.uid]);
-
   const handleSignIn = async () => {
     setIsSigningIn(true);
     try {
@@ -1007,7 +1074,6 @@ export default function App() {
       if (res) {
         setUser(res.user);
         setIsOwner(res.isOwner);
-        setLocalAccessToken(res.accessToken);
 
         let latestProfile: UserProfile | null = null;
         try {
@@ -1058,9 +1124,7 @@ export default function App() {
     setUser(null);
     setUserProfile(null);
     setIsOwner(false);
-    setLocalAccessToken(null);
-    setConnectedSheetId(null);
-    setIsSheetModalOpen(false);
+    setIsFirestoreModalOpen(false);
     setShowSavedOnly(false);
     showToast('info', 'Signed out. AgroVya is now in public Read-Only mode.');
   };
@@ -1101,7 +1165,8 @@ export default function App() {
 
   const handleChangeStudyRole = async (preferredRole: UserRole) => {
     if (!auth.currentUser || isOwner) return;
-    const safeRole = preferredRole === 'student' ? 'student' : 'farmer';
+    const safeRole: UserRole =
+      preferredRole === 'student' || preferredRole === 'researcher' ? preferredRole : 'farmer';
     const optimistic = buildUserProfilePayload(
       auth.currentUser,
       userProfile,
@@ -1113,21 +1178,12 @@ export default function App() {
       await updateServerStudyRole(safeRole).catch(() => {});
       const saved = await saveUserStudyRoleToFirestore(auth.currentUser, safeRole, userProfile);
       setUserProfile(saved);
-      showToast('success', `Updated your AgroVya profile focus to ${safeRole === 'student' ? 'Student' : 'Farmer'}.`);
+      const label =
+        safeRole === 'student' ? 'Student' : safeRole === 'researcher' ? 'Researcher' : 'Farmer';
+      showToast('success', `Updated your AgroVya profile focus to ${label}.`);
     } catch (err: any) {
       console.warn('Firestore role update note:', err?.message || err);
       showToast('error', 'Could not update your profile focus in Firestore.');
-    }
-  };
-
-  // Helper to push updates to private Google Sheet ONLY via Owner-verified backend proxy
-  const trySyncToSheet = async () => {
-    if (connectedSheetId && isOwner) {
-      try {
-        await pushFullDataToSheet(accessToken, connectedSheetId);
-      } catch (err) {
-        console.warn('Silent private Google Sheet sync note:', err);
-      }
     }
   };
 
@@ -1181,12 +1237,20 @@ export default function App() {
         origin: (raw.origin || '').trim() || undefined,
         climate: (raw.climate || '').trim() || undefined,
         seedRate: (raw.seedRate || '').trim() || undefined,
+        seedTreatment: (raw.seedTreatment || '').trim() || undefined,
+        spacing: (raw.spacing || '').trim() || undefined,
+        landPreparation: (raw.landPreparation || '').trim() || undefined,
+        sowingTime: (raw.sowingTime || '').trim() || undefined,
         sowingMethod: (raw.sowingMethod || '').trim() || undefined,
         fertilizerRequirements: (raw.fertilizerRequirements || '').trim() || undefined,
         irrigation: (raw.irrigation || '').trim() || undefined,
+        weedManagement: (raw.weedManagement || '').trim() || undefined,
+        majorPests: (raw.majorPests || '').trim() || undefined,
+        majorDiseases: (raw.majorDiseases || '').trim() || undefined,
         harvesting: (raw.harvesting || '').trim() || undefined,
         yield: (raw.yield || '').trim() || undefined,
         uses: (raw.uses || '').trim() || undefined,
+        importantVarieties: (raw.importantVarieties || '').trim() || undefined,
         featured: Boolean(raw.featured),
         createdAt: raw.createdAt || nowIso,
         updatedAt: nowIso
@@ -1273,10 +1337,7 @@ export default function App() {
         }
       }
 
-      // 5. Sync to private Google Sheets via backend proxy if connected
-      trySyncToSheet();
-
-      // 6. Navigate to crops library and keep/show category cleanly so new crop is immediately visible
+      // 5. Navigate to crops library and keep/show category cleanly so new crop is immediately visible
       commitNavigation(
         {
           section: 'crops',
@@ -1339,7 +1400,6 @@ export default function App() {
         throw new Error(msg);
       }
       setPests(newPests);
-      trySyncToSheet();
       showToast('success', `Pest "${updatedPest.name}" saved successfully!`);
       setEditEntity(null);
       return true;
@@ -1386,7 +1446,6 @@ export default function App() {
         throw new Error(msg);
       }
       setDiseases(newDiseases);
-      trySyncToSheet();
       showToast('success', `Disease "${updatedDisease.name}" saved successfully!`);
       setEditEntity(null);
       return true;
@@ -1433,7 +1492,6 @@ export default function App() {
         throw new Error(msg);
       }
       setTips(newTips);
-      trySyncToSheet();
       showToast('success', `Farming Guide "${updatedTip.title}" saved successfully!`);
       setEditEntity(null);
       return true;
@@ -1462,7 +1520,6 @@ export default function App() {
         if (auth.currentUser) {
           await deleteCropFromFirestore(crop.id).catch(e => console.warn('Firestore crop delete note:', e));
         }
-        trySyncToSheet();
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         setSelectedCrop(prev => (prev?.id === crop.id ? null : prev));
         setZoomState(prev => (prev?.crop.id === crop.id ? null : prev));
@@ -1492,7 +1549,6 @@ export default function App() {
         if (auth.currentUser) {
           await deletePestFromFirestore(pest.id).catch(e => console.warn('Firestore pest delete note:', e));
         }
-        trySyncToSheet();
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         showToast('info', `Deleted pest "${pest.name}".`);
       }
@@ -1520,7 +1576,6 @@ export default function App() {
         if (auth.currentUser) {
           await deleteDiseaseFromFirestore(disease.id).catch(e => console.warn('Firestore disease delete note:', e));
         }
-        trySyncToSheet();
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         showToast('info', `Deleted disease "${disease.name}".`);
       }
@@ -1548,7 +1603,6 @@ export default function App() {
         if (auth.currentUser) {
           await deleteTipFromFirestore(tip.id).catch(e => console.warn('Firestore tip delete note:', e));
         }
-        trySyncToSheet();
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
         showToast('info', `Deleted farming tip "${tip.title}".`);
       }
@@ -1749,7 +1803,7 @@ export default function App() {
           setSearchInitialQuery('');
           setIsSearchOpen(true);
         }}
-        onOpenSheetModal={() => setIsSheetModalOpen(true)}
+        onOpenFirestoreModal={() => setIsFirestoreModalOpen(true)}
         user={user}
         userProfile={userProfile}
         isOwner={isOwner}
@@ -1766,7 +1820,6 @@ export default function App() {
         }}
         onChangeStudyRole={handleChangeStudyRole}
         isSigningIn={isSigningIn}
-        connectedSheetId={connectedSheetId}
       />
 
       {/* Main Content Area */}
@@ -2221,7 +2274,77 @@ export default function App() {
           <AboutSection
             isOwner={isOwner}
             currentUserEmail={user?.email}
-            onOpenSheetModal={() => setIsSheetModalOpen(true)}
+            onOpenFirestoreModal={() => setIsFirestoreModalOpen(true)}
+          />
+        )}
+
+        {/* ROLE DASHBOARD VIEW */}
+        {currentSection === 'dashboard' && (
+          <RoleDashboardSection
+            language={language}
+            user={user}
+            userProfile={userProfile}
+            isOwner={isOwner}
+            crops={crops}
+            farmRecords={farmRecords}
+            soilReports={soilReports}
+            studentRecords={studentRecords}
+            researchNotes={researchNotes}
+            onNavigate={navigateToSection}
+            onSelectCrop={(c) => openCropDetail(c)}
+            onChangeStudyRole={handleChangeStudyRole}
+          />
+        )}
+
+        {/* SMART FARMING HUB VIEW */}
+        {currentSection === 'smart-farming' && (
+          <SmartFarmingHub
+            language={language}
+            crops={crops}
+            farmRecords={farmRecords}
+            onSaveRecord={handleSaveFarmRecord}
+            onDeleteRecord={handleDeleteFarmRecord}
+            onNavigate={navigateToSection}
+            onToast={showToast}
+          />
+        )}
+
+        {/* SOIL HEALTH HUB VIEW */}
+        {currentSection === 'soil-health' && (
+          <SoilHealthHub
+            language={language}
+            soilReports={soilReports}
+            onSaveSoilReport={handleSaveSoilReport}
+            onDeleteSoilReport={handleDeleteSoilReport}
+            onNavigate={navigateToSection}
+            onToast={showToast}
+          />
+        )}
+
+        {/* AGRICULTURAL MARKETPLACE VIEW */}
+        {currentSection === 'marketplace' && (
+          <MarketplaceSection
+            language={language}
+            farmRecords={farmRecords}
+            onSaveRecord={handleSaveFarmRecord}
+            onDeleteRecord={handleDeleteFarmRecord}
+            onNavigate={navigateToSection}
+            onToast={showToast}
+          />
+        )}
+
+        {/* STUDENT & RESEARCH HUB VIEW */}
+        {currentSection === 'student-research' && (
+          <StudentResearchHub
+            language={language}
+            studentRecords={studentRecords}
+            researchNotes={researchNotes}
+            onSaveStudentRecord={handleSaveStudentRecord}
+            onDeleteStudentRecord={handleDeleteStudentRecord}
+            onSaveResearchNote={handleSaveResearchNote}
+            onDeleteResearchNote={handleDeleteResearchNote}
+            onNavigate={navigateToSection}
+            onToast={showToast}
           />
         )}
 
@@ -2236,13 +2359,23 @@ export default function App() {
           />
         )}
 
-        {/* AI CROP DOCTOR VIEW */}
-        {currentSection === 'crop-doctor' && (
+        {/* AI CROP DOCTOR & CROP INTELLIGENCE VIEW */}
+        {(currentSection === 'crop-doctor' || currentSection === 'crop-intelligence') && (
           <AiCropDoctorSection
             crops={crops}
             language={language}
             onChangeLanguage={handleChangeLanguage}
             onSelectCrop={(c) => openCropDetail(c)}
+            onNavigate={navigateToSection}
+          />
+        )}
+
+        {/* FARMER CALCULATOR HUB VIEW */}
+        {currentSection === 'calculators' && (
+          <FarmerCalculatorHub
+            crops={crops}
+            language={language}
+            onChangeLanguage={handleChangeLanguage}
             onNavigate={navigateToSection}
           />
         )}
@@ -2309,13 +2442,18 @@ export default function App() {
                 </h4>
                 <ul className="space-y-2 text-xs sm:text-sm">
                   <li><button type="button" onClick={() => navigateToSection('home')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.home}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('dashboard')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.dashboard}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('smart-farming')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.smartFarming}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('soil-health')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.soilHealth}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('marketplace')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.marketplace}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('student-research')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.studentResearch}</button></li>
                   <li><button type="button" onClick={() => navigateToSection('crops')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.cropLibrary}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('knowledge')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.knowledge}</button></li>
                   <li><button type="button" onClick={() => navigateToSection('farmer')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.farmerCorner}</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('calculators')} className="hover:text-[#D9A441] cursor-pointer">Farmer Calculator Hub</button></li>
                   <li><button type="button" onClick={() => navigateToSection('student')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.studentCorner}</button></li>
                   <li><button type="button" onClick={() => navigateToSection('weather')} className="hover:text-[#D9A441] cursor-pointer">Weather Advisory</button></li>
                   <li><button type="button" onClick={() => navigateToSection('ai-assistant')} className="hover:text-[#D9A441] cursor-pointer">Agrovya AI Assistant</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('crop-doctor')} className="hover:text-[#D9A441] cursor-pointer">AI Crop Doctor</button></li>
+                  <li><button type="button" onClick={() => navigateToSection('crop-intelligence')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.cropIntelligence}</button></li>
                   <li><button type="button" onClick={() => navigateToSection('about')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.about}</button></li>
                 </ul>
               </div>
@@ -2337,15 +2475,15 @@ export default function App() {
                 {isOwner ? (
                   <>
                     <p className="text-xs text-[#F5F3E8]/75 leading-relaxed mb-3">
-                      Private Owner Sheets &amp; Firestore administration. Manage and sync agricultural records securely.
+                      Owner Firebase Firestore administration. Manage and sync agricultural catalog records securely.
                     </p>
                     <button
                       type="button"
-                      onClick={() => setIsSheetModalOpen(true)}
+                      onClick={() => setIsFirestoreModalOpen(true)}
                       className="px-3.5 py-2 bg-[#103826] hover:bg-white/10 text-[#F5F3E8] text-xs font-semibold rounded-xl border border-white/20 flex items-center gap-2 cursor-pointer transition-colors"
                     >
                       <Database className="w-3.5 h-3.5 text-[#D9A441]" />
-                      <span>{t.footer.sheetSyncBtn}</span>
+                      <span>{t.footer.databaseSyncBtn}</span>
                     </button>
                   </>
                 ) : (
@@ -2478,35 +2616,17 @@ export default function App() {
         );
       })()}
 
-      {/* 3. Owner-Only Private Google Sheets Admin Modal */}
+      {/* 3. Owner-Only Firebase Firestore Admin Modal */}
       {isOwner && (
-        <GoogleSheetModal
-          isOpen={isSheetModalOpen}
-          onClose={() => setIsSheetModalOpen(false)}
-          accessToken={accessToken}
-          onAccessTokenUpdated={(token) => setLocalAccessToken(token)}
-          spreadsheetId={connectedSheetId}
-          onSpreadsheetConnected={(id) => {
-            setConnectedSheetId(id);
-          }}
-          onDataLoadedFromSheet={(data) => {
-            if (data.crops.length > 0) {
-              setCrops(prev =>
-                mergeAndNormalizeCrops(data.crops, prev).filter(c => !deletedCropIdsRef.current.has(c.id))
-              );
-            }
-            if (data.pests.length > 0) {
-              setPests(prev => mergeEntitiesByTimestamp(data.pests, prev, deletedPestIdsRef.current));
-            }
-            if (data.diseases.length > 0) {
-              setDiseases(prev => mergeEntitiesByTimestamp(data.diseases, prev, deletedDiseaseIdsRef.current));
-            }
-            if (data.tips.length > 0) {
-              setTips(prev => mergeEntitiesByTimestamp(data.tips, prev, deletedTipIdsRef.current));
-            }
-          }}
+        <FirestoreSyncModal
+          isOpen={isFirestoreModalOpen}
+          onClose={() => setIsFirestoreModalOpen(false)}
           isOwner={isOwner}
           userEmail={user?.email}
+          crops={crops}
+          pests={pests}
+          diseases={diseases}
+          tips={tips}
         />
       )}
 

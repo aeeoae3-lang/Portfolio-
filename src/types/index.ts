@@ -1,9 +1,15 @@
 export type SectionType =
   | 'home'
+  | 'dashboard'
   | 'crops'
   | 'knowledge'
   | 'farmer'
   | 'student'
+  | 'smart-farming'
+  | 'soil-health'
+  | 'marketplace'
+  | 'student-research'
+  | 'crop-intelligence'
   | 'weather'
   | 'glossary'
   | 'articles'
@@ -12,7 +18,8 @@ export type SectionType =
   | 'tips'
   | 'about'
   | 'ai-assistant'
-  | 'crop-doctor';
+  | 'crop-doctor'
+  | 'calculators';
 
 export type CropCategory =
   | 'Cereals'
@@ -62,11 +69,17 @@ export interface Crop {
   spacing?: string;
   sowingTime?: string;
   sowingMethod?: string;
+  landPreparation?: string;
+  seedTreatment?: string;
   fertilizerRequirements?: string;
   irrigation?: string;
+  weedManagement?: string;
+  majorPests?: string;
+  majorDiseases?: string;
   harvesting?: string;
   yield?: string;
   uses?: string;
+  importantVarieties?: string;
   featured?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -125,13 +138,6 @@ export interface FarmingTip {
   updatedAt?: string;
 }
 
-export interface SheetConfig {
-  spreadsheetId: string;
-  spreadsheetUrl: string;
-  lastSyncedAt?: string;
-  autoSync: boolean;
-}
-
 export interface SearchResultItem {
   id: string;
   type: 'crop' | 'pest' | 'disease' | 'tip';
@@ -142,7 +148,7 @@ export interface SearchResultItem {
   item: Crop | Pest | Disease | FarmingTip;
 }
 
-export type UserRole = 'owner' | 'farmer' | 'student';
+export type UserRole = 'owner' | 'farmer' | 'student' | 'researcher';
 
 export interface UserProfile {
   userId: string;
@@ -157,6 +163,14 @@ export interface UserProfile {
 }
 
 export type AiLanguage = 'en' | 'hi' | 'mr';
+
+export type CropIntelligenceMode =
+  | 'disease'
+  | 'pest'
+  | 'weed'
+  | 'growth_stage'
+  | 'crop_recommendation'
+  | 'crop_health';
 
 export interface AiGroundedCropRef {
   id: string;
@@ -216,12 +230,13 @@ export interface AiChatSession {
 
 export interface AiCropDoctorCondition {
   name: string;
-  category: 'Disease' | 'Pest' | 'Nutrient Deficiency' | 'Abiotic Stress' | 'Healthy / No Major Issue';
+  category: 'Disease' | 'Pest' | 'Nutrient Deficiency' | 'Abiotic Stress' | 'Weed / Competition' | 'Growth Stage / Advisory' | 'Healthy / No Major Issue';
   likelihood: string;
   reasoning: string;
 }
 
 export interface AiCropDoctorReport {
+  mode?: CropIntelligenceMode;
   cropIdentified: string;
   overallObservation: string;
   visibleSymptoms: string[];
@@ -245,4 +260,76 @@ export interface AiServiceStatus {
     windowLimit: number;
   };
 }
+
+export type FarmRecordType =
+  | 'diary'
+  | 'expense'
+  | 'rotation'
+  | 'calendar'
+  | 'profit_plan'
+  | 'mandi_log';
+
+export interface FarmRecord {
+  id: string;
+  userId: string;
+  recordType: FarmRecordType;
+  title: string;
+  cropName: string;
+  season: string;
+  date: string;
+  status: string;
+  amountInr: number;
+  notes: string;
+  metricsJson: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SoilReport {
+  id: string;
+  userId: string;
+  plotName: string;
+  sampleDate: string;
+  soilType: string;
+  ph: number;
+  ec: number;
+  nitrogenKgHa: number;
+  phosphorusKgHa: number;
+  potassiumKgHa: number;
+  organicCarbonPct: number;
+  recommendationsSummary: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type StudentRecordType = 'study_note' | 'practical_record' | 'quiz_attempt';
+
+export interface StudentRecord {
+  id: string;
+  userId: string;
+  recordType: StudentRecordType;
+  title: string;
+  subject: string;
+  content: string;
+  observationData: string;
+  scorePct: number;
+  topic: string;
+  completedAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResearchNote {
+  id: string;
+  userId: string;
+  title: string;
+  domain: string;
+  citationRef: string;
+  hypothesisOrSummary: string;
+  tags: string[];
+  status: 'draft' | 'review' | 'archived';
+  createdAt: string;
+  updatedAt: string;
+}
+
 

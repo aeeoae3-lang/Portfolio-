@@ -51,9 +51,10 @@ service cloud.firestore {
                'id', 'commonName', 'scientificName', 'family', 'botanical_family', 'cropCategory', 'category', 'subcategory',
                'colour', 'shape', 'size', 'description', 'imageUrl', 'seedImageUrl', 'floweringImageUrl',
                'matureImageUrl', 'season', 'soilType', 'waterRequirement', 'growthDuration',
-               'origin', 'climate', 'seedRate', 'spacing', 'sowingTime', 'sowingMethod', 'fertilizerRequirements',
-               'irrigation', 'harvesting', 'yield', 'uses', 'featured',
-               'createdAt', 'updatedAt', 'authorId'
+               'origin', 'climate', 'seedRate', 'spacing', 'sowingTime', 'sowingMethod',
+               'landPreparation', 'seedTreatment', 'fertilizerRequirements', 'irrigation',
+               'weedManagement', 'majorPests', 'majorDiseases', 'harvesting', 'yield', 'uses',
+               'importantVarieties', 'featured', 'createdAt', 'updatedAt', 'authorId'
              ]) &&
              data.id is string && isValidId(data.id) &&
              data.commonName is string && data.commonName.size() > 0 && data.commonName.size() <= 150 &&
@@ -81,11 +82,17 @@ service cloud.firestore {
              (!('spacing' in data) || (data.spacing is string && data.spacing.size() <= 250)) &&
              (!('sowingTime' in data) || (data.sowingTime is string && data.sowingTime.size() <= 200)) &&
              (!('sowingMethod' in data) || (data.sowingMethod is string && data.sowingMethod.size() <= 500)) &&
+             (!('landPreparation' in data) || (data.landPreparation is string && data.landPreparation.size() <= 600)) &&
+             (!('seedTreatment' in data) || (data.seedTreatment is string && data.seedTreatment.size() <= 500)) &&
              (!('fertilizerRequirements' in data) || (data.fertilizerRequirements is string && data.fertilizerRequirements.size() <= 500)) &&
              (!('irrigation' in data) || (data.irrigation is string && data.irrigation.size() <= 400)) &&
+             (!('weedManagement' in data) || (data.weedManagement is string && data.weedManagement.size() <= 500)) &&
+             (!('majorPests' in data) || (data.majorPests is string && data.majorPests.size() <= 500)) &&
+             (!('majorDiseases' in data) || (data.majorDiseases is string && data.majorDiseases.size() <= 500)) &&
              (!('harvesting' in data) || (data.harvesting is string && data.harvesting.size() <= 500)) &&
              (!('yield' in data) || (data.yield is string && data.yield.size() <= 300)) &&
              (!('uses' in data) || (data.uses is string && data.uses.size() <= 600)) &&
+             (!('importantVarieties' in data) || (data.importantVarieties is string && data.importantVarieties.size() <= 500)) &&
              (!('featured' in data) || (data.featured is bool)) &&
              (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
              (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64)) &&
@@ -179,9 +186,91 @@ service cloud.firestore {
              data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
              (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
              (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
-             (!('role' in data) || (data.role in ['farmer', 'student', 'owner'])) &&
+             (!('role' in data) || (data.role in ['farmer', 'student', 'researcher', 'owner'])) &&
              (!('bookmarkedCrops' in data) || (data.bookmarkedCrops is list && data.bookmarkedCrops.size() <= 100 && (data.bookmarkedCrops.size() == 0 || (data.bookmarkedCrops[0] is string && data.bookmarkedCrops[0].size() <= 128)))) &&
              (!('lastLoginAt' in data) || (data.lastLoginAt is string && data.lastLoginAt.size() <= 64)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidFarmRecord(data) {
+      return data.keys().hasAll(['id', 'userId', 'recordType', 'title']) &&
+             data.keys().hasOnly([
+               'id', 'userId', 'recordType', 'title', 'cropName', 'season',
+               'date', 'status', 'amountInr', 'notes', 'metricsJson', 'createdAt', 'updatedAt'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
+             data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
+             data.recordType in ['diary', 'expense', 'rotation', 'calendar', 'profit_plan', 'mandi_log'] &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
+             (!('cropName' in data) || (data.cropName is string && data.cropName.size() <= 120)) &&
+             (!('season' in data) || (data.season is string && data.season.size() <= 60)) &&
+             (!('date' in data) || (data.date is string && data.date.size() <= 40)) &&
+             (!('status' in data) || (data.status is string && data.status.size() <= 60)) &&
+             (!('amountInr' in data) || (data.amountInr is number && data.amountInr >= 0 && data.amountInr <= 1000000000)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+             (!('metricsJson' in data) || (data.metricsJson is string && data.metricsJson.size() <= 4000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidSoilReport(data) {
+      return data.keys().hasAll(['id', 'userId', 'plotName', 'soilType', 'ph', 'ec']) &&
+             data.keys().hasOnly([
+               'id', 'userId', 'plotName', 'sampleDate', 'soilType', 'ph', 'ec',
+               'nitrogenKgHa', 'phosphorusKgHa', 'potassiumKgHa', 'organicCarbonPct',
+               'recommendationsSummary', 'createdAt', 'updatedAt'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
+             data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
+             data.plotName is string && data.plotName.size() > 0 && data.plotName.size() <= 120 &&
+             data.soilType is string && data.soilType.size() > 0 && data.soilType.size() <= 80 &&
+             data.ph is number && data.ph >= 0 && data.ph <= 14 &&
+             data.ec is number && data.ec >= 0 && data.ec <= 50 &&
+             (!('sampleDate' in data) || (data.sampleDate is string && data.sampleDate.size() <= 40)) &&
+             (!('nitrogenKgHa' in data) || (data.nitrogenKgHa is number && data.nitrogenKgHa >= 0 && data.nitrogenKgHa <= 5000)) &&
+             (!('phosphorusKgHa' in data) || (data.phosphorusKgHa is number && data.phosphorusKgHa >= 0 && data.phosphorusKgHa <= 2000)) &&
+             (!('potassiumKgHa' in data) || (data.potassiumKgHa is number && data.potassiumKgHa >= 0 && data.potassiumKgHa <= 5000)) &&
+             (!('organicCarbonPct' in data) || (data.organicCarbonPct is number && data.organicCarbonPct >= 0 && data.organicCarbonPct <= 25)) &&
+             (!('recommendationsSummary' in data) || (data.recommendationsSummary is string && data.recommendationsSummary.size() <= 2000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidStudentRecord(data) {
+      return data.keys().hasAll(['id', 'userId', 'recordType', 'title']) &&
+             data.keys().hasOnly([
+               'id', 'userId', 'recordType', 'title', 'subject', 'content',
+               'observationData', 'scorePct', 'topic', 'completedAt', 'createdAt', 'updatedAt'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
+             data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
+             data.recordType in ['study_note', 'practical_record', 'quiz_attempt'] &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 150 &&
+             (!('subject' in data) || (data.subject is string && data.subject.size() <= 100)) &&
+             (!('content' in data) || (data.content is string && data.content.size() <= 5000)) &&
+             (!('observationData' in data) || (data.observationData is string && data.observationData.size() <= 2000)) &&
+             (!('scorePct' in data) || (data.scorePct is number && data.scorePct >= 0 && data.scorePct <= 100)) &&
+             (!('topic' in data) || (data.topic is string && data.topic.size() <= 100)) &&
+             (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 64)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidResearchNote(data) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'status']) &&
+             data.keys().hasOnly([
+               'id', 'userId', 'title', 'domain', 'citationRef',
+               'hypothesisOrSummary', 'tags', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.id is string && isValidId(data.id) &&
+             data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.status in ['draft', 'review', 'archived'] &&
+             (!('domain' in data) || (data.domain is string && data.domain.size() <= 100)) &&
+             (!('citationRef' in data) || (data.citationRef is string && data.citationRef.size() <= 500)) &&
+             (!('hypothesisOrSummary' in data) || (data.hypothesisOrSummary is string && data.hypothesisOrSummary.size() <= 4000)) &&
+             (!('tags' in data) || (data.tags is list && data.tags.size() <= 15 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 50)))) &&
              (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
              (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
@@ -197,13 +286,14 @@ service cloud.firestore {
                          'commonName', 'scientificName', 'family', 'botanical_family', 'cropCategory', 'category', 'subcategory',
                          'colour', 'shape', 'size', 'description', 'imageUrl', 'seedImageUrl', 'floweringImageUrl',
                          'matureImageUrl', 'season', 'soilType', 'waterRequirement', 'growthDuration',
-                         'origin', 'climate', 'seedRate', 'spacing', 'sowingTime', 'sowingMethod', 'fertilizerRequirements',
-                         'irrigation', 'harvesting', 'yield', 'uses', 'featured',
-                         'updatedAt', 'authorId'
+                         'origin', 'climate', 'seedRate', 'spacing', 'sowingTime', 'sowingMethod',
+                         'landPreparation', 'seedTreatment', 'fertilizerRequirements', 'irrigation',
+                         'weedManagement', 'majorPests', 'majorDiseases', 'harvesting', 'yield', 'uses',
+                         'importantVarieties', 'featured', 'updatedAt', 'authorId'
                        ]);
       allow delete: if isAdmin() && isValidId(cropId);
 
-      // 1a. PER-CROP PHOTO GALLERY SUBCOLLECTION (Strictly bound to parent cropId)
+      // 1a. PER-CROP PHOTO GALLERY SUBCOLLECTION
       match /photos/{photoId} {
         allow read: if true;
         allow create: if isAdmin() && isValidId(cropId) && isValidId(photoId) &&
@@ -265,19 +355,19 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(tipId);
     }
 
-    // 5. USER PROFILES COLLECTION (Strictly isolated to owner of UID; self-assigned 'owner' & email spoofing blocked)
+    // 5. USER PROFILES COLLECTION (Non-owners allowed roles: farmer, student, researcher only)
     match /users/{userId} {
       allow get: if isSelf(userId) || isAdmin();
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isVerifiedUser() && isSelf(userId) && isValidId(userId) &&
                        isValidUserProfile(incoming()) &&
                        (isAdmin() || (request.auth.token.email != null && incoming().email.lower() == request.auth.token.email.lower())) &&
-                       (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student']);
+                       (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student', 'researcher']);
       allow update: if isVerifiedUser() && isSelf(userId) && isValidId(userId) &&
                        isValidUserProfile(incoming()) &&
                        incoming().userId == existing().userId &&
                        (isAdmin() || incoming().email == existing().email) &&
-                       (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student']) &&
+                       (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student', 'researcher']) &&
                        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'email', 'displayName', 'photoURL', 'role',
@@ -286,21 +376,90 @@ service cloud.firestore {
       allow delete: if isSelf(userId) || isAdmin();
     }
 
-    // 6. ADMINS COLLECTION (Trusted lookup)
+    // 6. ADMINS COLLECTION
     match /admins/{adminId} {
       allow get: if isSelf(adminId) || isAdmin();
       allow list: if isAdmin();
-      allow write: if false; // Only configured via cloud backend
+      allow write: if false;
     }
 
-    // 7. PRIVATE ADMIN CONFIG (Strictly owner-only reads & writes)
+    // 7. PRIVATE ADMIN CONFIG
     match /privateConfig/{configId} {
       allow read, write: if isAdmin() && isValidId(configId);
     }
 
-    // 8. TEST CONNECTION PATH (for boot verification)
+    // 8. TEST CONNECTION PATH
     match /test/{docId} {
       allow read: if true;
+    }
+
+    // 9. USER-PRIVATE FARM RECORDS
+    match /farmRecords/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(recordId) && isValidFarmRecord(incoming()) && incoming().id == recordId;
+      allow update: if isVerifiedUser() && isValidId(recordId) && isValidFarmRecord(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().id == existing().id &&
+                       incoming().userId == existing().userId &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'recordType', 'title', 'cropName', 'season', 'date',
+                         'status', 'amountInr', 'notes', 'metricsJson', 'updatedAt'
+                       ]);
+      allow delete: if isVerifiedUser() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 10. USER-PRIVATE SOIL TEST REPORTS
+    match /soilReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(reportId) && isValidSoilReport(incoming()) && incoming().id == reportId;
+      allow update: if isVerifiedUser() && isValidId(reportId) && isValidSoilReport(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().id == existing().id &&
+                       incoming().userId == existing().userId &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'plotName', 'sampleDate', 'soilType', 'ph', 'ec',
+                         'nitrogenKgHa', 'phosphorusKgHa', 'potassiumKgHa', 'organicCarbonPct',
+                         'recommendationsSummary', 'updatedAt'
+                       ]);
+      allow delete: if isVerifiedUser() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 11. USER-PRIVATE STUDENT RECORDS
+    match /studentRecords/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(recordId) && isValidStudentRecord(incoming()) && incoming().id == recordId;
+      allow update: if isVerifiedUser() && isValidId(recordId) && isValidStudentRecord(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().id == existing().id &&
+                       incoming().userId == existing().userId &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'recordType', 'title', 'subject', 'content',
+                         'observationData', 'scorePct', 'topic', 'completedAt', 'updatedAt'
+                       ]);
+      allow delete: if isVerifiedUser() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 12. USER-PRIVATE RESEARCH NOTES
+    match /researchNotes/{noteId} {
+      allow get: if isSignedIn() && isValidId(noteId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(noteId) && isValidResearchNote(incoming()) && incoming().id == noteId;
+      allow update: if isVerifiedUser() && isValidId(noteId) && isValidResearchNote(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().id == existing().id &&
+                       incoming().userId == existing().userId &&
+                       (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'domain', 'citationRef', 'hypothesisOrSummary',
+                         'tags', 'status', 'updatedAt'
+                       ]);
+      allow delete: if isVerifiedUser() && isValidId(noteId) && (existing().userId == request.auth.uid || isAdmin());
     }
   }
 }

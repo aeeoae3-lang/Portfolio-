@@ -10,7 +10,8 @@ import {
   Bookmark,
   GraduationCap,
   Tractor,
-  Globe
+  Globe,
+  Microscope
 } from 'lucide-react';
 import { SectionType, UserProfile, UserRole } from '../types';
 import { AppLanguage, SUPPORTED_LANGUAGES, getTranslations } from '../utils/i18n';
@@ -21,7 +22,7 @@ interface HeaderProps {
   onChangeLanguage: (lang: AppLanguage) => void;
   onNavigate: (section: SectionType) => void;
   onOpenSearch: () => void;
-  onOpenSheetModal: () => void;
+  onOpenFirestoreModal: () => void;
   user: any | null;
   userProfile?: UserProfile | null;
   isOwner: boolean;
@@ -30,7 +31,6 @@ interface HeaderProps {
   onOpenSavedCrops?: () => void;
   onChangeStudyRole?: (role: UserRole) => void;
   isSigningIn: boolean;
-  connectedSheetId: string | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -39,7 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
   onChangeLanguage,
   onNavigate,
   onOpenSearch,
-  onOpenSheetModal,
+  onOpenFirestoreModal,
   user,
   userProfile,
   isOwner,
@@ -47,8 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
   onSignOut,
   onOpenSavedCrops,
   onChangeStudyRole,
-  isSigningIn,
-  connectedSheetId
+  isSigningIn
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -60,9 +59,19 @@ export const Header: React.FC<HeaderProps> = ({
 
   const navLinks: { label: string; section: SectionType; matchFn?: (s: SectionType) => boolean }[] = [
     { label: t.nav.home, section: 'home' },
+    {
+      label: t.nav.dashboard,
+      section: 'dashboard',
+      matchFn: (s) =>
+        ['dashboard', 'smart-farming', 'soil-health', 'marketplace', 'student-research'].includes(s)
+    },
     { label: t.nav.cropLibrary, section: 'crops' },
     { label: t.nav.knowledge, section: 'knowledge', matchFn: isKnowledgeActive },
-    { label: t.nav.farmerCorner, section: 'farmer' },
+    {
+      label: t.nav.farmerCorner,
+      section: 'farmer',
+      matchFn: (s) => s === 'farmer' || s === 'calculators'
+    },
     { label: t.nav.studentCorner, section: 'student' }
   ];
 
@@ -165,10 +174,10 @@ export const Header: React.FC<HeaderProps> = ({
                     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
                   </svg>
                   <span className="hidden sm:inline">
-                    {isSigningIn ? 'Connecting...' : 'Sign in'}
+                    {isSigningIn ? 'Connecting...' : t.auth.signIn}
                   </span>
                   <span className="sm:hidden">
-                    {isSigningIn ? '...' : 'Login'}
+                    {isSigningIn ? '...' : t.auth.signIn}
                   </span>
                 </div>
               </button>
@@ -187,7 +196,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {isOwner ? (
                     <span className="flex items-center gap-1 font-bold">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>Owner</span>
+                      <span>{t.auth.ownerRole}</span>
                     </span>
                   ) : (
                     <span className="capitalize">{userProfile?.role || 'Account'}</span>
@@ -219,32 +228,44 @@ export const Header: React.FC<HeaderProps> = ({
                     {!isOwner && onChangeStudyRole && (
                       <div className="px-4 py-2 border-b border-[#E5E8DD]">
                         <p className="text-[11px] font-bold text-[#26352D]/60 uppercase tracking-wider mb-1.5">
-                          Study Focus
+                          {t.auth.switchRoleLabel}
                         </p>
-                        <div className="grid grid-cols-2 gap-1.5">
+                        <div className="grid grid-cols-3 gap-1.5">
                           <button
                             type="button"
                             onClick={() => onChangeStudyRole('farmer')}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border cursor-pointer transition-colors ${
+                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
                               (userProfile?.role || 'farmer') === 'farmer'
                                 ? 'bg-[#174D35] text-white border-[#174D35]'
                                 : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD] hover:bg-[#174D35]/10'
                             }`}
                           >
-                            <Tractor className="w-3.5 h-3.5" />
-                            <span>Farmer</span>
+                            <Tractor className="w-3 h-3" />
+                            <span>{t.auth.farmerRole}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => onChangeStudyRole('student')}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border cursor-pointer transition-colors ${
+                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
                               userProfile?.role === 'student'
                                 ? 'bg-[#174D35] text-white border-[#174D35]'
                                 : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD] hover:bg-[#174D35]/10'
                             }`}
                           >
-                            <GraduationCap className="w-3.5 h-3.5" />
-                            <span>Student</span>
+                            <GraduationCap className="w-3 h-3" />
+                            <span>{t.auth.studentRole}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onChangeStudyRole('researcher')}
+                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
+                              userProfile?.role === 'researcher'
+                                ? 'bg-[#174D35] text-white border-[#174D35]'
+                                : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD] hover:bg-[#174D35]/10'
+                            }`}
+                          >
+                            <Microscope className="w-3 h-3" />
+                            <span>{t.auth.researcherRole}</span>
                           </button>
                         </div>
                       </div>
@@ -274,12 +295,12 @@ export const Header: React.FC<HeaderProps> = ({
                           type="button"
                           onClick={() => {
                             setUserDropdownOpen(false);
-                            onOpenSheetModal();
+                            onOpenFirestoreModal();
                           }}
                           className="w-full text-left px-4 py-2 text-xs font-semibold text-[#26352D] hover:bg-[#F5F3E8] flex items-center gap-2 cursor-pointer"
                         >
                           <Database className="w-4 h-4 text-[#174D35]" />
-                          <span>{connectedSheetId ? 'Private Google Sheet Connected' : 'Private Google Sheets Admin'}</span>
+                          <span>Firestore Database Admin</span>
                         </button>
                       )}
                     </div>
@@ -294,7 +315,7 @@ export const Header: React.FC<HeaderProps> = ({
                         className="w-full text-left px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 flex items-center gap-2 cursor-pointer"
                       >
                         <LogOut className="w-4 h-4" />
-                        <span>Sign Out</span>
+                        <span>{t.auth.signOut}</span>
                       </button>
                     </div>
                   </div>
@@ -337,28 +358,30 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={() => handleNavClick('ai-assistant')}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                currentSection === 'ai-assistant'
-                  ? 'bg-[#D9A441] text-[#174D35] font-bold'
-                  : 'text-[#F5F3E8] hover:bg-white/10'
-              }`}
-            >
-              Agrovya AI Assistant
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNavClick('crop-doctor')}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                currentSection === 'crop-doctor'
-                  ? 'bg-[#D9A441] text-[#174D35] font-bold'
-                  : 'text-[#F5F3E8] hover:bg-white/10'
-              }`}
-            >
-              AI Crop Doctor
-            </button>
+            {(
+              [
+                { id: 'smart-farming', label: t.nav.smartFarming },
+                { id: 'soil-health', label: t.nav.soilHealth },
+                { id: 'marketplace', label: t.nav.marketplace },
+                { id: 'student-research', label: t.nav.studentResearch },
+                { id: 'calculators', label: t.explore.calculatorBanner.title },
+                { id: 'ai-assistant', label: t.agrovyaAi.assistantCard.title },
+                { id: 'crop-intelligence', label: t.nav.cropIntelligence }
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                  currentSection === item.id
+                    ? 'bg-[#D9A441] text-[#174D35] font-bold'
+                    : 'text-[#F5F3E8] hover:bg-white/10'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => handleNavClick('about')}
@@ -404,12 +427,12 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  onOpenSheetModal();
+                  onOpenFirestoreModal();
                 }}
                 className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/15 text-[#F5F3E8] text-xs font-bold rounded-xl border border-white/15 cursor-pointer"
               >
                 <Database className="w-4 h-4 text-[#D9A441]" />
-                <span>{connectedSheetId ? 'Private Google Sheet Connected' : 'Private Google Sheets Admin'}</span>
+                <span>Firestore Database Admin</span>
               </button>
             </div>
           )}

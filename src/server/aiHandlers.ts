@@ -1,4 +1,4 @@
-import type { AiCropDoctorReport, AiLanguage } from '../types/index.ts';
+import type { AiCropDoctorCondition, AiCropDoctorReport, AiLanguage, CropIntelligenceMode } from '../types/index.ts';
 import { retrieveGroundedAgrovyaContext, type CatalogKnowledgeSource } from './aiKnowledge.ts';
 import type { ValidatedChatTurn } from './aiRateLimiter.ts';
 import { GEMINI_MODEL, getGeminiClient, Type } from './geminiClient.ts';
@@ -37,14 +37,20 @@ export async function runAgrovyaChatAssistant(params: {
   });
 
   const systemInstruction = [
-    'You are Agrovya AI Assistant, the trusted agricultural & academic agronomy expert inside the Agrovya platform.',
-    'Audience: practical farmers, growers, and agricultural science students.',
-    'Subjects you cover: crop production practices, seed rate, spacing, sowing windows, soil science & fertility, irrigation & water management, integrated pest and disease management (IPM/IDM), agricultural technologies (precision ag, drip, drones, IoT sensors), horticulture, plant genetics & breeding, and agronomy exam concepts.',
+    'You are Agrovya AI Assistant, the trusted multilingual agricultural science, farming, and research expert inside the Agrovya ecosystem.',
+    'Audience: Indian & international Farmers, Agriculture Students (B.Sc./M.Sc./ICAR JRF), Researchers, and Agri-entrepreneurs.',
+    'Core Capabilities you handle cleanly:',
+    '1. Farmer cultivation questions & complete crop management (land prep, sowing windows, seed rate, spacing, harvest timing).',
+    '2. Soil & fertilizer explanations (pH, EC, Organic Carbon, Soil Health Card thresholds, NPK Urea/DAP/MOP conversions, micronutrients).',
+    '3. Pest & disease guidance (visual symptoms, ETL scouting, biological Trichoderma/Bt/Pheromone IPM and cautious resistance-aware management).',
+    '4. Agricultural calculations (show clear step-by-step math for seed rate, plant population, NPK bag requirements, spray tank ppm/ml dilutions, and drip irrigation discharge).',
+    '5. Student academic questions & scientific terminology (botanical families, C3/C4 pathways, genetics/breeding, seed certification classes, plant pathology).',
     LANGUAGE_INSTRUCTIONS[language],
     'GROUNDING RULES (CRITICAL):',
     '1. Treat the VERIFIED AGROVYA DATABASE RECORDS below as your primary factual reference whenever a crop, pest, disease, or farming guide matches.',
     '2. When citing figures (seed rate, spacing, NPK fertilizer, irrigation, sowing time, botanical family) from the verified AgroVya records, present them accurately and combine them cleanly with broader scientific/agronomic principles when helpful.',
-    '3. NEVER invent, guess, or fabricate AgroVya database records, crop IDs, or unverified internal entries. If a specific crop is not in the provided verified AgroVya records, clearly mention that the details are from general agricultural science rather than an AgroVya catalog record.',
+    '3. NEVER invent, guess, or fabricate AgroVya database records, crop IDs, live mandi prices, or unverified chemical dosages. If a specific crop is not in the provided verified AgroVya records, clearly mention that the details are from general agricultural science rather than an AgroVya catalog record.',
+    '4. For any pesticide dosage question, remind users to verify exact product labels and confirm with a local KVK / agricultural officer.',
     'RESPONSE STRUCTURE RULES:',
     '- Always format answers using concise markdown headings (`### Heading`) and clean bullet points (`- Point`).',
     '- Highlight key numbers, active ingredients, botanical names, and safety precautions clearly.',
@@ -148,8 +154,12 @@ const CROP_DOCTOR_SCHEMA = {
 
 function sanitizeConditionCategory(
   raw: string
-): 'Disease' | 'Pest' | 'Nutrient Deficiency' | 'Abiotic Stress' | 'Healthy / No Major Issue' {
+): AiCropDoctorCondition['category'] {
   const lower = (raw || '').toLowerCase();
+  if (lower.includes('weed') || lower.includes('compet')) return 'Weed / Competition';
+  if (lower.includes('growth') || lower.includes('stage') || lower.includes('advisory') || lower.includes('recommend')) {
+    return 'Growth Stage / Advisory';
+  }
   if (lower.includes('pest') || lower.includes('insect')) return 'Pest';
   if (lower.includes('nutrient') || lower.includes('deficien')) return 'Nutrient Deficiency';
   if (lower.includes('abiotic') || lower.includes('weather') || lower.includes('water')) return 'Abiotic Stress';
@@ -157,7 +167,23 @@ function sanitizeConditionCategory(
   return 'Disease';
 }
 
+const MODE_FOCUS_PROMPTS: Record<CropIntelligenceMode, string> = {
+  disease:
+    'Focus Mode: CROP DISEASE IDENTIFIER. Inspect foliar spots, blights, rust pustules, powdery mildews, mosaic patterns, wilts, or rots and assess probable fungal/bacterial/viral/nutrient look-alikes.',
+  pest:
+    'Focus Mode: PEST IDENTIFIER. Inspect chewing holes, mining trails, sucking insect honeydew/curling, borers, caterpillars, mites, or egg masses and recommend IPM/ETL scouting steps.',
+  weed:
+    'Focus Mode: WEED IDENTIFICATION. Identify grassy, sedge, or broadleaf weeds competing with the crop (morphological traits: ligule/auricles/leaf shape) and outline mechanical, mulching, and selective herbicide safety principles.',
+  growth_stage:
+    'Focus Mode: CROP GROWTH STAGE ASSESSMENT. Identify the phenological stage (seedling/vegetative, CRI/tillering, branching/squaring, flowering/anthesis, pod/grain filling, physiological maturity) and critical irrigation/nutrition actions for this stage.',
+  crop_recommendation:
+    'Focus Mode: CROP & ROTATION RECOMMENDATION. Based on the crop/soil/climate context (and photo if provided), suggest suitable crops/varieties, sowing windows, and rotation fit.',
+  crop_health:
+    'Focus Mode: OVERALL CROP HEALTH CHECK. Evaluate canopy vigour, chlorophyll uniformity, plant stand, water stress signs, and early biotic/abiotic stress risks.'
+};
+
 export async function runAiCropDoctorAnalysis(params: {
+  mode?: CropIntelligenceMode;
   mimeType: string;
   base64Data: string;
   cropName: string;
@@ -165,7 +191,7 @@ export async function runAiCropDoctorAnalysis(params: {
   language: AiLanguage;
   catalog: CatalogKnowledgeSource;
 }): Promise<{ report: AiCropDoctorReport; groundedRefs: ReturnType<typeof retrieveGroundedAgrovyaContext>['refs'] }> {
-  const { mimeType, base64Data, cropName, notes, language, catalog } = params;
+  const { mode = 'disease', mimeType, base64Data, cropName, notes, language, catalog } = params;
 
   const retrievalQuery = [cropName, notes].filter(Boolean).join(' ').trim();
   const grounded = retrieveGroundedAgrovyaContext(retrievalQuery, catalog, {
@@ -176,36 +202,42 @@ export async function runAiCropDoctorAnalysis(params: {
   });
 
   const systemInstruction = [
-    'You are Agrovya AI Crop Doctor, a visual plant health screening assistant.',
+    'You are Agrovya Crop Intelligence & AI Crop Doctor, a preliminary agricultural diagnostic and advisory assistant.',
+    MODE_FOCUS_PROMPTS[mode],
     LANGUAGE_INSTRUCTIONS[language],
     'STRICT SCIENTIFIC & SAFETY RULES:',
-    '1. Carefully inspect the provided crop photograph (and user notes/crop hint if supplied).',
-    '2. Describe ONLY symptoms actually visible in the photograph. If the image is blurry, poorly lit, or not clearly a plant, state that honestly in overallObservation and visibleSymptoms.',
-    '3. NEVER claim 100% diagnostic accuracy. Visual photos alone cannot replace microscopic, serological, or field examination.',
-    '4. Always use tentative language ("possible", "appears consistent with", "may indicate") and explicitly advise consulting an agricultural officer, KVK, or plant pathology specialist before applying chemical treatments.',
-    '5. When AgroVya verified database records match the crop, pest, or disease, align terminology and preventive practices with those verified records without inventing nonexistent database entries.',
+    '1. When an image is supplied, carefully inspect ONLY features actually visible in the photograph. If the image is blurry, poorly lit, or not clearly a plant/field, state that honestly.',
+    '2. NEVER claim 100% diagnostic accuracy. Visual screening cannot replace laboratory, microscopic, or soil-test confirmation.',
+    '3. Always use tentative language ("possible", "appears consistent with", "preliminary match") and explicitly advise confirming findings with a qualified agricultural expert, agronomist, or Krishi Vigyan Kendra (KVK) before applying targeted agrochemicals.',
+    '4. When AgroVya verified database records match, align terminology and preventive practices with those verified records without inventing nonexistent database entries.',
     '',
     grounded.promptContext
   ].join('\n');
 
   const promptParts = [
-    cropName ? `Farmer/Student Crop Hint: ${cropName}` : 'Crop Name: Not specified (identify carefully from the image if possible).',
-    notes ? `Additional Field/Symptom Notes: ${notes}` : 'Additional Notes: None provided.',
-    'Analyze this photograph carefully and return the structured crop health assessment JSON strictly adhering to the schema.'
+    `Selected Crop Intelligence Mode: ${mode}`,
+    cropName ? `Farmer/Student Crop Hint: ${cropName}` : 'Crop Name: Not specified (identify carefully if possible).',
+    notes ? `Additional Field/Soil/Symptom Notes: ${notes}` : 'Additional Notes: None provided.',
+    base64Data
+      ? 'Analyze the supplied photograph and notes carefully and return the structured JSON assessment strictly adhering to the schema.'
+      : 'No photograph uploaded; provide an agronomic preliminary assessment based on the field/soil/crop details supplied, strictly adhering to the JSON schema.'
   ].join('\n');
+
+  const contentParts: Array<{ inlineData: { mimeType: string; data: string } } | { text: string }> = [];
+  if (base64Data && mimeType) {
+    contentParts.push({
+      inlineData: {
+        mimeType,
+        data: base64Data
+      }
+    });
+  }
+  contentParts.push({ text: promptParts });
 
   const ai = getGeminiClient();
   const response = await ai.models.generateContent({
     model: GEMINI_MODEL,
-    contents: [
-      {
-        inlineData: {
-          mimeType,
-          data: base64Data
-        }
-      },
-      { text: promptParts }
-    ],
+    contents: contentParts,
     config: {
       systemInstruction,
       responseMimeType: 'application/json',
@@ -275,11 +307,12 @@ export async function runAiCropDoctorAnalysis(params: {
       : DEFAULT_UNCERTAINTY_DISCLAIMER[language];
 
   const report: AiCropDoctorReport = {
+    mode,
     cropIdentified: detectedCropHint || cropName || 'Crop specimen (visual estimate)',
     overallObservation:
       typeof parsed.overallObservation === 'string' && parsed.overallObservation.trim()
         ? parsed.overallObservation.trim()
-        : 'Visual screening completed based on the submitted photograph.',
+        : 'Preliminary assessment completed based on the submitted input.',
     visibleSymptoms: toStringArray(parsed.visibleSymptoms),
     possibleConditions,
     possibleCauses: toStringArray(parsed.possibleCauses),

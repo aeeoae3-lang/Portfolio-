@@ -30,35 +30,35 @@ export const VEGETABLE_SUBCATEGORIES: VegetableSubcategory[] = [
 function classifyByText(text: string, allowBroadFodderKeywords: boolean): CropCategory | null {
   // 1. Medicinal Plants (Strictly separate from Drug Crops and Spices)
   if (
-    /\b(tulsi|holy basil|ocimum|aloe vera|aloe barbadensis|aloe|ashwagandha|asgandh|withania|neem|azadirachta|turmeric|haldi|curcuma|ginger|adrak|zingiber|giloy|guduchi|tinospora|amla|indian gooseberry|phyllanthus emblica|emblica|shatavari|asparagus racemosus|brahmi|water hyssop|bacopa)\b/i.test(text)
+    /\b(tulsi|holy basil|ocimum|aloe vera|aloe barbadensis|aloe|ashwagandha|asgandh|withania|neem|azadirachta|turmeric|haldi|curcuma|ginger|adrak|zingiber|giloy|guduchi|tinospora|amla|indian gooseberry|phyllanthus emblica|emblica|shatavari|asparagus racemosus|brahmi|water hyssop|bacopa|kalmegh|andrographis|safed musli|chlorophytum|sarpagandha|rauvolfia|mulethi|licorice|glycyrrhiza|guggul|commiphora|shankhpushpi|convolvulus prostratus|peppermint|mentha piperita|moringa|drumstick)\b/i.test(text)
   ) {
     return 'Medicinal Plants';
   }
 
   // 2. Spices and Condiments
   if (
-    /\b(black pepper|pepper|cardamom|elaichi|cumin|jeera|coriander|dhania|fenugreek|clove|cinnamon|fennel|saunf|piper nigrum|elettaria|cuminum)\b/i.test(text)
+    /\b(black pepper|white pepper|long pepper|cubeb pepper|sichuan pepper|pepper|cardamom|elaichi|cumin|jeera|coriander|dhania|fenugreek|clove|cinnamon|cassia|fennel|saunf|dill|ajwain|caraway|anise|nigella|kalonji|asafoetida|hing|nutmeg|mace|saffron|kokum|tamarind|vanilla|curry leaf|bay leaf|tej patta|lemongrass|galangal|allspice|star anise|wasabi|horseradish|capers|stone flower|amchur|anardana|oregano|thyme|rosemary|sage|parsley|marjoram|chamomile|pandan|chives|gondhoraj|piper nigrum|elettaria|cuminum)\b/i.test(text)
   ) {
     return 'Spices and Condiments';
   }
 
   // 3. Fibre Crops
   if (
-    /\b(cotton|jute|flax|hemp|kenaf|sunn hemp|sisal|gossypium|corchorus|crotalaria|hibiscus cannabinus)\b/i.test(text)
+    /\b(cotton|jute|tossa jute|flax|industrial hemp|hemp|kenaf|mesta|sunn hemp|sisal|ramie|gossypium|corchorus|crotalaria|hibiscus cannabinus|agave sisalana|boehmeria nivea)\b/i.test(text)
   ) {
     return 'Fibre Crops';
   }
 
   // 4. Oilseeds (Check Soybean & Groundnut before Pulses even though both share Fabaceae family)
   if (
-    /\b(mustard|raya|sarson|rapeseed|canola|sunflower|groundnut|peanut|soybean|soya|glycine max|sesame|til|linseed|flaxseed|safflower|castor|brassica juncea|brassica napus|helianthus|arachis|sesamum|ricinus)\b/i.test(text)
+    /\b(mustard|raya|sarson|rapeseed|canola|sunflower|groundnut|peanut|soybean|soya|glycine max|sesame|til|linseed|flaxseed|safflower|castor|niger|ramtil|oil palm|olive|brassica juncea|brassica napus|helianthus|arachis|sesamum|ricinus|carthamus|guizotia|elaeis|olea europaea)\b/i.test(text)
   ) {
     return 'Oilseeds';
   }
 
   // 5. Pulses
   if (
-    /\b(chickpea|gram|lentil|masoor|pigeon pea|arhar|tur|moong|mung|urad|black gram|green gram|cowpea|kidney bean|rajma|field pea|broad bean|cicer|lens culinaris|cajanus|vigna|phaseolus)\b/i.test(text) &&
+    /\b(chickpea|gram|lentil|masoor|pigeon pea|arhar|tur|moong|mung|urad|black gram|green gram|cowpea|lobia|kidney bean|rajma|field pea|matar|moth bean|horse gram|kulthi|faba bean|broad bean|grass pea|khesari|rice bean|cicer|lens culinaris|cajanus|vigna|phaseolus|pisum|macrotyloma|lathyrus)\b/i.test(text) &&
     !/fodder|leaf/i.test(text)
   ) {
     return 'Pulses';
@@ -66,28 +66,28 @@ function classifyByText(text: string, allowBroadFodderKeywords: boolean): CropCa
 
   // 6. Drug Crops (Strictly separate from Medicinal Plants)
   if (
-    /\b(opium|poppy|papaver|tobacco|nicotiana|isabgol|psyllium|plantago|belladonna|cannabis|cinchona|senna)\b/i.test(text)
+    /\b(opium|poppy|papaver|tobacco|nicotiana|isabgol|psyllium|plantago|belladonna|atropa|cinchona|quinine|senna|sonamukhi|periwinkle|sadabahar|catharanthus|foxglove|digitalis)\b/i.test(text)
   ) {
     return 'Drug Crops';
   }
 
-  // 7. Sugar Crops (Check before Cereals since Sugarcane shares Poaceae family)
+  // 7. Sugar Crops (Check before Cereals & Flowers since Sugarcane is Poaceae and Stevia is Asteraceae)
   if (
-    /\b(sugarcane|sugar cane|sugarbeet|sugar beet|sweet sorghum|saccharum|beta vulgaris)\b/i.test(text)
+    /\b(sugarcane|sugar cane|sugarbeet|sugar beet|sweet sorghum|palmyra sugar palm|stevia|saccharum|beta vulgaris|borassus flabellifer)\b/i.test(text)
   ) {
     return 'Sugar Crops';
   }
 
-  // 8. Cereals (Include millets, jowar, bajra, ragi, oats, paddy before broad fodder fallback)
+  // 8. Cereals (Include millets, jowar, bajra, ragi, oats, rye, triticale before broad fodder fallback)
   if (
-    /\b(wheat|rice|paddy|maize|corn|barley|oat|oats|rye|sorghum|jowar|millet|foxtail|kodo|proso|barnyard|bajra|ragi|triticum|oryza|zea mays|hordeum|avena|eleusine|panicum|setaria|paspalum|echinochloa|echinochla|pennisetum)\b/i.test(text)
+    /\b(wheat|rice|paddy|maize|corn|barley|oat|oats|rye|triticale|sorghum|jowar|millet|foxtail|kodo|proso|barnyard|little millet|bajra|ragi|triticum|oryza|zea mays|hordeum|avena|secale|eleusine|panicum|setaria|paspalum|echinochloa|echinochla|pennisetum)\b/i.test(text)
   ) {
     return 'Cereals';
   }
 
   // 9. Fodder Crops
   if (
-    /\b(berseem|egyptian clover|alfalfa|lucerne|trifolium|medicago|napier|sudan grass)\b/i.test(text) ||
+    /\b(berseem|egyptian clover|alfalfa|lucerne|trifolium|medicago|napier|guinea grass|megathyrsus|stylo|stylosanthes|para grass|urochloa|rhodes grass|chloris gayana|sudan grass|cenchrus)\b/i.test(text) ||
     (allowBroadFodderKeywords && /\b(fodder|forage)\b/i.test(text))
   ) {
     return 'Fodder Crops';
@@ -95,21 +95,21 @@ function classifyByText(text: string, allowBroadFodderKeywords: boolean): CropCa
 
   // 10. Vegetables
   if (
-    /\b(tomato|potato|aloo|spinach|palak|onion|pyaz|garlic|lahsun|cauliflower|gobhi|cabbage|patta gobhi|broccoli|brinjal|eggplant|baingan|okra|bhindi|ladyfinger|lady finger|carrot|gajar|radish|mooli|beetroot|cucumber|kheera|bitter gourd|bottle gourd|pumpkin|capsicum|chilli|solanum lycopersicum|solanum tuberosum|solanum melongena|allium|brassica oleracea)\b/i.test(text)
+    /\b(tomato|potato|aloo|sweet potato|shakarkand|spinach|palak|onion|pyaz|garlic|lahsun|cauliflower|gobhi|cabbage|patta gobhi|broccoli|brinjal|eggplant|baingan|okra|bhindi|ladyfinger|lady's finger|carrot|gajar|radish|mooli|beetroot|cucumber|kheera|bitter gourd|bottle gourd|pumpkin|capsicum|chilli|solanum lycopersicum|solanum tuberosum|solanum melongena|abelmoschus|daucus|raphanus|allium|brassica oleracea)\b/i.test(text)
   ) {
     return 'Vegetables';
   }
 
   // 11. Fruits
   if (
-    /\b(mango|aam|apple|seb|banana|kela|citrus|orange|santra|lemon|guava|amrood|papaya|papita|grape|angoor|pomegranate|anar|pineapple|litchi|watermelon|tarbooz|mangifera|malus|musa)\b/i.test(text)
+    /\b(mango|aam|apple|seb|banana|kela|citrus|mandarin|orange|santra|acid lime|kagzi lime|lemon|nimbu|guava|amrood|papaya|papita|grape|angoor|pomegranate|anar|pineapple|ananas|litchi|lychee|watermelon|tarbooz|sapota|chikoo|custard apple|sitaphal|jackfruit|kathal|ber|jujube|date palm|khajoor|strawberry|mangifera|malus|musa|psidium|carica|punica|vitis|manilkara|annona|artocarpus|ziziphus|phoenix dactylifera|fragaria)\b/i.test(text)
   ) {
     return 'Fruits';
   }
 
   // 12. Flowers
   if (
-    /\b(marigold|genda|rose|gulab|jasmine|chameli|mogra|carnation|chrysanthemum|gladiolus|tuberose|gerbera|orchid|tagetes|rosa|jasminum)\b/i.test(text)
+    /\b(marigold|genda|damask rose|rose|gulab|jasmine|chameli|mogra|carnation|chrysanthemum|shevanti|guldaudi|gladiolus|tuberose|rajnigandha|gerbera|crossandra|kanakambaram|china aster|gaillardia|sacred lotus|lotus|kamal|orchid|tagetes|rosa|jasminum|dianthus|callistephus|nelumbo)\b/i.test(text)
   ) {
     return 'Flowers';
   }
@@ -251,20 +251,26 @@ function mergeMissingCropFields(current: Crop, seed: Crop): Crop {
     matureImageUrl: current.matureImageUrl || seed.matureImageUrl,
     origin: current.origin || seed.origin,
     climate: current.climate || seed.climate,
+    landPreparation: current.landPreparation || seed.landPreparation,
     seedRate: current.seedRate || seed.seedRate,
+    seedTreatment: current.seedTreatment || seed.seedTreatment,
     spacing: current.spacing || seed.spacing,
     sowingTime: current.sowingTime || seed.sowingTime,
     sowingMethod: current.sowingMethod || seed.sowingMethod,
     fertilizerRequirements: current.fertilizerRequirements || seed.fertilizerRequirements,
     irrigation: current.irrigation || seed.irrigation,
+    weedManagement: current.weedManagement || seed.weedManagement,
+    majorPests: current.majorPests || seed.majorPests,
+    majorDiseases: current.majorDiseases || seed.majorDiseases,
     harvesting: current.harvesting || seed.harvesting,
     yield: current.yield || seed.yield,
-    uses: current.uses || seed.uses
+    uses: current.uses || seed.uses,
+    importantVarieties: current.importantVarieties || seed.importantVarieties
   };
 }
 
 /**
- * Non-destructively merges existing crop records (from localStorage/IndexedDB/Firestore/Sheets) with secondary/seed records,
+ * Non-destructively merges existing crop records (from localStorage/IndexedDB/Firestore/server store) with secondary/seed records,
  * preserving newer edits by `updatedAt` timestamp and all user images/custom crops while ensuring every record
  * has `cropCategory`, category-scoped deduplication, and all 12 categories have representative crops.
  */
@@ -329,17 +335,25 @@ export function matchesCropSearch(crop: Crop, query: string): boolean {
   if (!q) return true;
 
   const cropCategory = resolveCropCategory(crop).toLowerCase();
+  const normalizedAlias =
+    q === 'oilseed crops' || q === 'oilseed' ? 'oilseeds' :
+    q === 'flower crops' || q === 'flower' ? 'flowers' :
+    q === 'fruit crops' || q === 'fruit' ? 'fruits' :
+    q;
   const subcategory = cropCategory === 'vegetables' ? resolveVegetableSubcategory(crop).toLowerCase() : '';
 
   return (
     (crop.commonName || '').toLowerCase().includes(q) ||
     (crop.scientificName || '').toLowerCase().includes(q) ||
-    cropCategory.includes(q) ||
+    cropCategory.includes(normalizedAlias) ||
     (subcategory !== '' && subcategory.includes(q)) ||
     (crop.family || '').toLowerCase().includes(q) ||
     (crop.description || '').toLowerCase().includes(q) ||
     (crop.origin || '').toLowerCase().includes(q) ||
-    (crop.uses || '').toLowerCase().includes(q)
+    (crop.uses || '').toLowerCase().includes(q) ||
+    (crop.importantVarieties || '').toLowerCase().includes(q) ||
+    (crop.majorPests || '').toLowerCase().includes(q) ||
+    (crop.majorDiseases || '').toLowerCase().includes(q)
   );
 }
 

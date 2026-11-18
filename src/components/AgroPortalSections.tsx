@@ -20,7 +20,13 @@ import {
   AlertTriangle,
   ShieldCheck,
   LocateFixed,
-  X
+  X,
+  Calculator,
+  Sprout,
+  FlaskConical,
+  LayoutDashboard,
+  NotebookPen,
+  Store
 } from 'lucide-react';
 import { Crop, Pest, Disease, FarmingTip, SectionType } from '../types';
 import {
@@ -767,8 +773,40 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              onClick={() => onNavigate('dashboard')}
+              className="px-4 py-2 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <LayoutDashboard className="w-4 h-4 text-[#D9A441]" />
+              <span>Role Dashboard</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('smart-farming')}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5F3E8] text-[#174D35] border border-[#E5E8DD] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <NotebookPen className="w-4 h-4 text-[#174D35]" />
+              <span>Smart Farming Hub</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('soil-health')}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5F3E8] text-[#26352D] border border-[#E5E8DD] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <FlaskConical className="w-4 h-4 text-[#174D35]" />
+              <span>Soil Health Hub</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('marketplace')}
+              className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5F3E8] text-[#26352D] border border-[#E5E8DD] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Store className="w-4 h-4 text-[#174D35]" />
+              <span>Agri Marketplace</span>
+            </button>
+            <button
+              type="button"
               onClick={() => onNavigate('weather')}
-              className="px-4 py-2 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5F3E8] text-[#26352D] border border-[#E5E8DD] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <CloudSun className="w-4 h-4 text-[#D9A441]" />
               <span>Check Spray Weather</span>
@@ -776,11 +814,78 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('pests')}
-              className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5F3E8] text-[#26352D] border border-[#E5E8DD] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-white hover:bg-[#F5F3E8] text-[#26352D] border border-[#E5E8DD] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Bug className="w-4 h-4 text-[#174D35]" />
               <span>Pest &amp; Disease Guide</span>
             </button>
+          </div>
+        </div>
+
+        {/* Clearly Visible Farmer Calculator Hub Card */}
+        <div
+          onClick={() => onNavigate('calculators')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onNavigate('calculators');
+            }
+          }}
+          data-testid="farmer-corner-calculator-card"
+          className="group bg-white rounded-3xl p-5 sm:p-6 border border-[#E5E8DD] hover:border-[#72A85B] shadow-2xs hover:shadow-md transition-all cursor-pointer"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#174D35] text-[#D9A441] flex items-center justify-center shrink-0">
+                <Calculator className="w-6 h-6" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#72A85B]">
+                  4 Categories · 19 Verified Field Calculators
+                </p>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-[#26352D] group-hover:text-[#174D35] transition-colors">
+                  Farmer Calculator Hub
+                </h2>
+                <p className="text-xs sm:text-sm text-[#26352D]/75 max-w-2xl leading-relaxed">
+                  Calculate seed rates, NPK fertilizer quantities, spray tank mixtures, and irrigation water &amp; pump runtime with unit conversions and step-by-step formulas.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap lg:flex-nowrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onNavigate('calculators');
+                }}
+                className="px-5 py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Open Farmer Calculator Hub</span>
+                <ArrowRight className="w-4 h-4 text-[#D9A441] group-hover:translate-x-0.5 transition-transform" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-[#E5E8DD] grid grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs font-bold text-[#26352D]">
+            <div className="bg-[#F5F3E8]/80 rounded-xl px-3 py-2 flex items-center gap-2">
+              <Sprout className="w-4 h-4 text-[#174D35] shrink-0" />
+              <span>Seeds &amp; Sowing (5)</span>
+            </div>
+            <div className="bg-[#F5F3E8]/80 rounded-xl px-3 py-2 flex items-center gap-2">
+              <FlaskConical className="w-4 h-4 text-[#174D35] shrink-0" />
+              <span>Fertilizers &amp; Nutrients (5)</span>
+            </div>
+            <div className="bg-[#F5F3E8]/80 rounded-xl px-3 py-2 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#174D35] shrink-0" />
+              <span>Crop Protection (4)</span>
+            </div>
+            <div className="bg-[#F5F3E8]/80 rounded-xl px-3 py-2 flex items-center gap-2">
+              <Droplets className="w-4 h-4 text-[#174D35] shrink-0" />
+              <span>Irrigation &amp; Water (5)</span>
+            </div>
           </div>
         </div>
 
@@ -972,7 +1077,7 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
   );
 };
 
-/* 5. STUDENT CORNER SECTION (Agricultural Spreadsheet Database with Single Botanical Family Filter) */
+/* 5. STUDENT CORNER SECTION (Agricultural Reference Database with Single Botanical Family Filter) */
 export const StudentCornerSection: React.FC<CornerProps> = ({
   crops,
   bookmarkedIds,

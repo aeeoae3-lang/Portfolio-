@@ -17,8 +17,7 @@ export type ServerAction =
   | 'manage_crop_gallery'
   | 'write_pests'
   | 'write_diseases'
-  | 'write_tips'
-  | 'access_google_sheets';
+  | 'write_tips';
 
 export interface VerifiedPrincipal {
   authenticated: boolean;
@@ -34,12 +33,10 @@ export interface VerifiedPrincipal {
     canAccessEducationalResources: boolean;
     canManageOwnProfile: boolean;
     canWriteDatabase: boolean;
-    canAccessGoogleSheets: boolean;
   };
 }
 
 const VALID_ID_REGEX = /^[a-zA-Z0-9_\-]+$/;
-const SPREADSHEET_ID_REGEX = /^[a-zA-Z0-9_\-]{10,128}$/;
 
 export function isValidEntityId(id: unknown): id is string {
   return typeof id === 'string' && id.length > 0 && id.length <= 128 && VALID_ID_REGEX.test(id);
@@ -67,8 +64,7 @@ export function resolveServerPrincipal(
         canAccessFarmingResources: true,
         canAccessEducationalResources: true,
         canManageOwnProfile: false,
-        canWriteDatabase: false,
-        canAccessGoogleSheets: false
+        canWriteDatabase: false
       }
     };
   }
@@ -91,14 +87,18 @@ export function resolveServerPrincipal(
         canAccessFarmingResources: true,
         canAccessEducationalResources: true,
         canManageOwnProfile: true,
-        canWriteDatabase: true,
-        canAccessGoogleSheets: true
+        canWriteDatabase: true
       }
     };
   }
 
-  // Ordinary authenticated user: STRICTLY 'farmer' or 'student' (never 'owner')
-  const safeRole: UserRole = savedNonOwnerRole === 'student' ? 'student' : 'farmer';
+  // Ordinary authenticated user: STRICTLY 'farmer', 'student', or 'researcher' (never 'owner')
+  const safeRole: UserRole =
+    savedNonOwnerRole === 'student'
+      ? 'student'
+      : savedNonOwnerRole === 'researcher'
+        ? 'researcher'
+        : 'farmer';
   return {
     authenticated: true,
     uid: token.uid,
@@ -112,8 +112,7 @@ export function resolveServerPrincipal(
       canAccessFarmingResources: true,
       canAccessEducationalResources: true,
       canManageOwnProfile: token.emailVerified === true,
-      canWriteDatabase: false,
-      canAccessGoogleSheets: false
+      canWriteDatabase: false
     }
   };
 }
@@ -145,16 +144,14 @@ export function authorizeAction(
     return { allowed: true };
   }
 
-  // All database mutations and Google Sheets access are strictly OWNER-only
+  // All database mutations are strictly OWNER-only
   if (!principal.isOwner || principal.role !== 'owner') {
-    const roleLabel = principal.role === 'student' ? 'Agriculture Student' : 'Farmer';
-    if (action === 'access_google_sheets') {
-      return {
-        allowed: false,
-        status: 403,
-        error: `Forbidden: Private Google Sheets access is restricted to verified Agrovya Owners. ${roleLabel} accounts do not have spreadsheet access.`
-      };
-    }
+    const roleLabel =
+      principal.role === 'student'
+        ? 'Agriculture Student'
+        : principal.role === 'researcher'
+          ? 'Agricultural Researcher'
+          : 'Farmer';
     return {
       allowed: false,
       status: 403,
@@ -163,21 +160,6 @@ export function authorizeAction(
   }
 
   return { allowed: true };
-}
-
-/**
- * Extracts and strictly validates a Google Spreadsheet ID or docs URL.
- */
-export function sanitizeSpreadsheetIdInput(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  const urlMatch = trimmed.match(/https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_\-]+)(?:[/?#]|$)/i);
-  const candidate = urlMatch ? urlMatch[1] : trimmed;
-  if (!SPREADSHEET_ID_REGEX.test(candidate)) {
-    return null;
-  }
-  return candidate;
 }
 
 function clampString(value: unknown, maxLen: number): string {
@@ -238,11 +220,17 @@ export function validateCropPayload(body: unknown, pathId?: string): { ok: true;
     spacing: clampOptionalString(raw.spacing, 250),
     sowingTime: clampOptionalString(raw.sowingTime, 200),
     sowingMethod: clampOptionalString(raw.sowingMethod, 500),
+    landPreparation: clampOptionalString(raw.landPreparation, 600),
+    seedTreatment: clampOptionalString(raw.seedTreatment, 500),
     fertilizerRequirements: clampOptionalString(raw.fertilizerRequirements, 500),
     irrigation: clampOptionalString(raw.irrigation, 400),
+    weedManagement: clampOptionalString(raw.weedManagement, 500),
+    majorPests: clampOptionalString(raw.majorPests, 500),
+    majorDiseases: clampOptionalString(raw.majorDiseases, 500),
     harvesting: clampOptionalString(raw.harvesting, 500),
     yield: clampOptionalString(raw.yield, 300),
     uses: clampOptionalString(raw.uses, 600),
+    importantVarieties: clampOptionalString(raw.importantVarieties, 500),
     featured: Boolean(raw.featured),
     createdAt: clampOptionalString(raw.createdAt, 64) || nowIso,
     updatedAt: nowIso
@@ -389,16 +377,15 @@ export function validateTipPayload(body: unknown, pathId?: string): { ok: true; 
 }
 
 /**
- * Strips any sensitive or spreadsheet metadata before sending responses to public, farmer, or student callers.
+ * Strips any sensitive credential metadata before sending responses to public, farmer, or student callers.
  */
 export function sanitizePublicResponse<T extends Record<string, unknown>>(obj: T): T {
   const blockedKeys = new Set([
-    'spreadsheetId',
-    'spreadsheetUrl',
-    'serviceAccountEmail',
     'privateKey',
     'accessToken',
-    'googleAccessToken'
+    'refreshToken',
+    'clientSecret',
+    'serviceAccountEmail'
   ]);
   const copy: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {
