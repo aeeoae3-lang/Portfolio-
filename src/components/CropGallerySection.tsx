@@ -17,6 +17,10 @@ import {
 import { Crop, CropPhoto } from '../types';
 import { CROP_PHOTO_CAPTIONS } from '../utils/cropGallery';
 import {
+  HORTICULTURE_ALLOWED_PHOTO_CAPTIONS,
+  isFruitOrVegetableCategory
+} from '../utils/horticultureStages';
+import {
   validateImageFile,
   compressImageFile,
   getRecommendedPresets,
@@ -78,6 +82,9 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
 
   const multiFileInputRef = useRef<HTMLInputElement>(null);
   const allPresets = getRecommendedPresets('crop');
+  const captionOptions: readonly string[] = isFruitOrVegetableCategory(crop)
+    ? HORTICULTURE_ALLOWED_PHOTO_CAPTIONS
+    : CROP_PHOTO_CAPTIONS;
 
   // Strictly isolate transient upload/edit state whenever crop changes
   useEffect(() => {
@@ -106,7 +113,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
       try {
         const compressed = await compressImageFile(file, 800, 600, 0.72, 95 * 1024);
         const suggestedCaption =
-          CROP_PHOTO_CAPTIONS[(photos.length + stagedItems.length + newlyStaged.length) % CROP_PHOTO_CAPTIONS.length];
+          captionOptions[(photos.length + stagedItems.length + newlyStaged.length) % captionOptions.length];
         newlyStaged.push({
           tempId: `stage-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
           imageUrl: compressed.dataUrl,
@@ -152,7 +159,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
         return prev.filter(s => s.imageUrl !== preset.url);
       }
       const nextCaption =
-        CROP_PHOTO_CAPTIONS[(photos.length + prev.length) % CROP_PHOTO_CAPTIONS.length];
+        captionOptions[(photos.length + prev.length) % captionOptions.length];
       return [
         ...prev,
         {
@@ -219,16 +226,16 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
       {/* Gallery Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Images className="w-4 h-4 text-emerald-700" />
+          <Images className="w-4 h-4 text-agro-gold" />
           <h3
             id="crop-gallery-heading"
-            className="text-xs font-bold uppercase tracking-wider text-emerald-800"
+            className="text-xs font-bold uppercase tracking-wider text-agro-gold"
           >
             {crop.commonName} Photo Gallery
           </h3>
           <span
             data-testid="crop-gallery-count"
-            className="text-xs font-semibold text-stone-500 tabular-nums"
+            className="text-xs font-semibold text-agro-muted tabular-nums"
           >
             · {photos.length} {photos.length === 1 ? 'photo' : 'photos'}
           </span>
@@ -244,8 +251,8 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
             aria-label={`Add photos to ${crop.commonName} gallery`}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               isAddOpen
-                ? 'bg-stone-200 text-stone-800 hover:bg-stone-300'
-                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+                ? 'bg-agro-surface text-agro-text border border-agro-border hover:bg-agro-hover'
+                : 'bg-agro-gold hover:bg-agro-gold-hover text-agro-bg shadow-2xs'
             }`}
           >
             {isAddOpen ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
@@ -257,9 +264,9 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
             <button
               type="button"
               onClick={onRequestSignIn}
-              className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-agro-surface hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <ShieldCheck className="w-3.5 h-3.5 text-agro-gold" />
               <span>Owner Sign-In</span>
             </button>
           )
@@ -270,24 +277,24 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
       {isOwner && isAddOpen && (
         <div
           data-testid="gallery-add-panel"
-          className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 space-y-4 animate-in fade-in duration-200"
+          className="bg-agro-surface border border-agro-border rounded-2xl p-4 space-y-4 animate-in fade-in duration-200"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs sm:text-sm font-bold text-emerald-950">
+              <p className="text-xs sm:text-sm font-bold text-agro-text">
                 Upload Multiple Photos for {crop.commonName}
               </p>
-              <p className="text-[11px] text-emerald-800/80">
+              <p className="text-[11px] text-agro-muted">
                 Photos added here are saved exclusively to {crop.commonName} and never mixed with other crops.
               </p>
             </div>
 
-            <div className="flex items-center gap-1 p-0.5 bg-white rounded-xl border border-emerald-200 text-xs">
+            <div className="flex items-center gap-1 p-0.5 bg-agro-bg rounded-xl border border-agro-border text-xs">
               <button
                 type="button"
                 onClick={() => setAddModeTab('device')}
                 className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                  addModeTab === 'device' ? 'bg-emerald-600 text-white' : 'text-stone-600 hover:text-stone-900'
+                  addModeTab === 'device' ? 'bg-agro-gold text-agro-bg' : 'text-agro-muted hover:text-agro-text'
                 }`}
               >
                 <Upload className="w-3 h-3" />
@@ -297,7 +304,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                 type="button"
                 onClick={() => setAddModeTab('presets')}
                 className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                  addModeTab === 'presets' ? 'bg-emerald-600 text-white' : 'text-stone-600 hover:text-stone-900'
+                  addModeTab === 'presets' ? 'bg-agro-gold text-agro-bg' : 'text-agro-muted hover:text-agro-text'
                 }`}
               >
                 <Library className="w-3 h-3" />
@@ -307,8 +314,8 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
           </div>
 
           {uploadError && (
-            <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+            <div className="p-2.5 bg-red-950/60 border border-red-400/45 rounded-xl text-red-100 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-300" />
               <span>{uploadError}</span>
             </div>
           )}
@@ -337,31 +344,33 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
               onDrop={handleDrop}
               className={`border-2 border-dashed rounded-2xl p-4 text-center transition-all flex flex-col items-center justify-center ${
                 isDragging
-                  ? 'border-emerald-500 bg-emerald-100/70'
-                  : 'border-emerald-300 bg-white hover:border-emerald-500'
+                  ? 'border-agro-gold bg-agro-hover/60'
+                  : 'border-agro-border bg-agro-bg hover:border-agro-gold/60'
               }`}
             >
-              <Camera className="w-6 h-6 text-emerald-600 mb-1.5" />
-              <p className="text-xs font-bold text-stone-800">
+              <Camera className="w-6 h-6 text-agro-gold mb-1.5" />
+              <p className="text-xs font-bold text-agro-text">
                 {isProcessingFiles
                   ? 'Optimizing selected photos...'
                   : 'Drop multiple crop photos here or tap to choose from device'}
               </p>
-              <p className="text-[11px] text-stone-500 mt-0.5">
-                Select multiple JPG, PNG, or WebP photos at once (Seed, Seedling, Flowering, Pest damage, etc.)
+              <p className="text-[11px] text-agro-muted mt-0.5">
+                {isFruitOrVegetableCategory(crop)
+                  ? 'Select JPG, PNG, or WebP photos for Seed Stage, Flowering Stage, or Mature Crop Stage.'
+                  : 'Select multiple JPG, PNG, or WebP photos at once (Seed, Seedling, Flowering, Pest damage, etc.)'}
               </p>
               <button
                 type="button"
                 disabled={isProcessingFiles}
                 onClick={() => multiFileInputRef.current?.click()}
-                className="mt-3 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                className="mt-3 px-4 py-2 bg-agro-gold hover:bg-agro-gold-hover text-agro-bg rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Choose Multiple Photos</span>
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto p-1 bg-white rounded-xl border border-emerald-100">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-44 overflow-y-auto p-1 bg-agro-bg rounded-xl border border-agro-border">
               {allPresets.map(preset => {
                 const isPicked = stagedItems.some(s => s.imageUrl === preset.url);
                 return (
@@ -371,18 +380,18 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                     onClick={() => handleTogglePreset(preset)}
                     className={`relative rounded-xl overflow-hidden border-2 text-left transition-all cursor-pointer ${
                       isPicked
-                        ? 'border-emerald-600 ring-2 ring-emerald-200'
-                        : 'border-stone-200 hover:border-emerald-400'
+                        ? 'border-agro-gold ring-2 ring-agro-gold/40'
+                        : 'border-agro-border hover:border-agro-gold/60'
                     }`}
                   >
-                    <div className="h-16 w-full bg-stone-100">
+                    <div className="h-16 w-full bg-agro-surface">
                       <img src={preset.url} alt={preset.label} className="w-full h-full object-cover" />
                     </div>
-                    <div className="p-1 text-[10px] font-bold text-stone-800 truncate bg-white">
+                    <div className="p-1 text-[10px] font-bold text-agro-text truncate bg-agro-card">
                       {preset.label}
                     </div>
                     {isPicked && (
-                      <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+                      <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-agro-gold text-agro-bg flex items-center justify-center">
                         <Check className="w-2.5 h-2.5 stroke-[3]" />
                       </span>
                     )}
@@ -395,12 +404,12 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
           {/* Staged Photos Queue with Caption Selection */}
           {stagedItems.length > 0 && (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-bold text-emerald-950">
+              <div className="flex items-center justify-between text-xs font-bold text-agro-text">
                 <span>Ready to Upload ({stagedItems.length})</span>
                 <button
                   type="button"
                   onClick={() => setStagedItems([])}
-                  className="text-stone-500 hover:text-red-600 font-semibold cursor-pointer"
+                  className="text-agro-muted hover:text-red-300 font-semibold cursor-pointer"
                 >
                   Clear queue
                 </button>
@@ -410,22 +419,22 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                 {stagedItems.map((item, idx) => (
                   <div
                     key={item.tempId}
-                    className="flex flex-col sm:flex-row gap-3 bg-white p-2.5 rounded-xl border border-emerald-200 items-start sm:items-center"
+                    className="flex flex-col sm:flex-row gap-3 bg-agro-card p-2.5 rounded-xl border border-agro-border items-start sm:items-center"
                   >
                     <img
                       src={item.imageUrl}
                       alt={item.fileName}
-                      className="w-full sm:w-20 h-24 sm:h-16 rounded-lg object-cover bg-stone-100 shrink-0"
+                      className="w-full sm:w-20 h-24 sm:h-16 rounded-lg object-cover bg-agro-bg shrink-0"
                     />
                     <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
                       <div>
-                        <label className="block text-[10px] font-bold text-stone-500 uppercase mb-0.5">
+                        <label className="block text-[10px] font-bold text-agro-muted uppercase mb-0.5">
                           Stage / Caption
                         </label>
                         <select
                           aria-label={`Caption preset for photo ${idx + 1}`}
                           value={
-                            (CROP_PHOTO_CAPTIONS as readonly string[]).includes(item.caption)
+                            captionOptions.includes(item.caption)
                               ? item.caption
                               : '__custom__'
                           }
@@ -439,16 +448,16 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                               )
                             );
                           }}
-                          className="w-full px-2 py-1.5 text-xs font-semibold border border-stone-300 rounded-lg bg-white"
+                          className="w-full px-2 py-1.5 text-xs font-semibold border border-agro-border rounded-lg bg-agro-surface text-agro-text focus:outline-hidden focus:border-agro-gold"
                         >
-                          {CROP_PHOTO_CAPTIONS.map(c => (
+                          {captionOptions.map(c => (
                             <option key={c} value={c}>
                               {c}
                             </option>
                           ))}
                           <option value="__custom__">Custom caption...</option>
                         </select>
-                        {!(CROP_PHOTO_CAPTIONS as readonly string[]).includes(item.caption) && (
+                        {!captionOptions.includes(item.caption) && (
                           <input
                             type="text"
                             value={item.caption}
@@ -460,13 +469,13 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                               )
                             }
                             placeholder="Enter custom caption..."
-                            className="mt-1 w-full px-2 py-1 text-xs border border-stone-300 rounded-lg"
+                            className="mt-1 w-full px-2 py-1 text-xs border border-agro-border rounded-lg bg-agro-surface text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                           />
                         )}
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-stone-500 uppercase mb-0.5">
+                        <label className="block text-[10px] font-bold text-agro-muted uppercase mb-0.5">
                           Observation Note (Optional)
                         </label>
                         <input
@@ -480,7 +489,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                             )
                           }
                           placeholder="e.g. Healthy leaf canopy"
-                          className="w-full px-2 py-1.5 text-xs border border-stone-300 rounded-lg"
+                          className="w-full px-2 py-1.5 text-xs border border-agro-border rounded-lg bg-agro-surface text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                         />
                       </div>
                     </div>
@@ -489,7 +498,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                       type="button"
                       onClick={() => setStagedItems(prev => prev.filter(p => p.tempId !== item.tempId))}
                       aria-label={`Remove staged photo ${idx + 1}`}
-                      className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 self-end sm:self-center cursor-pointer"
+                      className="p-1.5 rounded-lg text-agro-muted hover:text-red-300 hover:bg-red-950/60 self-end sm:self-center cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -504,7 +513,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                     setStagedItems([]);
                     setIsAddOpen(false);
                   }}
-                  className="px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-stone-700 text-xs font-bold cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl border border-agro-border bg-agro-card hover:bg-agro-hover text-agro-text text-xs font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -513,7 +522,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                   disabled={isSavingBatch}
                   onClick={handleSaveBatch}
                   data-testid="save-gallery-batch-btn"
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   {isSavingBatch ? (
                     <>
@@ -540,34 +549,34 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
         <form
           onSubmit={handleSaveEdit}
           data-testid="gallery-edit-panel"
-          className="bg-stone-50 border border-emerald-300 rounded-2xl p-4 space-y-3 animate-in fade-in duration-200"
+          className="bg-agro-surface border border-agro-border rounded-2xl p-4 space-y-3 animate-in fade-in duration-200"
         >
           <div className="flex items-center justify-between">
-            <h4 className="text-xs sm:text-sm font-bold text-stone-900">
+            <h4 className="text-xs sm:text-sm font-bold text-agro-text">
               Update Gallery Photo ({crop.commonName})
             </h4>
             <button
               type="button"
               onClick={() => setEditingPhoto(null)}
               aria-label="Cancel photo edit"
-              className="p-1 text-stone-400 hover:text-stone-700 cursor-pointer"
+              className="p-1 text-agro-muted hover:text-agro-text cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-stone-700">Caption / Growth Stage</label>
+            <label className="block text-xs font-bold text-agro-muted">Caption / Growth Stage</label>
             <div className="flex flex-wrap gap-1.5">
-              {CROP_PHOTO_CAPTIONS.map(presetCaption => (
+              {captionOptions.map(presetCaption => (
                 <button
                   key={presetCaption}
                   type="button"
                   onClick={() => setEditCaption(presetCaption)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
                     editCaption === presetCaption
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-white text-stone-700 border border-stone-200 hover:border-emerald-400'
+                      ? 'bg-agro-gold text-agro-bg'
+                      : 'bg-agro-card text-agro-text border border-agro-border hover:border-agro-gold/60'
                   }`}
                 >
                   {presetCaption}
@@ -578,15 +587,19 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
               type="text"
               value={editCaption}
               onChange={(e) => setEditCaption(e.target.value)}
-              placeholder="Photo caption (e.g. Vegetative stage)"
+              placeholder={
+                isFruitOrVegetableCategory(crop)
+                  ? 'Photo caption (Seed, Flowering stage, or Mature crop)'
+                  : 'Photo caption (e.g. Vegetative stage)'
+              }
               aria-label="Photo caption"
               required
-              className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-xl bg-white"
+              className="w-full px-3 py-2 text-xs sm:text-sm border border-agro-border rounded-xl bg-agro-bg text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1">
+            <label className="block text-xs font-bold text-agro-muted mb-1">
               Observation Note (Optional)
             </label>
             <input
@@ -595,7 +608,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
               onChange={(e) => setEditNotes(e.target.value)}
               placeholder="Field observations, symptoms, or stage details..."
               aria-label="Photo observation note"
-              className="w-full px-3 py-2 text-xs sm:text-sm border border-stone-300 rounded-xl bg-white"
+              className="w-full px-3 py-2 text-xs sm:text-sm border border-agro-border rounded-xl bg-agro-bg text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
             />
           </div>
 
@@ -610,7 +623,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
             <button
               type="button"
               onClick={() => setEditingPhoto(null)}
-              className="px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-stone-700 text-xs font-bold cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-agro-border bg-agro-card hover:bg-agro-hover text-agro-text text-xs font-bold cursor-pointer"
             >
               Cancel
             </button>
@@ -618,7 +631,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
               type="submit"
               disabled={isSavingEdit || !editImageUrl.trim()}
               data-testid="save-edited-photo-btn"
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               {isSavingEdit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               <span>Update Photo</span>
@@ -629,16 +642,16 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
 
       {/* Gallery Grid */}
       {photos.length === 0 ? (
-        <div className="p-6 rounded-2xl border border-dashed border-stone-300 bg-stone-50 text-center space-y-2">
-          <Images className="w-8 h-8 text-stone-400 mx-auto" />
-          <p className="text-xs sm:text-sm font-bold text-stone-700">
+        <div className="p-6 rounded-2xl border border-dashed border-agro-border bg-agro-surface text-center space-y-2">
+          <Images className="w-8 h-8 text-agro-muted mx-auto" />
+          <p className="text-xs sm:text-sm font-bold text-agro-text">
             No gallery photos uploaded for {crop.commonName} yet
           </p>
           {isOwner && (
             <button
               type="button"
               onClick={() => setIsAddOpen(true)}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Upload Crop Photos</span>
@@ -654,13 +667,13 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
             <div
               key={photo.id}
               data-testid={`gallery-item-${index}`}
-              className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-stone-200 bg-stone-100 shadow-2xs hover:shadow-md transition-all"
+              className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-agro-border bg-agro-surface shadow-2xs hover:border-agro-gold/60 hover:shadow-md transition-all"
             >
               <button
                 type="button"
                 onClick={() => onOpenPhoto(index)}
                 aria-label={`Open ${photo.caption} photo of ${crop.commonName}`}
-                className="relative w-full h-full block text-left cursor-zoom-in focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="relative w-full h-full block text-left cursor-zoom-in focus:outline-hidden focus-visible:ring-2 focus-visible:ring-agro-gold"
               >
                 <img
                   src={photo.imageUrl}
@@ -671,20 +684,20 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                     (e.target as HTMLImageElement).src = FALLBACK_IMAGE;
                   }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-agro-bg/95 via-agro-bg/25 to-transparent" />
 
-                <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white flex items-end justify-between gap-1.5">
+                <div className="absolute bottom-2.5 left-2.5 right-2.5 text-agro-text flex items-end justify-between gap-1.5">
                   <div className="min-w-0">
                     <span className="block text-xs font-bold leading-tight truncate drop-shadow-xs">
                       {photo.caption}
                     </span>
                     {photo.notes && (
-                      <span className="block text-[10px] text-emerald-200/95 truncate mt-0.5">
+                      <span className="block text-[10px] text-agro-gold truncate mt-0.5">
                         {photo.notes}
                       </span>
                     )}
                   </div>
-                  <span className="p-1 rounded-md bg-black/50 text-white opacity-85 group-hover:opacity-100 group-hover:bg-emerald-600 transition-colors shrink-0">
+                  <span className="p-1 rounded-md bg-agro-bg/75 text-agro-gold opacity-90 group-hover:opacity-100 group-hover:bg-agro-gold group-hover:text-agro-bg transition-colors shrink-0">
                     <ZoomIn className="w-3 h-3" />
                   </span>
                 </div>
@@ -692,13 +705,13 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
 
               {/* Sibling Admin Controls (Update / Delete) */}
               {isOwner && (
-                <div className="absolute top-2 right-2 z-10 flex items-center gap-1 bg-white/95 backdrop-blur-xs p-0.5 rounded-lg border border-stone-200 shadow-sm">
+                <div className="absolute top-2 right-2 z-10 flex items-center gap-1 bg-agro-bg/90 backdrop-blur-xs p-0.5 rounded-lg border border-agro-border shadow-sm">
                   <button
                     type="button"
                     onClick={() => openEditPhoto(photo)}
                     aria-label={`Edit photo ${photo.caption}`}
                     title="Edit caption or photo"
-                    className="p-1.5 rounded-md text-stone-700 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-agro-gold hover:bg-agro-hover transition-colors cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
@@ -707,7 +720,7 @@ export const CropGallerySection: React.FC<CropGallerySectionProps> = ({
                     onClick={() => onDeletePhoto(crop, photo)}
                     aria-label={`Delete photo ${photo.caption}`}
                     title="Delete photo from gallery"
-                    className="p-1.5 rounded-md text-stone-700 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-red-300 hover:text-white hover:bg-red-900 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

@@ -1,0 +1,1349 @@
+{
+  "manifest": [
+    {
+      "id": "mango",
+      "stage": "seed",
+      "rel": "/assets/horticulture/mango_seed.jpg",
+      "title": "File:Mango seeds (2025).jpg",
+      "score": 169,
+      "desc": "Mango seeds (2025)"
+    },
+    {
+      "id": "mango",
+      "stage": "flower",
+      "rel": "/assets/horticulture/mango_flower.jpg",
+      "title": "File:Mangifera indica-- Mango Flowers (27187839673).jpg",
+      "score": 168,
+      "desc": "The congested and colorful inflorescence of the mango tree. Now pantropical from a southeast Asian origin. Photo from Baja California. Anaca"
+    },
+    {
+      "id": "mango",
+      "stage": "mature",
+      "rel": "/assets/horticulture/mango_mature.jpg",
+      "title": "File:MangoAlphonso02 Asit.jpg",
+      "score": 250,
+      "desc": "File:MangoAlphonso02 Asit.jpg"
+    },
+    {
+      "id": "banana",
+      "stage": "flower",
+      "rel": "/assets/horticulture/banana_flower.jpg",
+      "title": "File:Banana blossom (Musa paradisiaca).jpg",
+      "score": 144,
+      "desc": "Purple banana blossom (inflorescence) of Musa paradisiaca growing in a home garden in Akwa Ibom State, Nigeria."
+    },
+    {
+      "id": "banana",
+      "stage": "mature",
+      "rel": "/assets/horticulture/banana_mature.jpg",
+      "title": "File:Banana Plant - Musa 'Mon Mari' (49370309958).jpg",
+      "score": 109,
+      "desc": "Banana Plant (Musa spp) is the largest herbaceous flowering plant. Herbaceous plants have no woddy stem. There are 63 species of banana, som"
+    },
+    {
+      "id": "orange",
+      "stage": "flower",
+      "rel": "/assets/horticulture/orange_flower.jpg",
+      "title": "File:Citrus reticulata April 2013 Nordbaden.JPG",
+      "score": 116,
+      "desc": "Mandarinenbäumchen (Citrus reticulata), fotografiert in einem Gewächshaus in Nordbaden (Deutschland)"
+    },
+    {
+      "id": "sweet-lime",
+      "stage": "mature",
+      "rel": "/assets/horticulture/sweet-lime_mature.jpg",
+      "title": "File:Citrus sinensis - Alipore - Kolkata 2013-02-10 4593.JPG",
+      "score": 250,
+      "desc": "File:Citrus sinensis - Alipore - Kolkata 2013-02-10 4593.JPG"
+    },
+    {
+      "id": "grapes",
+      "stage": "seed",
+      "rel": "/assets/horticulture/grapes_seed.jpg",
+      "title": "File:V. vit.-seeds-1.jpg",
+      "score": 161,
+      "desc": "Vitis vinifera vinifera cv. Moscatel ( Uva ) - Semillas (\"Pepitas\") sueltas - Comercio, procedencia: Monforte del Cid (Alicante - España)."
+    },
+    {
+      "id": "grapes",
+      "stage": "flower",
+      "rel": "/assets/horticulture/grapes_flower.jpg",
+      "title": "File:Vitis-vinifera-flowers vigne inflorescence détail 2015-06-13.JPG",
+      "score": 172,
+      "desc": "Vitis-vinifera-flowers (2015-06-13), in Lille (north of France)"
+    },
+    {
+      "id": "grapes",
+      "stage": "mature",
+      "rel": "/assets/horticulture/grapes_mature.jpg",
+      "title": "File:Vergy-vignes.jpg",
+      "score": 250,
+      "desc": "File:Vergy-vignes.jpg"
+    },
+    {
+      "id": "pomegranate",
+      "stage": "seed",
+      "rel": "/assets/horticulture/pomegranate_seed.jpg",
+      "title": "File:Punica granatum seeds.JPG",
+      "score": 169,
+      "desc": "Pomegranate ( Punica granatum ) seeds"
+    },
+    {
+      "id": "pomegranate",
+      "stage": "flower",
+      "rel": "/assets/horticulture/pomegranate_flower.jpg",
+      "title": "File:Pomegranate flowers at the beginning of bloom.jpg",
+      "score": 168,
+      "desc": "開き始めたザクロの花。愛知県春日井市の落合公園で撮影。"
+    },
+    {
+      "id": "pomegranate",
+      "stage": "mature",
+      "rel": "/assets/horticulture/pomegranate_mature.jpg",
+      "title": "File:Pomegranate on the Branch.jpg",
+      "score": 144,
+      "desc": "A half-ripe pomegranate fuit is still attached to the branch of a tree located in Uzuntarla, İzmit, Turkey."
+    },
+    {
+      "id": "guava",
+      "stage": "flower",
+      "rel": "/assets/horticulture/guava_flower.jpg",
+      "title": "File:Psidium guajava (Myrtaceae), flowers – Guava (32440663062).jpg",
+      "score": 144,
+      "desc": "Ecuador, Mindo, Yellow House"
+    },
+    {
+      "id": "papaya",
+      "stage": "seed",
+      "rel": "/assets/horticulture/papaya_seed.jpg",
+      "title": "File:Carica papaya - Seeds - with and without skin.jpg",
+      "score": 169,
+      "desc": "Carica papaya - Seeds - with and without skin.jpg"
+    },
+    {
+      "id": "papaya",
+      "stage": "flower",
+      "rel": "/assets/horticulture/papaya_flower.jpg",
+      "title": "File:Carica papaya - male flowers.jpg",
+      "score": 144,
+      "desc": "Carica papaya male flowers in Mozambique, Africa. Pawpaw, Pemba."
+    },
+    {
+      "id": "papaya",
+      "stage": "mature",
+      "rel": "/assets/horticulture/papaya_mature.jpg",
+      "title": "File:Cluster of unripe papaya fruits on a papaya tree in Kanungu District, Uganda.jpg",
+      "score": 180,
+      "desc": "A low-angle close-up photograph showing a dense cluster of unripe green papaya (Carica papaya) fruits growing directly from the trunk beneat"
+    },
+    {
+      "id": "apple",
+      "stage": "flower",
+      "rel": "/assets/horticulture/apple_flower.jpg",
+      "title": "File:Apple-bloom-flowers-everywhere - West Virginia - ForestWander.jpg",
+      "score": 168,
+      "desc": "Apple Bloom Flowers Everywhere"
+    },
+    {
+      "id": "sapota",
+      "stage": "seed",
+      "rel": "/assets/horticulture/sapota_seed.jpg",
+      "title": "File:Chikoo seeds.jpg",
+      "score": 169,
+      "desc": "Chikoo seeds (seeds of the species Manilkara zapota )"
+    },
+    {
+      "id": "sapota",
+      "stage": "flower",
+      "rel": "/assets/horticulture/sapota_flower.jpg",
+      "title": "File:Manilkara zapota (5593101968).jpg",
+      "score": 116,
+      "desc": "Sapotaceae (sapota family) » Manilkara zapota man-il-KAR-uh -- Latinized form of the S. American vernacular name for Malabar zuh-POH-tuh -- "
+    },
+    {
+      "id": "pineapple",
+      "stage": "seed",
+      "rel": "/assets/horticulture/pineapple_seed.jpg",
+      "title": "File:Pineapple seeds.jpg",
+      "score": 169,
+      "desc": "Pineapple seeds"
+    },
+    {
+      "id": "pineapple",
+      "stage": "flower",
+      "rel": "/assets/horticulture/pineapple_flower.jpg",
+      "title": "File:Ananas comosus-pineapple flowers (കൈതച്ചക്ക).jpg",
+      "score": 144,
+      "desc": "Pineapple flowers at Kadamberi"
+    },
+    {
+      "id": "pineapple",
+      "stage": "mature",
+      "rel": "/assets/horticulture/pineapple_mature.jpg",
+      "title": "File:India - Kerala - 064 - spice plantation - pineapple (2077702083).jpg",
+      "score": 132,
+      "desc": "So this is what a pineapple plant looks like. The large fruit grows in the centre, flopping over to one side as the weight pulls it down as "
+    },
+    {
+      "id": "watermelon",
+      "stage": "seed",
+      "rel": "/assets/horticulture/watermelon_seed.jpg",
+      "title": "File:Wuhan - Zhongshan St - seed shops - watermelon seeds - P1040799.JPG",
+      "score": 169,
+      "desc": "In one of the shops of the seed shop district of Wuhan (a block of Zhongshan Lu north of the Wuchang Railway Station, with dozens of little "
+    },
+    {
+      "id": "watermelon",
+      "stage": "flower",
+      "rel": "/assets/horticulture/watermelon_flower.jpg",
+      "title": "File:Tsamma Melons Flowers (Citrullus lanatus) (7000367729).jpg",
+      "score": 124,
+      "desc": "Nossob Riverbed, Kgalagadi Transfrontier Park, SOUTH AFRICA"
+    },
+    {
+      "id": "muskmelon",
+      "stage": "seed",
+      "rel": "/assets/horticulture/muskmelon_seed.jpg",
+      "title": "File:Cucumis melo - Диня - Насінництво - Просушування насіння.jpg",
+      "score": 100,
+      "desc": "Photo Cucumis melo - Melon - Seeds"
+    },
+    {
+      "id": "strawberry",
+      "stage": "seed",
+      "rel": "/assets/horticulture/strawberry_seed.jpg",
+      "title": "File:Woodland strawberry (Rügen) seeds germinating in Tuntorp, Brastad 2.jpg",
+      "score": 146,
+      "desc": "Woodland strawberry seeds ( Fragaria vesca subsp. vesca var. semperflorens 'Rügen') germinating in a flower pot in Tuntorp, Brastad, Lysekil"
+    },
+    {
+      "id": "strawberry",
+      "stage": "flower",
+      "rel": "/assets/horticulture/strawberry_flower.jpg",
+      "title": "File:Fragaria vesca var. semperflorens 'Alexandria' (alpine strawberry), flowers (SaatPilot).jpg",
+      "score": 133,
+      "desc": "‘Alexandria’ is an everbearing alpine strawberry, a form of Fragaria vesca var. semperflorens, grown for a long season of small, aromatic, r"
+    },
+    {
+      "id": "strawberry",
+      "stage": "mature",
+      "rel": "/assets/horticulture/strawberry_mature.jpg",
+      "title": "File:Strawberry plants with ripe and unripe fruit growing in a garden.jpg",
+      "score": 122,
+      "desc": "In a garden, a strawberry plant displays one ripe red strawberry and several unripe green strawberries. The sun is shining on the leaves and"
+    },
+    {
+      "id": "custard-apple",
+      "stage": "seed",
+      "rel": "/assets/horticulture/custard-apple_seed.jpg",
+      "title": "File:\"Seeds of custard apple\".JPG",
+      "score": 189,
+      "desc": "சீதாப்பழ விதைகள். சேலம், தமிழ் நாடு, இந்திய ஒன்றியம்."
+    },
+    {
+      "id": "custard-apple",
+      "stage": "flower",
+      "rel": "/assets/horticulture/custard-apple_flower.jpg",
+      "title": "File:Annona squamosa (Custurd Apple) flower in Hyderabad, AP W IMG 9352.jpg",
+      "score": 160,
+      "desc": "Custard-apple, sugar-apple, sweetsop, sitaphal or Sita's fruit, shareefah, aataa or Rahmapfel Annona squamosa in Hyderabad , India ."
+    },
+    {
+      "id": "custard-apple",
+      "stage": "mature",
+      "rel": "/assets/horticulture/custard-apple_mature.jpg",
+      "title": "File:Annona squamosa (Custurd Apple) plant in Hyderabad, AP W IMG 9354.jpg",
+      "score": 160,
+      "desc": "Custard-apple, sugar-apple, sweetsop, sitaphal or Sita's fruit, shareefah, aataa or Rahmapfel Annona squamosa in Hyderabad , India ."
+    },
+    {
+      "id": "jackfruit",
+      "stage": "seed",
+      "rel": "/assets/horticulture/jackfruit_seed.jpg",
+      "title": "File:Jackfruit seeds out.jpg",
+      "score": 169,
+      "desc": "Jackfruit seeds out"
+    },
+    {
+      "id": "jackfruit",
+      "stage": "flower",
+      "rel": "/assets/horticulture/jackfruit_flower.jpg",
+      "title": "File:Artocarpus heterophylla flowers.JPG",
+      "score": 144,
+      "desc": "Jackfruit ( Artocarpus heterophyllus ) flowers, on Réunion island"
+    },
+    {
+      "id": "jackfruit",
+      "stage": "mature",
+      "rel": "/assets/horticulture/jackfruit_mature.jpg",
+      "title": "File:A cluster of large, green, unripe jackfruits hangs from the sturdy trunk of a tree, surrounded by green leaves. 01.jpg",
+      "score": 168,
+      "desc": "A cluster of large, green, unripe jackfruits hangs from the sturdy trunk of a tree, surrounded by green leaves."
+    },
+    {
+      "id": "amla",
+      "stage": "seed",
+      "rel": "/assets/horticulture/amla_seed.jpg",
+      "title": "File:Phyllanthus emblica seeds, by Omar Hoftun.jpg",
+      "score": 169,
+      "desc": "Phyllanthus emblica seeds."
+    },
+    {
+      "id": "amla",
+      "stage": "flower",
+      "rel": "/assets/horticulture/amla_flower.jpg",
+      "title": "File:Phyllanthus emblica (Indian Gooseberry) Flowers.jpg",
+      "score": 164,
+      "desc": "Indian gooseberry flowers"
+    },
+    {
+      "id": "ber",
+      "stage": "flower",
+      "rel": "/assets/horticulture/ber_flower.jpg",
+      "title": "File:Zizyphus mauritiana (433676849).jpg",
+      "score": 140,
+      "desc": "Botanical name : Zizyphus mauritiana - [ (ZIZ-ih-fuss) an ancient Greek name derived from the Persian word zizafun ; (maw-rih-tee-AY-nuh) of"
+    },
+    {
+      "id": "litchi",
+      "stage": "flower",
+      "rel": "/assets/horticulture/litchi_flower.jpg",
+      "title": "File:Litchi chinensis flowers 01.JPG",
+      "score": 144,
+      "desc": "flowers of Litchi chinensis (picture taken on Réunion island)"
+    },
+    {
+      "id": "litchi",
+      "stage": "mature",
+      "rel": "/assets/horticulture/litchi_mature.jpg",
+      "title": "File:Lychee Mauritius01 Asit.jpg",
+      "score": 152,
+      "desc": "Clusters of Mauritius Lychee (Litchi chinensis / Sapindaceae) changing colors towards red in a tree in Rockledge, Florida."
+    },
+    {
+      "id": "tomato",
+      "stage": "flower",
+      "rel": "/assets/horticulture/tomato_flower.jpg",
+      "title": "File:Tomatoes blossoms flowers.jpg",
+      "score": 180,
+      "desc": "Image title: Tomatoes blossoms flowers Image from Public domain images website, http://www.public-domain-image.com/full-image/flora-plants-p"
+    },
+    {
+      "id": "tomato",
+      "stage": "mature",
+      "rel": "/assets/horticulture/tomato_mature.jpg",
+      "title": "File:Ripe tomato on tomato plant in home garden.jpg",
+      "score": 168,
+      "desc": "Tomato (Solanum lycopersicum) plant with a ripe fruit in a home garden."
+    },
+    {
+      "id": "brinjal",
+      "stage": "seed",
+      "rel": "/assets/horticulture/brinjal_seed.jpg",
+      "title": "File:Auberginen Samenbildung in der Frucht-Josef Schlaghecken.jpg",
+      "score": 169,
+      "desc": "Eggplant (Solanum melongena) seeds in a ripe eggplant fruit."
+    },
+    {
+      "id": "brinjal",
+      "stage": "flower",
+      "rel": "/assets/horticulture/brinjal_flower.jpg",
+      "title": "File:Flower Of Brinjal.jpg",
+      "score": 164,
+      "desc": "Brinjal, also known as eggplant or aubergine, is a fruit that is commonly used in many cuisines around the world. However, it is not a flowe"
+    },
+    {
+      "id": "brinjal",
+      "stage": "mature",
+      "rel": "/assets/horticulture/brinjal_mature.jpg",
+      "title": "File:An aubergine-eggplant-brinjal plant with a hanging fruit..jpg",
+      "score": 164,
+      "desc": "Depending on where you're from, this plant is known by its many names. Whether its eggplant, brinjal or aubergine, its known all over the wo"
+    },
+    {
+      "id": "chilli",
+      "stage": "seed",
+      "rel": "/assets/horticulture/chilli_seed.jpg",
+      "title": "File:Chili pepper seeds.jpg",
+      "score": 149,
+      "desc": "Korean \"subicho\" chili pepper seeds and Korean \"Oi\" cucumber seeds"
+    },
+    {
+      "id": "chilli",
+      "stage": "flower",
+      "rel": "/assets/horticulture/chilli_flower.jpg",
+      "title": "File:Capsicum annuum NuMex Twilight flowers.jpg",
+      "score": 124,
+      "desc": "Flowers of the capsicum annuum variety \"NuMex Twilight\". Frost and winds have torn the flowers."
+    },
+    {
+      "id": "chilli",
+      "stage": "mature",
+      "rel": "/assets/horticulture/chilli_mature.jpg",
+      "title": "File:Red chilli plant bearing ripe fruits.jpg",
+      "score": 144,
+      "desc": "Capsicum annuum plant"
+    },
+    {
+      "id": "capsicum",
+      "stage": "seed",
+      "rel": "/assets/horticulture/capsicum_seed.jpg",
+      "title": "File:Red bell pepper seeds 11.jpg",
+      "score": 174,
+      "desc": "Red bell pepper seeds"
+    },
+    {
+      "id": "capsicum",
+      "stage": "flower",
+      "rel": "/assets/horticulture/capsicum_flower.jpg",
+      "title": "File:Flower of pepper plant.jpg",
+      "score": 160,
+      "desc": "I captured this photo of a white flower from a pepper plant, either a bell pepper or habanero pepper plant."
+    },
+    {
+      "id": "capsicum",
+      "stage": "mature",
+      "rel": "/assets/horticulture/capsicum_mature.jpg",
+      "title": "File:Capsicum plant (Capsicum annuum) in Kerala.jpg",
+      "score": 184,
+      "desc": "Capsicum (Capsicum annuum) plant growing in a home garden in Kerala, India."
+    },
+    {
+      "id": "potato",
+      "stage": "flower",
+      "rel": "/assets/horticulture/potato_flower.jpg",
+      "title": "File:Solanum tuberosum (potato) flowers.jpg",
+      "score": 144,
+      "desc": "Solanum tuberosum (potato) flowers"
+    },
+    {
+      "id": "cabbage",
+      "stage": "flower",
+      "rel": "/assets/horticulture/cabbage_flower.jpg",
+      "title": "File:Varză înflorită în ianuarie 2008,.jpg",
+      "score": 132,
+      "desc": "Cabbage in blossom in January 2008 after being held on a closed balcony since the autumn 2007"
+    },
+    {
+      "id": "cabbage",
+      "stage": "mature",
+      "rel": "/assets/horticulture/cabbage_mature.jpg",
+      "title": "File:Cabbage - Indian Botanic Garden - Howrah 2012-01-29 1733.JPG",
+      "score": 120,
+      "desc": "The cabbage was exhibited during 'Flower Show 2012' which was held at the Acharya Jagadish Chandra Bose Indian Botanic Garden, Howrah, from "
+    },
+    {
+      "id": "broccoli",
+      "stage": "seed",
+      "rel": "/assets/horticulture/broccoli_seed.jpg",
+      "title": "File:Broccoli Seeds at Bonsallo Avenue Urban Garden - Los Angeles.jpg",
+      "score": 169,
+      "desc": "Vanessa in the Los Angeles urban garden: broccoli seeds from the garden for planting next year"
+    },
+    {
+      "id": "broccoli",
+      "stage": "flower",
+      "rel": "/assets/horticulture/broccoli_flower.jpg",
+      "title": "File:Broccoli Flowers.jpg",
+      "score": 156,
+      "desc": "A Broccoli plant flowering."
+    },
+    {
+      "id": "knol-khol",
+      "stage": "seed",
+      "rel": "/assets/horticulture/knol-khol_seed.jpg",
+      "title": "File:Kohlrabi Samen.jpg",
+      "score": 169,
+      "desc": "Kohrabi seeds"
+    },
+    {
+      "id": "carrot",
+      "stage": "seed",
+      "rel": "/assets/horticulture/carrot_seed.jpg",
+      "title": "File:Carrot seeds in Uzbekistan.JPG",
+      "score": 169,
+      "desc": "Семена моркови выращенные в Узбекистане. Сорт местного происхождения - Мшак."
+    },
+    {
+      "id": "carrot",
+      "stage": "flower",
+      "rel": "/assets/horticulture/carrot_flower.jpg",
+      "title": "File:Wild carrot (Daucus carota) - geograph.org.uk - 929837.jpg",
+      "score": 156,
+      "desc": "Wild carrot (Daucus carota) An interesting plant, not only as the ancestor of the cultivated carrot but for the way the flower umbels mature"
+    },
+    {
+      "id": "radish",
+      "stage": "seed",
+      "rel": "/assets/horticulture/radish_seed.jpg",
+      "title": "File:Raphanus sativus seeds.jpg",
+      "score": 149,
+      "desc": "Seeds of Raphanus sativus"
+    },
+    {
+      "id": "radish",
+      "stage": "flower",
+      "rel": "/assets/horticulture/radish_flower.jpg",
+      "title": "File:Raphanus sativus subsp. oleiferus flower, Bladrammenas bloemt.jpg",
+      "score": 112,
+      "desc": "Raphanus sativus subsp. oleiferus inflorescense"
+    },
+    {
+      "id": "beetroot",
+      "stage": "flower",
+      "rel": "/assets/horticulture/beetroot_flower.jpg",
+      "title": "File:Beta vulgaris subsp. vulgaris sl26.jpg",
+      "score": 112,
+      "desc": "Flowers adhered together Taxonym: Beta vulgaris subsp. vulgaris ss Fischer et al. EfÖLS 2008 ISBN 978-3-85474-187-9 Location: Satzingerweg, "
+    },
+    {
+      "id": "turnip",
+      "stage": "mature",
+      "rel": "/assets/horticulture/turnip_mature.jpg",
+      "title": "File:2017 War Garden - Turnip Harvest (35118132166).jpg",
+      "score": 250,
+      "desc": "File:2017 War Garden - Turnip Harvest (35118132166).jpg"
+    },
+    {
+      "id": "onion",
+      "stage": "seed",
+      "rel": "/assets/horticulture/onion_seed.jpg",
+      "title": "File:Onion seed.jpg",
+      "score": 120,
+      "desc": "onion seed"
+    },
+    {
+      "id": "onion",
+      "stage": "flower",
+      "rel": "/assets/horticulture/onion_flower.jpg",
+      "title": "File:Umbel of onion flowers-Koshi Tappu Wildlife Reserve-Paschim Kasuha 05.JPG",
+      "score": 168,
+      "desc": "This is a photo of a natural site in Nepal identified by the ID"
+    },
+    {
+      "id": "onion",
+      "stage": "mature",
+      "rel": "/assets/horticulture/onion_mature.jpg",
+      "title": "File:Field with onions.jpg",
+      "score": 120,
+      "desc": "field with onions nearby Ismaning (Germany)"
+    },
+    {
+      "id": "garlic",
+      "stage": "flower",
+      "rel": "/assets/horticulture/garlic_flower.jpg",
+      "title": "File:Flowers - garlic.jpg",
+      "score": 144,
+      "desc": "flowers - garlic"
+    },
+    {
+      "id": "garlic",
+      "stage": "mature",
+      "rel": "/assets/horticulture/garlic_mature.jpg",
+      "title": "File:A garlic clove and its head.jpg",
+      "score": 120,
+      "desc": "A garlic clove and its head, captured in India at night, in June 2022."
+    },
+    {
+      "id": "fenugreek",
+      "stage": "seed",
+      "rel": "/assets/horticulture/fenugreek_seed.jpg",
+      "title": "File:Fenugreek-methi-seeds.jpg",
+      "score": 189,
+      "desc": "Fenugreek (Methi) seeds for cooking or planting (Shailesh Humbad, http://www.ivcooking.com/ ) Venthayam in Thamizh"
+    },
+    {
+      "id": "fenugreek",
+      "stage": "mature",
+      "rel": "/assets/horticulture/fenugreek_mature.jpg",
+      "title": "File:Aesthetic bunch of fenugreek greens.jpg",
+      "score": 120,
+      "desc": "வெந்தயக்கீரை (Trigonella foenum-graecum)."
+    },
+    {
+      "id": "amaranthus",
+      "stage": "seed",
+      "rel": "/assets/horticulture/amaranthus_seed.jpg",
+      "title": "File:Amaranthus hybridus (Amaranthaceae), seeds.jpg",
+      "score": 146,
+      "desc": "Semillas de Amaranthus hybridus (Amaranthaceae). Nombres común: quintonil o quiltonil."
+    },
+    {
+      "id": "amaranthus",
+      "stage": "flower",
+      "rel": "/assets/horticulture/amaranthus_flower.jpg",
+      "title": "File:Amaranthus tricolor in a flower bed near Notre-Dame cathedral in Paris3.jpg",
+      "score": 120,
+      "desc": "Amaranthus tricolor in the Square Jean XXIII near Notre-Dame cathedral (Paris, France)."
+    },
+    {
+      "id": "coriander",
+      "stage": "seed",
+      "rel": "/assets/horticulture/coriander_seed.jpg",
+      "title": "File:Coriander Seeds.jpg",
+      "score": 169,
+      "desc": "Seeds of the Coriander ( Coriandrum sativum ) Plant. Size of each seed is about 3.5 mm x 5 mm."
+    },
+    {
+      "id": "coriander",
+      "stage": "flower",
+      "rel": "/assets/horticulture/coriander_flower.jpg",
+      "title": "File:Coriandrum sativum inflorescence.jpg",
+      "score": 124,
+      "desc": "The inflorescence of Coriandrum sativum sps"
+    },
+    {
+      "id": "cucumber",
+      "stage": "flower",
+      "rel": "/assets/horticulture/cucumber_flower.jpg",
+      "title": "File:Cucumis sativus cucumber male flower, komkommer mannelijke bloem (4).jpg",
+      "score": 132,
+      "desc": "Cucumis_sativus_cucumber_male_flowers, variety 'Gele Tros'"
+    },
+    {
+      "id": "cucumber",
+      "stage": "mature",
+      "rel": "/assets/horticulture/cucumber_mature.jpg",
+      "title": "File:Cucumis sativus Sikkimensis (Sikkim cucumber), fruit on the vine (SaatPilot).jpg",
+      "score": 168,
+      "desc": "The Sikkim cucumber is a traditional, netted landrace of the garden cucumber, Cucumis sativus, from the eastern Himalaya, especially Sikkim "
+    },
+    {
+      "id": "bottle-gourd",
+      "stage": "flower",
+      "rel": "/assets/horticulture/bottle-gourd_flower.jpg",
+      "title": "File:Lagenaria flower fruit.jpg",
+      "score": 120,
+      "desc": ""
+    },
+    {
+      "id": "bottle-gourd",
+      "stage": "mature",
+      "rel": "/assets/horticulture/bottle-gourd_mature.jpg",
+      "title": "File:Lagenaria siceraria baby fruit.jpeg",
+      "score": 140,
+      "desc": "The calabash, bottle gourd, or white-flowered gourd, Lagenaria siceraria (synonym Lagenaria vulgaris Ser.), also known by many other names t"
+    },
+    {
+      "id": "bitter-gourd",
+      "stage": "seed",
+      "rel": "/assets/horticulture/bitter-gourd_seed.jpg",
+      "title": "File:Bitter gourd (Momordica charantia) seeds.jpg",
+      "score": 189,
+      "desc": "Bitter gourd (Momordica charantia) matured seeds."
+    },
+    {
+      "id": "bitter-gourd",
+      "stage": "flower",
+      "rel": "/assets/horticulture/bitter-gourd_flower.jpg",
+      "title": "File:Momordica charantia flower at Rajbiraj, Saptari, Nepal (3).jpg",
+      "score": 140,
+      "desc": "Momordica charantia (Bitter melon, Bittergourd)"
+    },
+    {
+      "id": "ridge-gourd",
+      "stage": "flower",
+      "rel": "/assets/horticulture/ridge-gourd_flower.jpg",
+      "title": "File:Luffa acutangula (ridged gourd), view 2 (SaatPilot).jpg",
+      "score": 152,
+      "desc": "Luffa acutangula, the ridged gourd or angled loofah, is a fast-growing annual climber of the cucumber family from the Indian subcontinent. I"
+    },
+    {
+      "id": "ridge-gourd",
+      "stage": "mature",
+      "rel": "/assets/horticulture/ridge-gourd_mature.jpg",
+      "title": "File:Luffa acutangula (ridged gourd), view 3 (SaatPilot).jpg",
+      "score": 164,
+      "desc": "Luffa acutangula, the ridged gourd or angled loofah, is a fast-growing annual climber of the cucumber family from the Indian subcontinent. I"
+    },
+    {
+      "id": "sponge-gourd",
+      "stage": "seed",
+      "rel": "/assets/horticulture/sponge-gourd_seed.jpg",
+      "title": "File:Luffa-seeds-and-sponge.jpg",
+      "score": 181,
+      "desc": "Graines de Luffa aegyptiaca et éponge"
+    },
+    {
+      "id": "sponge-gourd",
+      "stage": "mature",
+      "rel": "/assets/horticulture/sponge-gourd_mature.jpg",
+      "title": "File:Silk melon - first frost - P1100574.JPG",
+      "score": 250,
+      "desc": "File:Silk melon - first frost - P1100574.JPG"
+    },
+    {
+      "id": "pumpkin",
+      "stage": "seed",
+      "rel": "/assets/horticulture/pumpkin_seed.jpg",
+      "title": "File:Pumpkin Seeds macro 1.jpg",
+      "score": 158,
+      "desc": "Macro photo of roasted pumpkin seeds"
+    },
+    {
+      "id": "pumpkin",
+      "stage": "flower",
+      "rel": "/assets/horticulture/pumpkin_flower.jpg",
+      "title": "File:Squash Blossoms.jpg",
+      "score": 101,
+      "desc": "Zucchini flowers. Fleurs de courgette sur le marché. Squash Blossoms"
+    },
+    {
+      "id": "pumpkin",
+      "stage": "mature",
+      "rel": "/assets/horticulture/pumpkin_mature.jpg",
+      "title": "File:-2019-08-13 Field pumpkin, Trimingham, Norfolk (1).JPG",
+      "score": 121,
+      "desc": "Growing pumpkins (Cucurbita pepo) on vines grown in a garden located in the village of Trimingham , Norfolk, England."
+    },
+    {
+      "id": "ash-gourd",
+      "stage": "seed",
+      "rel": "/assets/horticulture/ash-gourd_seed.jpg",
+      "title": "File:Winter melon seed.jpg",
+      "score": 177,
+      "desc": "Seeds of winter melon. Each seed is about 3/4 cm long. Photo taken in Hong Kong in 2007."
+    },
+    {
+      "id": "ash-gourd",
+      "stage": "flower",
+      "rel": "/assets/horticulture/ash-gourd_flower.jpg",
+      "title": "File:Winteelon flowers.jpg",
+      "score": 164,
+      "desc": "Wintermelon flower which will eventually become a wintermelon"
+    },
+    {
+      "id": "ash-gourd",
+      "stage": "mature",
+      "rel": "/assets/horticulture/ash-gourd_mature.jpg",
+      "title": "File:Winter melon - first frost - P1100569.JPG",
+      "score": 140,
+      "desc": "The shape of the fruit illustrates the change of weather over August-October. This particular fruit started growing in August, when conditio"
+    },
+    {
+      "id": "pea",
+      "stage": "seed",
+      "rel": "/assets/horticulture/pea_seed.jpg",
+      "title": "File:Pisum sativum var. arvense seeds.JPG",
+      "score": 149,
+      "desc": "Seeds of Pisum sativum var. arvense (pea) next to a U.S. dime for scale."
+    },
+    {
+      "id": "pea",
+      "stage": "flower",
+      "rel": "/assets/horticulture/pea_flower.jpg",
+      "title": "File:Pisum sativum flowers J1.jpg",
+      "score": 124,
+      "desc": "Pisum sativum flowers (peas), picture taken in Belgium."
+    },
+    {
+      "id": "pea",
+      "stage": "mature",
+      "rel": "/assets/horticulture/pea_mature.jpg",
+      "title": "File:Pisum sativum Early Onward (garden pea), harvested pods (SaatPilot).jpg",
+      "score": 216,
+      "desc": "‘Early Onward’ is an early wrinkle-seeded garden pea (Markerbse), grown for the sweet green seeds shelled from well-filled, still-green pods"
+    },
+    {
+      "id": "french-bean",
+      "stage": "seed",
+      "rel": "/assets/horticulture/french-bean_seed.jpg",
+      "title": "File:Phaseolus vulgaris seeds.jpg",
+      "score": 169,
+      "desc": "Phaseolus vulgaris seeds"
+    },
+    {
+      "id": "french-bean",
+      "stage": "flower",
+      "rel": "/assets/horticulture/french-bean_flower.jpg",
+      "title": "File:Phaseolus vulgaris cv Contender flor.JPG",
+      "score": 124,
+      "desc": "Phaseolus vulgaris flowers, cultivar Contender, Castelltallat, Catalonia"
+    },
+    {
+      "id": "french-bean",
+      "stage": "mature",
+      "rel": "/assets/horticulture/french-bean_mature.jpg",
+      "title": "File:Green Beans From The Garden (120856721).jpeg",
+      "score": 168,
+      "desc": "500px provided description: Creative Commons Photos from Humboldt County, Northern California of Green Beans from Connie's Garden [#summer ,"
+    },
+    {
+      "id": "cowpea",
+      "stage": "seed",
+      "rel": "/assets/horticulture/cowpea_seed.jpg",
+      "title": "File:Seeds of Vigna unguiculata.jpg",
+      "score": 169,
+      "desc": "Seeds of Vigna unguiculata."
+    },
+    {
+      "id": "cowpea",
+      "stage": "mature",
+      "rel": "/assets/horticulture/cowpea_mature.jpg",
+      "title": "File:Black-eyed pea pods on plant in Hong Kong.jpg",
+      "score": 180,
+      "desc": "Ripe Black-eyed pea bean pods opening with developing fruits. Grown, and photographed by Earth100."
+    },
+    {
+      "id": "cluster-bean",
+      "stage": "seed",
+      "rel": "/assets/horticulture/cluster-bean_seed.jpg",
+      "title": "File:Cyamopsis tetragonoloba (guar, cluster bean) (SaatPilot).jpg",
+      "score": 185,
+      "desc": "Cyamopsis tetragonoloba, the cluster bean or guar, is a drought-tolerant, warmth-loving annual legume from the Indian subcontinent. It forms"
+    },
+    {
+      "id": "cluster-bean",
+      "stage": "flower",
+      "rel": "/assets/horticulture/cluster-bean_flower.jpg",
+      "title": "File:Guar - flower cluster.jpg",
+      "score": 164,
+      "desc": "Inflorescence of guar (Cyamopsis tetragonoloba)"
+    },
+    {
+      "id": "cluster-bean",
+      "stage": "mature",
+      "rel": "/assets/horticulture/cluster-bean_mature.jpg",
+      "title": "File:Cyamopsis tetragonoloba (guar, cluster bean), composite (SaatPilot).jpg",
+      "score": 196,
+      "desc": "Cyamopsis tetragonoloba, the cluster bean or guar, is a drought-tolerant, warmth-loving annual legume from the Indian subcontinent. It forms"
+    },
+    {
+      "id": "okra",
+      "stage": "seed",
+      "rel": "/assets/horticulture/okra_seed.jpg",
+      "title": "File:Abelmoschus esculentus (L.) Moench; seeds.JPG",
+      "score": 181,
+      "desc": "Okra Samen"
+    },
+    {
+      "id": "okra",
+      "stage": "flower",
+      "rel": "/assets/horticulture/okra_flower.jpg",
+      "title": "File:Two okra flowers.JPG",
+      "score": 156,
+      "desc": "Okra plants ( Abelmoschus esculentus ) focusing on two blossoms"
+    },
+    {
+      "id": "okra",
+      "stage": "mature",
+      "rel": "/assets/horticulture/okra_mature.jpg",
+      "title": "File:Okra pods on Abelmoschus esculentus plant in Margarita Island, Venezuela.jpg",
+      "score": 180,
+      "desc": "Several green okra pods growing on an Abelmoschus esculentus plant in Margarita Island, Venezuela."
+    },
+    {
+      "id": "sweet-corn",
+      "stage": "flower",
+      "rel": "/assets/horticulture/sweet-corn_flower.jpg",
+      "title": "File:Corn blooming.jpg",
+      "score": 120,
+      "desc": "Zea mays (Corn blooming)"
+    },
+    {
+      "id": "drumstick",
+      "stage": "seed",
+      "rel": "/assets/horticulture/drumstick_seed.jpg",
+      "title": "File:Moringa oleifera TP01 seeds.jpg",
+      "score": 169,
+      "desc": "seeds from the Moringa oleifera tree"
+    },
+    {
+      "id": "drumstick",
+      "stage": "flower",
+      "rel": "/assets/horticulture/drumstick_flower.jpg",
+      "title": "File:Drumstick Flowers.jpg",
+      "score": 176,
+      "desc": "Drumstick flowers blossoms together with a charming white color."
+    },
+    {
+      "id": "drumstick",
+      "stage": "mature",
+      "rel": "/assets/horticulture/drumstick_mature.jpg",
+      "title": "File:Drumstick tree (Moringa oleifera).jpg",
+      "score": 188,
+      "desc": "With edible leaves and pods and a variety of other uses, this deep-rooted species is very hardy and often seen in backyard gardens. Good mar"
+    },
+    {
+      "id": "lettuce",
+      "stage": "seed",
+      "rel": "/assets/horticulture/lettuce_seed.jpg",
+      "title": "File:Lettuce seeds 01.jpg",
+      "score": 181,
+      "desc": "Salatsamen"
+    },
+    {
+      "id": "lettuce",
+      "stage": "flower",
+      "rel": "/assets/horticulture/lettuce_flower.jpg",
+      "title": "File:Lactuca sativa 003.JPG",
+      "score": 132,
+      "desc": "Lactuca sativa , Asteraceae, Lettuce, inflorescence. The fresh, aerial parts of blooming plants are used in homeopathy as remedy: Lactuca sa"
+    },
+    {
+      "id": "sweet-potato",
+      "stage": "flower",
+      "rel": "/assets/horticulture/sweet-potato_flower.jpg",
+      "title": "File:Ipomoea batatas (Purple Sweet Potato Variety) Flower.JPG",
+      "score": 164,
+      "desc": "On November 6th of 2012, Earth100's Puple Sweet Potato Variety plant was vigorously flowering every day, with each flower lasting for only 1"
+    },
+    {
+      "id": "banana",
+      "stage": "seed",
+      "rel": "/assets/horticulture/banana_seed.jpg",
+      "title": "File:Starr-140925-1949-Musa balbisiana-seeds-Pali o Waipio Huelo-Maui (25128230992).jpg",
+      "score": 250,
+      "desc": "File:Starr-140925-1949-Musa balbisiana-seeds-Pali o Waipio Huelo-Maui (25128230992).jpg"
+    },
+    {
+      "id": "orange",
+      "stage": "mature",
+      "rel": "/assets/horticulture/orange_mature.jpg",
+      "title": "File:Dos mandarinas en primer plano.jpg",
+      "score": 192,
+      "desc": "Detailed view of two mandarin fruits (Citrus reticulata) hanging from a tree branch during the harvest season in Capioví, Misiones Province,"
+    },
+    {
+      "id": "orange",
+      "stage": "seed",
+      "rel": "/assets/horticulture/orange_seed.jpg",
+      "title": "File:Seeds of (citrus medica) collected in Visakhapatnam.jpg",
+      "score": 132,
+      "desc": "Seeds of (citrus medica) collected in Visakhapatnam"
+    },
+    {
+      "id": "sweet-lime",
+      "stage": "flower",
+      "rel": "/assets/horticulture/sweet-lime_flower.jpg",
+      "title": "File:Citrus-sinensis-flowers2.jpg",
+      "score": 142,
+      "desc": "Citrus sinensis : Flowers (Århus Botanical Garden)"
+    },
+    {
+      "id": "guava",
+      "stage": "seed",
+      "rel": "/assets/horticulture/guava_seed.jpg",
+      "title": "File:DFC 3945 A pile of glossy green guavas with one sliced open to reveal its bright pink seed-speckled interior.jpg",
+      "score": 250,
+      "desc": "File:DFC 3945 A pile of glossy green guavas with one sliced open to reveal its bright pink seed-speckled interior.jpg"
+    },
+    {
+      "id": "guava",
+      "stage": "mature",
+      "rel": "/assets/horticulture/guava_mature.jpg",
+      "title": "File:GuavaVietnameseGiant Kampong2 Asit.jpg",
+      "score": 150,
+      "desc": "'Vietnamese Giant' Guava (Psidium guajava / Myrtaceae) tree at the Kampong, Coconut Grove, Florida. Fruits on the tree and on the ground wer"
+    },
+    {
+      "id": "apple",
+      "stage": "seed",
+      "rel": "/assets/horticulture/apple_seed.jpg",
+      "title": "File:Apple seeds - variety Prinzenapfel (aka).jpg",
+      "score": 114,
+      "desc": "This image shows a few apple seeds of the variety \"Prinzenapfel\". The length of each seed is about 8.5 mm (0.33 inch). Thanks to Conny the p"
+    },
+    {
+      "id": "sapota",
+      "stage": "mature",
+      "rel": "/assets/horticulture/sapota_mature.jpg",
+      "title": "File:Chikoo (Hindi- चिकू) (1304779695).jpg",
+      "score": 200,
+      "desc": "Sapotaceae (sapota family) » Manilkara zapota man-il-KAR-uh Latinized form of the S. American vernacular name for Malabar zuh-POH-tuh -- fro"
+    },
+    {
+      "id": "apple",
+      "stage": "mature",
+      "rel": "/assets/horticulture/apple_mature.jpg",
+      "title": "File:Malus domestica Loipersdorf 20181026.jpg",
+      "score": 164,
+      "desc": "Autumnal branches and fruits of an apple tree ( Malus domestica ) near Bad Loipersdorf , Styria, Austria"
+    },
+    {
+      "id": "watermelon",
+      "stage": "mature",
+      "rel": "/assets/horticulture/watermelon_mature.jpg",
+      "title": "File:2018 USDA Farmers Market - Watermelon (20180803-AMS-LSC-0009).jpg",
+      "score": 220,
+      "desc": "Sweet basil growing near the U.S. Department of Agriculture (USDA) Farmers Market in Washington, D.C., on August 6, 2018. Today’s featured p"
+    },
+    {
+      "id": "muskmelon",
+      "stage": "flower",
+      "rel": "/assets/horticulture/muskmelon_flower.jpg",
+      "title": "File:Male Flowers of Cucumis melo.jpg",
+      "score": 142,
+      "desc": "Male Flowers of Cucumis melo"
+    },
+    {
+      "id": "lemon",
+      "stage": "seed",
+      "rel": "/assets/horticulture/lemon_seed.jpg",
+      "title": "File:HK fruit 沙田柚 Citrus maxima 種子 seeds March 2021 SS2 01.jpg",
+      "score": 250,
+      "desc": "File:HK fruit 沙田柚 Citrus maxima 種子 seeds March 2021 SS2 01.jpg"
+    },
+    {
+      "id": "muskmelon",
+      "stage": "mature",
+      "rel": "/assets/horticulture/muskmelon_mature.jpg",
+      "title": "File:7716Cuisine fruits of Bulacan 14.jpg",
+      "score": 142,
+      "desc": "Jollibee products in the Philippines, Melon Cantaloupe Group in the Philippines all taken in Barangay Poblacion 14°57'17\"N 120°54'2\"E Baliua"
+    },
+    {
+      "id": "lemon",
+      "stage": "flower",
+      "rel": "/assets/horticulture/lemon_flower.jpg",
+      "title": "File:Citrus limon (flower).jpg",
+      "score": 250,
+      "desc": "File:Citrus limon (flower).jpg"
+    },
+    {
+      "id": "lemon",
+      "stage": "mature",
+      "rel": "/assets/horticulture/lemon_mature.jpg",
+      "title": "File:Citrus x Limon JPG1a.jpg",
+      "score": 250,
+      "desc": "File:Citrus x Limon JPG1a.jpg"
+    },
+    {
+      "id": "ber",
+      "stage": "seed",
+      "rel": "/assets/horticulture/ber_seed.jpg",
+      "title": "File:Jujube seeds.jpg",
+      "score": 250,
+      "desc": "File:Jujube seeds.jpg"
+    },
+    {
+      "id": "amla",
+      "stage": "mature",
+      "rel": "/assets/horticulture/amla_mature.jpg",
+      "title": "File:Indian Gooseberry (Amla).jpg",
+      "score": 250,
+      "desc": "File:Indian Gooseberry (Amla).jpg"
+    },
+    {
+      "id": "litchi",
+      "stage": "seed",
+      "rel": "/assets/horticulture/litchi_seed.jpg",
+      "title": "File:Lychee fruit and seed.jpg",
+      "score": 250,
+      "desc": "File:Lychee fruit and seed.jpg"
+    },
+    {
+      "id": "ber",
+      "stage": "mature",
+      "rel": "/assets/horticulture/ber_mature.jpg",
+      "title": "File:Zizyphus mauritiana AJTJ DSCN3552.jpg",
+      "score": 250,
+      "desc": "File:Zizyphus mauritiana AJTJ DSCN3552.jpg"
+    },
+    {
+      "id": "tomato",
+      "stage": "seed",
+      "rel": "/assets/horticulture/tomato_seed.jpg",
+      "title": "File:Tomato seed stages2.JPG",
+      "score": 180,
+      "desc": "Tomato seeds in its early stages ROMA Tomato seed"
+    },
+    {
+      "id": "potato",
+      "stage": "seed",
+      "rel": "/assets/horticulture/potato_seed.jpg",
+      "title": "File:Chitted seed potatoes.jpg",
+      "score": 56,
+      "desc": "Seed potatoes in a cardboard tray with sprouts growing from them."
+    },
+    {
+      "id": "potato",
+      "stage": "mature",
+      "rel": "/assets/horticulture/potato_mature.jpg",
+      "title": "File:Aardappel groene knollen (Solanum tuberosum).jpg",
+      "score": 250,
+      "desc": "File:Aardappel groene knollen (Solanum tuberosum).jpg"
+    },
+    {
+      "id": "cauliflower",
+      "stage": "seed",
+      "rel": "/assets/horticulture/cauliflower_seed.jpg",
+      "title": "File:Starr-080815-9799-Brassica oleracea var botrytis-Cauliflower seed packet and seeds-Makawao-Maui (24557708839).jpg",
+      "score": 250,
+      "desc": "File:Starr-080815-9799-Brassica oleracea var botrytis-Cauliflower seed packet and seeds-Makawao-Maui (24557708839).jpg"
+    },
+    {
+      "id": "cabbage",
+      "stage": "seed",
+      "rel": "/assets/horticulture/cabbage_seed.jpg",
+      "title": "File:Kopfkohl Schoten mit Samen an der Scheidewand-Josef Schlaghecken.jpg",
+      "score": 194,
+      "desc": "Pods of a cabbage (Brassica oleracea convar. capitata) plant with the seeds attached to the septum."
+    },
+    {
+      "id": "cauliflower",
+      "stage": "flower",
+      "rel": "/assets/horticulture/cauliflower_flower.jpg",
+      "title": "File:Growing Cauliflower.jpg",
+      "score": 136,
+      "desc": "A growing head of cauliflower"
+    },
+    {
+      "id": "cauliflower",
+      "stage": "mature",
+      "rel": "/assets/horticulture/cauliflower_mature.jpg",
+      "title": "File:A cauliflower farm in Sohagpur Village of Chhindwara District.jpg",
+      "score": 150,
+      "desc": "Cauliflower is one of several vegetables cultivated from the species Brassica oleracea in the genus Brassica, which is in the Brassicaceae ("
+    },
+    {
+      "id": "knol-khol",
+      "stage": "flower",
+      "rel": "/assets/horticulture/knol-khol_flower.jpg",
+      "title": "File:Kohlrabi.jpg",
+      "score": 122,
+      "desc": "A kohlrabi plant growing in a flower pot."
+    },
+    {
+      "id": "knol-khol",
+      "stage": "mature",
+      "rel": "/assets/horticulture/knol-khol_mature.jpg",
+      "title": "File:Kohlrabi Pflanztiefe--Josef Schlaghecken.jpg",
+      "score": 136,
+      "desc": "After planting, the first kohlrabi leaf should be about 2-3 above the field level."
+    },
+    {
+      "id": "broccoli",
+      "stage": "mature",
+      "rel": "/assets/horticulture/broccoli_mature.jpg",
+      "title": "File:Brassica oleracea var. italica Calabrese (broccoli) (SaatPilot).jpg",
+      "score": 178,
+      "desc": "‘Calabrese’ is a heading broccoli, Brassica oleracea var. italica, grown for a tight, green head of unopened flower buds on a thick, branchi"
+    },
+    {
+      "id": "carrot",
+      "stage": "mature",
+      "rel": "/assets/horticulture/carrot_mature.jpg",
+      "title": "File:Möhren Bestand am 3. Januar 2023 in der Pfalz.jpg",
+      "score": 122,
+      "desc": "Carrot cultivation with harvest in winter"
+    },
+    {
+      "id": "radish",
+      "stage": "mature",
+      "rel": "/assets/horticulture/radish_mature.jpg",
+      "title": "File:Radijs planten (Raphanus sativus subsp. sativus).jpg",
+      "score": 114,
+      "desc": "(nl: Radijs planten) Raphanus sativus subsp. sativus;"
+    },
+    {
+      "id": "beetroot",
+      "stage": "seed",
+      "rel": "/assets/horticulture/beetroot_seed.jpg",
+      "title": "File:Beet seeds.jpg",
+      "score": 194,
+      "desc": "Home-grown seeds of Detroit Dark Red beets (Beta vulgaris), an earthy-tasting, dark red, culinary beet. Approximately 8 months elapsed from "
+    },
+    {
+      "id": "beetroot",
+      "stage": "mature",
+      "rel": "/assets/horticulture/beetroot_mature.jpg",
+      "title": "File:Beet root plant from lalbagh 2329.JPG",
+      "score": 164,
+      "desc": "Beta vulgaris from Lalbagh during flower show, January 2012, Bangalore, India."
+    },
+    {
+      "id": "turnip",
+      "stage": "seed",
+      "rel": "/assets/horticulture/turnip_seed.jpg",
+      "title": "File:Raapstelen gekiemde zaden (Brassica campestris germinating seeds).jpg",
+      "score": 250,
+      "desc": "File:Raapstelen gekiemde zaden (Brassica campestris germinating seeds).jpg"
+    },
+    {
+      "id": "turnip",
+      "stage": "flower",
+      "rel": "/assets/horticulture/turnip_flower.jpg",
+      "title": "File:Brassica rapa-2-xavier cottage-yercaud-salem-India.JPG",
+      "score": 136,
+      "desc": "Turnip,flowers yellow,root vegetable."
+    },
+    {
+      "id": "garlic",
+      "stage": "seed",
+      "rel": "/assets/horticulture/garlic_seed.jpg",
+      "title": "File:Garlic Cloves.jpg",
+      "score": 250,
+      "desc": "File:Garlic Cloves.jpg"
+    },
+    {
+      "id": "spinach",
+      "stage": "seed",
+      "rel": "/assets/horticulture/spinach_seed.jpg",
+      "title": "File:Spinach seeds round.jpg",
+      "score": 194,
+      "desc": "Seeds of Spinach (round seeds)"
+    },
+    {
+      "id": "spinach",
+      "stage": "flower",
+      "rel": "/assets/horticulture/spinach_flower.jpg",
+      "title": "File:Palak - spinach plant from lalbagh 2348.JPG",
+      "score": 144,
+      "desc": "Palak (spinach) plant from Lalbagh during flower show, January 2012, Bangalore, India."
+    },
+    {
+      "id": "fenugreek",
+      "stage": "flower",
+      "rel": "/assets/horticulture/fenugreek_flower.jpg",
+      "title": "File:Trigonella emodi - Himalayan Fenugreek on way from Gangria to Valley of Flowers National Park - during LGFC - VOF 2019 (10).jpg",
+      "score": 124,
+      "desc": "Photos from Valley of Flowers trip during LGFC - VOF 2019"
+    },
+    {
+      "id": "spinach",
+      "stage": "mature",
+      "rel": "/assets/horticulture/spinach_mature.jpg",
+      "title": "File:Spinach in multiples.jpg",
+      "score": 250,
+      "desc": "File:Spinach in multiples.jpg"
+    },
+    {
+      "id": "coriander",
+      "stage": "mature",
+      "rel": "/assets/horticulture/coriander_mature.jpg",
+      "title": "File:Koriander (Coriandrum sativum) Topfkräuter Produktion--Josef Schlaghecken.jpg",
+      "score": 250,
+      "desc": "File:Koriander (Coriandrum sativum) Topfkräuter Produktion--Josef Schlaghecken.jpg"
+    },
+    {
+      "id": "amaranthus",
+      "stage": "mature",
+      "rel": "/assets/horticulture/amaranthus_mature.jpg",
+      "title": "File:Amaranthus tricolor (Joseph's coat), foliage (SaatPilot).jpg",
+      "score": 250,
+      "desc": "File:Amaranthus tricolor (Joseph's coat), foliage (SaatPilot).jpg"
+    },
+    {
+      "id": "cucumber",
+      "stage": "seed",
+      "rel": "/assets/horticulture/cucumber_seed.jpg",
+      "title": "File:Seeds of cucumber.jpg",
+      "score": 194,
+      "desc": "வெள்ளரி விதை."
+    },
+    {
+      "id": "bottle-gourd",
+      "stage": "seed",
+      "rel": "/assets/horticulture/bottle-gourd_seed.jpg",
+      "title": "File:Bottle gourd seeds.jpg",
+      "score": 250,
+      "desc": "File:Bottle gourd seeds.jpg"
+    },
+    {
+      "id": "bitter-gourd",
+      "stage": "mature",
+      "rel": "/assets/horticulture/bitter-gourd_mature.jpg",
+      "title": "File:Momordica charantia-1-yercaud-salem-India.jpg",
+      "score": 250,
+      "desc": "File:Momordica charantia-1-yercaud-salem-India.jpg"
+    },
+    {
+      "id": "ridge-gourd",
+      "stage": "seed",
+      "rel": "/assets/horticulture/ridge-gourd_seed.jpg",
+      "title": "File:Luffa acutangula seeds.jpg",
+      "score": 172,
+      "desc": "Seeds of Luffa acutangula Roxb. Each division on the ruler is 1 mm. Photo taken by WingkeeLEE in May, 2007."
+    },
+    {
+      "id": "snake-gourd",
+      "stage": "seed",
+      "rel": "/assets/horticulture/snake-gourd_seed.jpg",
+      "title": "File:Pointed gourd (Trichosanthes dioica) seeds.jpg",
+      "score": 154,
+      "desc": "Pointed gourd (Trichosanthes dioica) matured seeds."
+    },
+    {
+      "id": "snake-gourd",
+      "stage": "flower",
+      "rel": "/assets/horticulture/snake-gourd_flower.jpg",
+      "title": "File:Trichosanthes cucumerina flower.jpg",
+      "score": 250,
+      "desc": "File:Trichosanthes cucumerina flower.jpg"
+    },
+    {
+      "id": "sponge-gourd",
+      "stage": "flower",
+      "rel": "/assets/horticulture/sponge-gourd_flower.jpg",
+      "title": "File:A delicate bright yellow sponge gourd flower.jpg",
+      "score": 158,
+      "desc": "Attractively bright yellow sponge gourd flower."
+    },
+    {
+      "id": "snake-gourd",
+      "stage": "mature",
+      "rel": "/assets/horticulture/snake-gourd_mature.jpg",
+      "title": "File:Trichosanthes cucumerina Snake Gourd (aka BIG BEAN) fruit hanging from the vine.jpg",
+      "score": 214,
+      "desc": ""
+    },
+    {
+      "id": "cowpea",
+      "stage": "flower",
+      "rel": "/assets/horticulture/cowpea_flower.jpg",
+      "title": "File:VIGNA UNGUICULATA ssp. SESQUIPEDALIS.jpg",
+      "score": 144,
+      "desc": "Flower side view of Vigna unguiulata ssp. sesquipedalis, Yardlong Bean"
+    },
+    {
+      "id": "sweet-corn",
+      "stage": "seed",
+      "rel": "/assets/horticulture/sweet-corn_seed.jpg",
+      "title": "File:Corn Kernel.jpg",
+      "score": 250,
+      "desc": "File:Corn Kernel.jpg"
+    },
+    {
+      "id": "lettuce",
+      "stage": "mature",
+      "rel": "/assets/horticulture/lettuce_mature.jpg",
+      "title": "File:Lettuce Mini Heads (7331119710).jpg",
+      "score": 206,
+      "desc": "These heads get about half as large as the \"regular\" sized lettuce heads (they're about 6 inches across). That enables us to put a couple of"
+    },
+    {
+      "id": "sweet-potato",
+      "stage": "seed",
+      "rel": "/assets/horticulture/sweet-potato_seed.jpg",
+      "title": "File:Sweet potato sprouting slips.jpg",
+      "score": 64,
+      "desc": "Sweet potatoes are propagated from ”slips,” which are essentially just shoots sprouting from the tuber body itself."
+    },
+    {
+      "id": "sweet-corn",
+      "stage": "mature",
+      "rel": "/assets/horticulture/sweet-corn_mature.jpg",
+      "title": "File:MatureSweetCorn.jpg",
+      "score": 250,
+      "desc": "File:MatureSweetCorn.jpg"
+    },
+    {
+      "id": "sweet-potato",
+      "stage": "mature",
+      "rel": "/assets/horticulture/sweet-potato_mature.jpg",
+      "title": "File:Sweet potatoes - out - DSCF7307.JPG",
+      "score": 250,
+      "desc": "File:Sweet potatoes - out - DSCF7307.JPG"
+    },
+    {
+      "id": "sweet-lime",
+      "stage": "seed",
+      "rel": "/assets/horticulture/sweet-lime_seed.jpg",
+      "title": "File:Mandarin orange seeds.jpg",
+      "score": 250,
+      "desc": "File:Mandarin orange seeds.jpg"
+    }
+  ],
+  "failed": []
+}

@@ -221,7 +221,7 @@ const TRANSLATIONS: Record<AppLanguage, UiTranslations> = {
         },
         cropLibrary: {
           title: 'Crop Library',
-          desc: '12 crop categories including Cereals, Pulses, Oilseeds, Spices & Medicinal Plants.'
+          desc: '12 crop categories including Fruits, Vegetables, Cereals, Pulses, Oilseeds & Medicinal Plants.'
         },
         farmingGuide: {
           title: 'Farming Guide',
@@ -385,7 +385,7 @@ const TRANSLATIONS: Record<AppLanguage, UiTranslations> = {
         },
         cropLibrary: {
           title: 'फसल पुस्तकालय',
-          desc: 'अनाज, दालें, तिलहन, मसाले और औषधीय पौधों सहित 12 प्रमुख श्रेणियां।'
+          desc: 'फल, सब्ज़ियाँ, अनाज, दालें, तिलहन और औषधीय पौधों सहित 12 प्रमुख श्रेणियां।'
         },
         farmingGuide: {
           title: 'खेती मार्गदर्शिका',
@@ -549,7 +549,7 @@ const TRANSLATIONS: Record<AppLanguage, UiTranslations> = {
         },
         cropLibrary: {
           title: 'पीक ग्रंथालय',
-          desc: 'तृणधान्ये, कडधान्ये, तेलबिया, मसाले आणि औषधी वनस्पतींसह १२ प्रमुख गट.'
+          desc: 'फळे, भाज्या, तृणधान्ये, कडधान्ये, तेलबिया आणि औषधी वनस्पतींसह १२ प्रमुख गट.'
         },
         farmingGuide: {
           title: 'शेती मार्गदर्शक',

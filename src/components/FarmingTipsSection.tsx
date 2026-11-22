@@ -34,19 +34,19 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
   };
 
   return (
-    <section className="py-10 sm:py-14 bg-[#F5F3E8] border-t border-[#E5E8DD]">
+    <section className="py-10 sm:py-14 bg-agro-bg text-agro-text border-t border-agro-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B] mb-1.5">
-              Agronomic Practices & Field Science
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1.5">
+              Agronomic Practices &amp; Field Science
             </p>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#26352D] tracking-tight">
-              Farming Guide & Field Practices
+            <h2 className="font-display text-2xl sm:text-4xl font-bold text-agro-text tracking-tight">
+              Farming Guide &amp; Field Practices
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-[#26352D]/75 max-w-2xl">
+            <p className="mt-2 text-sm sm:text-base text-agro-muted max-w-2xl">
               Practical guides bridging soil chemistry, water conservation methods like AWD, and eco-friendly integrated pest management.
             </p>
           </div>
@@ -54,7 +54,7 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
           {isOwner && (
             <button
               onClick={onAddTip}
-              className="flex items-center gap-2 px-4 py-2.5 bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer self-start md:self-auto"
+              className="flex items-center gap-2 px-4 py-2.5 bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer self-start md:self-auto"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Farming Tip</span>
@@ -70,10 +70,10 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border ${
                   selectedCategory === cat
-                    ? 'bg-[#174D35] text-white shadow-2xs'
-                    : 'bg-white text-[#26352D] border border-[#E5E8DD] hover:border-[#72A85B]'
+                    ? 'bg-agro-gold text-agro-bg border-agro-gold shadow-2xs'
+                    : 'bg-agro-card text-agro-text border-agro-border hover:border-agro-gold/60'
                 }`}
               >
                 {cat}
@@ -82,9 +82,9 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
           </div>
 
           {/* Audience Filter */}
-          <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-[#E5E8DD] self-start sm:self-auto">
-            <span className="text-xs font-semibold text-[#26352D]/60 pl-2 pr-1 flex items-center gap-1">
-              <Users className="w-3.5 h-3.5" /> Audience:
+          <div className="flex items-center gap-1.5 bg-agro-card p-1 rounded-xl border border-agro-border self-start sm:self-auto">
+            <span className="text-xs font-semibold text-agro-muted pl-2 pr-1 flex items-center gap-1">
+              <Users className="w-3.5 h-3.5 text-agro-gold" /> Audience:
             </span>
             {(['All', 'Farmers', 'Students'] as const).map(aud => (
               <button
@@ -92,8 +92,8 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                 onClick={() => setSelectedAudience(aud)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   selectedAudience === aud
-                    ? 'bg-[#174D35] text-white'
-                    : 'text-[#26352D]/75 hover:text-[#174D35]'
+                    ? 'bg-agro-gold text-agro-bg'
+                    : 'text-agro-muted hover:text-agro-text'
                 }`}
               >
                 {aud}
@@ -109,8 +109,8 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
             return (
               <div
                 key={tip.id}
-                className={`bg-white rounded-2xl sm:rounded-3xl border-2 transition-all overflow-hidden ${
-                  isExpanded ? 'border-emerald-400 shadow-md ring-2 ring-emerald-50' : 'border-stone-200 hover:border-emerald-200'
+                className={`bg-agro-card rounded-2xl sm:rounded-3xl border transition-all overflow-hidden ${
+                  isExpanded ? 'border-agro-gold shadow-md ring-1 ring-agro-gold/30' : 'border-agro-border hover:border-agro-gold/50'
                 }`}
               >
                 {/* Header row */}
@@ -120,23 +120,23 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                 >
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                      <span className="px-2.5 py-0.5 rounded-md bg-agro-surface text-agro-gold text-xs font-bold border border-agro-border">
                         {tip.category}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-stone-500 font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs text-agro-muted font-medium">
                         <Clock className="w-3 h-3" />
                         {tip.readTime}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-stone-500 font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs text-agro-muted font-medium">
                         <Users className="w-3 h-3" />
                         Target: {tip.targetAudience}
                       </span>
                     </div>
 
-                    <h3 className="text-base sm:text-xl font-bold text-stone-900 group-hover:text-emerald-700">
+                    <h3 className="text-base sm:text-xl font-bold text-agro-text">
                       {tip.title}
                     </h3>
-                    <p className="mt-1 text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    <p className="mt-1 text-xs sm:text-sm text-agro-muted leading-relaxed">
                       {tip.summary}
                     </p>
                   </div>
@@ -146,14 +146,14 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                       <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => onEditTip(tip)}
-                          className="p-1.5 text-stone-400 hover:text-emerald-700 hover:bg-stone-100 rounded-lg"
+                          className="p-1.5 text-agro-muted hover:text-agro-gold hover:bg-agro-hover rounded-lg cursor-pointer"
                           title="Edit Tip"
                         >
                           <Edit3 className="w-4 h-4" />
                         </button>
                         <button
                           onClick={() => onDeleteTip(tip)}
-                          className="p-1.5 text-stone-400 hover:text-red-700 hover:bg-stone-100 rounded-lg"
+                          className="p-1.5 text-agro-muted hover:text-red-300 hover:bg-red-950/60 rounded-lg cursor-pointer"
                           title="Delete Tip"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -161,17 +161,17 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                       </div>
                     )}
 
-                    <div className="p-2 rounded-xl bg-stone-100 text-stone-600">
-                      {isExpanded ? <ChevronUp className="w-5 h-5 text-emerald-700" /> : <ChevronDown className="w-5 h-5" />}
+                    <div className="p-2 rounded-xl bg-agro-surface border border-agro-border text-agro-muted">
+                      {isExpanded ? <ChevronUp className="w-5 h-5 text-agro-gold" /> : <ChevronDown className="w-5 h-5" />}
                     </div>
                   </div>
                 </div>
 
                 {/* Expanded Full Guide */}
                 {isExpanded && (
-                  <div className="px-5 sm:px-6 pb-6 pt-2 border-t border-emerald-100 bg-emerald-50/20 animate-in fade-in space-y-4">
+                  <div className="px-5 sm:px-6 pb-6 pt-3 border-t border-agro-border bg-agro-surface/60 animate-in fade-in space-y-4">
                     {tip.imageUrl && (
-                      <div className="rounded-2xl overflow-hidden border border-stone-200 max-h-64 bg-stone-100">
+                      <div className="rounded-2xl overflow-hidden border border-agro-border max-h-64 bg-agro-surface">
                         <img
                           src={tip.imageUrl}
                           alt={tip.title}
@@ -181,17 +181,17 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                       </div>
                     )}
 
-                    <div className="prose prose-stone max-w-none text-xs sm:text-sm leading-relaxed text-stone-700 whitespace-pre-line bg-white p-5 rounded-2xl border border-stone-200">
+                    <div className="max-w-none text-xs sm:text-sm leading-relaxed text-agro-text whitespace-pre-line bg-agro-surface p-5 rounded-2xl border border-agro-border">
                       {tip.fullGuide}
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between text-xs text-stone-500">
-                      <span className="flex items-center gap-1 text-emerald-800 font-semibold">
-                        <Check className="w-4 h-4 text-emerald-600" /> Verified Agricultural Extension Advice
+                    <div className="mt-4 flex items-center justify-between text-xs text-agro-muted">
+                      <span className="flex items-center gap-1 text-agro-gold font-semibold">
+                        <Check className="w-4 h-4 text-agro-gold" /> Verified Agricultural Extension Advice
                       </span>
                       <button
                         onClick={() => toggleExpand(tip.id)}
-                        className="text-stone-500 hover:text-stone-800 font-semibold underline"
+                        className="text-agro-muted hover:text-agro-text font-semibold underline cursor-pointer"
                       >
                         Collapse guide
                       </button>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   Search,
-  Menu,
+  LayoutGrid,
   X,
   ShieldCheck,
   Database,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { SectionType, UserProfile, UserRole } from '../types';
 import { AppLanguage, SUPPORTED_LANGUAGES, getTranslations } from '../utils/i18n';
+import { UnifiedModulesGrid } from './UnifiedModulesGrid';
 
 interface HeaderProps {
   currentSection: SectionType;
@@ -49,7 +50,7 @@ export const Header: React.FC<HeaderProps> = ({
   onChangeStudyRole,
   isSigningIn
 }) => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [modulesDrawerOpen, setModulesDrawerOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const savedCount = userProfile?.bookmarkedCrops?.length || 0;
   const t = getTranslations(language);
@@ -57,66 +58,60 @@ export const Header: React.FC<HeaderProps> = ({
   const isKnowledgeActive = (section: SectionType) =>
     ['knowledge', 'pests', 'diseases', 'tips', 'glossary', 'articles', 'weather'].includes(section);
 
-  const navLinks: { label: string; section: SectionType; matchFn?: (s: SectionType) => boolean }[] = [
+  const primaryBarLinks: { label: string; section: SectionType; matchFn?: (s: SectionType) => boolean }[] = [
     { label: t.nav.home, section: 'home' },
-    {
-      label: t.nav.dashboard,
-      section: 'dashboard',
-      matchFn: (s) =>
-        ['dashboard', 'smart-farming', 'soil-health', 'marketplace', 'student-research'].includes(s)
-    },
+    { label: t.nav.dashboard, section: 'dashboard' },
     { label: t.nav.cropLibrary, section: 'crops' },
     { label: t.nav.knowledge, section: 'knowledge', matchFn: isKnowledgeActive },
-    {
-      label: t.nav.farmerCorner,
-      section: 'farmer',
-      matchFn: (s) => s === 'farmer' || s === 'calculators'
-    },
+    { label: t.nav.farmerCorner, section: 'farmer' },
     { label: t.nav.studentCorner, section: 'student' }
   ];
 
   const handleNavClick = (section: SectionType) => {
     onNavigate(section);
-    setMobileMenuOpen(false);
+    setModulesDrawerOpen(false);
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#174D35] text-white border-b border-[#256347] shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-[70px] gap-3">
-          {/* Logo & Brand */}
+    <header className="sticky top-0 z-40 bg-agro-surface text-agro-text border-b border-agro-border shadow-md">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 sm:h-[70px] gap-2 sm:gap-4">
+          {/* Zone 1: Clean Agrovya Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden rounded-xl"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-[#103826] ring-1 ring-[#D9A441]/60 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-agro-bg ring-1 ring-agro-gold/70 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
               <img
                 src="/assets/aistudio/Screenshot_20261111-175134_8465347c.png"
                 alt="Agrovya Logo"
                 className="w-full h-full object-cover scale-105"
               />
             </div>
-            <div className="min-w-0">
-              <span className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white block leading-none">
-                Agro<span className="text-[#D9A441]">vya</span>
-              </span>
-            </div>
+            <span className="text-lg sm:text-2xl font-display font-bold tracking-tight text-agro-text whitespace-nowrap shrink-0 leading-none">
+              Agro<span className="text-agro-gold">vya</span>
+            </span>
           </button>
 
-          {/* Desktop Navigation */}
+          {/* Zone 2: Clean Desktop Primary Links */}
           <nav className="hidden lg:flex items-center gap-1 shrink-0" aria-label="Main navigation">
-            {navLinks.map(link => {
+            {primaryBarLinks.map((link) => {
               const active = link.matchFn ? link.matchFn(currentSection) : currentSection === link.section;
+              const isCropLibrary = link.section === 'crops';
+
               return (
                 <button
                   key={link.section}
                   type="button"
                   onClick={() => handleNavClick(link.section)}
-                  className={`px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`px-3.5 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#D9A441] text-[#174D35] font-bold shadow-2xs'
-                      : 'text-[#F5F3E8]/90 hover:text-white hover:bg-white/10'
+                      ? isCropLibrary
+                        ? 'bg-agro-gold text-agro-bg font-bold shadow-sm ring-2 ring-agro-gold/50'
+                        : 'bg-agro-gold text-agro-bg font-bold shadow-2xs'
+                      : 'text-agro-text/90 hover:text-agro-text hover:bg-agro-card font-semibold'
                   }`}
                 >
                   {link.label}
@@ -125,32 +120,54 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Action Tools: Search, Language Selector & Auth */}
+          {/* Zone 3: Unified Modules Launcher, Search, Language & Account */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Unified All-Modules Dashboard Launcher */}
+            <button
+              type="button"
+              onClick={() => setModulesDrawerOpen((prev) => !prev)}
+              data-testid="header-modules-toggle-btn"
+              aria-expanded={modulesDrawerOpen}
+              aria-label="Open All Agrovya Modules Navigation Dashboard"
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-bold rounded-xl border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                modulesDrawerOpen
+                  ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                  : 'bg-agro-card hover:bg-agro-hover text-agro-text border-agro-border hover:border-agro-gold/70'
+              }`}
+            >
+              {modulesDrawerOpen ? (
+                <X className="w-4 h-4 shrink-0" />
+              ) : (
+                <LayoutGrid className="w-4 h-4 text-agro-gold shrink-0" />
+              )}
+              <span className="hidden sm:inline">All Modules</span>
+              <span className="sm:hidden">Modules</span>
+            </button>
+
             {/* Compact Search Trigger */}
             <button
               type="button"
               onClick={onOpenSearch}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-[#F5F3E8] bg-white/10 hover:bg-white/15 border border-white/15 rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-agro-text bg-agro-card hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               title="Search crops, pests, diseases (or press /)"
               aria-label="Open Search"
             >
-              <Search className="w-4 h-4 text-[#D9A441] shrink-0" />
-              <span className="hidden xl:inline text-[#F5F3E8]/90">{t.hero.searchCta}</span>
+              <Search className="w-4 h-4 text-agro-gold shrink-0" />
+              <span className="hidden xl:inline text-agro-text/90">{t.hero.searchCta}</span>
             </button>
 
             {/* Language Selector: English, हिंदी, मराठी */}
-            <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-xl bg-[#103826] border border-white/15 shrink-0">
-              <Globe className="w-3.5 h-3.5 text-[#D9A441] shrink-0 ml-0.5" aria-hidden="true" />
+            <div className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-xl bg-agro-bg border border-agro-border shrink-0">
+              <Globe className="w-3.5 h-3.5 text-agro-gold shrink-0 ml-0.5" aria-hidden="true" />
               <select
                 value={language}
                 onChange={(e) => onChangeLanguage(e.target.value as AppLanguage)}
                 aria-label="Select Language"
                 data-testid="language-selector"
-                className="bg-transparent text-xs font-semibold text-white py-1 pr-1 focus:outline-hidden cursor-pointer"
+                className="bg-transparent text-xs font-semibold text-agro-text py-1 pr-1 focus:outline-hidden cursor-pointer"
               >
                 {SUPPORTED_LANGUAGES.map(opt => (
-                  <option key={opt.code} value={opt.code} className="bg-[#174D35] text-white">
+                  <option key={opt.code} value={opt.code} className="bg-agro-surface text-agro-text">
                     {opt.nativeLabel}
                   </option>
                 ))}
@@ -164,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={onSignIn}
                 disabled={isSigningIn}
                 data-testid="google-signin-btn"
-                className="inline-flex items-center justify-center px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#174D35] rounded-xl bg-[#F5F3E8] hover:bg-white border border-white/20 shadow-2xs transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="inline-flex items-center justify-center px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-agro-bg rounded-xl bg-agro-text hover:bg-agro-gold border border-agro-border shadow-2xs transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <div className="flex items-center gap-1.5">
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
@@ -188,8 +205,8 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                     isOwner
-                      ? 'bg-[#D9A441] border-[#D9A441] text-[#174D35]'
-                      : 'bg-white/10 border-white/20 text-white hover:bg-white/15'
+                      ? 'bg-agro-gold border-agro-gold text-agro-bg'
+                      : 'bg-agro-card border-agro-border text-agro-text hover:bg-agro-hover'
                   }`}
                   aria-expanded={userDropdownOpen}
                 >
@@ -205,20 +222,20 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
 
                 {userDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-72 bg-white text-[#26352D] rounded-2xl shadow-xl border border-[#E5E8DD] py-2 z-50">
-                    <div className="px-4 py-2.5 border-b border-[#E5E8DD]">
-                      <p className="text-[11px] text-[#26352D]/60 font-medium">Signed in with Google</p>
+                  <div className="absolute right-0 mt-2 w-72 bg-agro-card text-agro-text rounded-2xl shadow-xl border border-agro-border py-2 z-50">
+                    <div className="px-4 py-2.5 border-b border-agro-border">
+                      <p className="text-[11px] text-agro-muted font-medium">Signed in with Google</p>
                       {user.displayName && (
-                        <p className="text-sm font-bold text-[#26352D] truncate">{user.displayName}</p>
+                        <p className="text-sm font-bold text-agro-text truncate">{user.displayName}</p>
                       )}
-                      <p className="text-xs font-medium text-[#26352D]/75 truncate">{user.email}</p>
+                      <p className="text-xs font-medium text-agro-muted truncate">{user.email}</p>
                       <div className="mt-1.5">
                         {isOwner ? (
-                          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold bg-[#174D35]/10 text-[#174D35] rounded-md">
+                          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold bg-agro-gold/15 text-agro-gold border border-agro-gold/30 rounded-md">
                             Verified Owner (Full Edit Rights)
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold bg-[#F5F3E8] text-[#26352D] rounded-md capitalize">
+                          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold bg-agro-surface text-agro-text border border-agro-border rounded-md capitalize">
                             {userProfile?.role || 'Farmer'} Profile
                           </span>
                         )}
@@ -226,8 +243,8 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
 
                     {!isOwner && onChangeStudyRole && (
-                      <div className="px-4 py-2 border-b border-[#E5E8DD]">
-                        <p className="text-[11px] font-bold text-[#26352D]/60 uppercase tracking-wider mb-1.5">
+                      <div className="px-4 py-2 border-b border-agro-border">
+                        <p className="text-[11px] font-bold text-agro-muted uppercase tracking-wider mb-1.5">
                           {t.auth.switchRoleLabel}
                         </p>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -236,8 +253,8 @@ export const Header: React.FC<HeaderProps> = ({
                             onClick={() => onChangeStudyRole('farmer')}
                             className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
                               (userProfile?.role || 'farmer') === 'farmer'
-                                ? 'bg-[#174D35] text-white border-[#174D35]'
-                                : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD] hover:bg-[#174D35]/10'
+                                ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                                : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
                             }`}
                           >
                             <Tractor className="w-3 h-3" />
@@ -248,8 +265,8 @@ export const Header: React.FC<HeaderProps> = ({
                             onClick={() => onChangeStudyRole('student')}
                             className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
                               userProfile?.role === 'student'
-                                ? 'bg-[#174D35] text-white border-[#174D35]'
-                                : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD] hover:bg-[#174D35]/10'
+                                ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                                : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
                             }`}
                           >
                             <GraduationCap className="w-3 h-3" />
@@ -260,8 +277,8 @@ export const Header: React.FC<HeaderProps> = ({
                             onClick={() => onChangeStudyRole('researcher')}
                             className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
                               userProfile?.role === 'researcher'
-                                ? 'bg-[#174D35] text-white border-[#174D35]'
-                                : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD] hover:bg-[#174D35]/10'
+                                ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                                : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
                             }`}
                           >
                             <Microscope className="w-3 h-3" />
@@ -279,13 +296,13 @@ export const Header: React.FC<HeaderProps> = ({
                             setUserDropdownOpen(false);
                             onOpenSavedCrops();
                           }}
-                          className="w-full text-left px-4 py-2 text-xs font-semibold text-[#26352D] hover:bg-[#F5F3E8] flex items-center justify-between cursor-pointer"
+                          className="w-full text-left px-4 py-2 text-xs font-semibold text-agro-text hover:bg-agro-hover flex items-center justify-between cursor-pointer"
                         >
                           <span className="flex items-center gap-2">
-                            <Bookmark className="w-4 h-4 text-[#174D35]" />
+                            <Bookmark className="w-4 h-4 text-agro-gold" />
                             <span>My Saved Crops</span>
                           </span>
-                          <span className="px-1.5 py-0.5 rounded-md bg-[#174D35]/10 text-[#174D35] text-[11px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded-md bg-agro-gold/15 text-agro-gold text-[11px] font-bold">
                             {savedCount}
                           </span>
                         </button>
@@ -297,22 +314,22 @@ export const Header: React.FC<HeaderProps> = ({
                             setUserDropdownOpen(false);
                             onOpenFirestoreModal();
                           }}
-                          className="w-full text-left px-4 py-2 text-xs font-semibold text-[#26352D] hover:bg-[#F5F3E8] flex items-center gap-2 cursor-pointer"
+                          className="w-full text-left px-4 py-2 text-xs font-semibold text-agro-text hover:bg-agro-hover flex items-center gap-2 cursor-pointer"
                         >
-                          <Database className="w-4 h-4 text-[#174D35]" />
+                          <Database className="w-4 h-4 text-agro-gold" />
                           <span>Firestore Database Admin</span>
                         </button>
                       )}
                     </div>
 
-                    <div className="border-t border-[#E5E8DD] pt-1">
+                    <div className="border-t border-agro-border pt-1">
                       <button
                         type="button"
                         onClick={() => {
                           setUserDropdownOpen(false);
                           onSignOut();
                         }}
-                        className="w-full text-left px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 flex items-center gap-2 cursor-pointer"
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-950/50 flex items-center gap-2 cursor-pointer"
                       >
                         <LogOut className="w-4 h-4" />
                         <span>{t.auth.signOut}</span>
@@ -322,120 +339,99 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
             )}
-
-            {/* Mobile Hamburger Button */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-xl text-[#F5F3E8] hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
-              aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Menu Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#103826] border-t border-white/15 px-4 pt-3 pb-5 space-y-3">
-          <nav className="flex flex-col space-y-1" aria-label="Mobile navigation">
-            {navLinks.map(link => {
-              const active = link.matchFn ? link.matchFn(currentSection) : currentSection === link.section;
-              return (
+      {/* Main Dark Botanical Navigation Menu Overlay (All 13 Modules Across Viewports) */}
+      {modulesDrawerOpen && (
+        <div
+          className="bg-agro-bg border-t border-agro-border shadow-2xl max-h-[82vh] overflow-y-auto"
+          data-testid="unified-nav-panel"
+          role="dialog"
+          aria-label="Agrovya Navigation Menu"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
+                  Agrovya Navigation Menu · All 13 Modules
+                </p>
+                <p className="text-xs text-agro-muted mt-0.5">
+                  Access any Agrovya workspace, knowledge archive, field calculator, or AI intelligence module.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
                 <button
-                  key={link.section}
                   type="button"
-                  onClick={() => handleNavClick(link.section)}
-                  className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-[#D9A441] text-[#174D35] font-bold'
-                      : 'text-[#F5F3E8] hover:bg-white/10'
+                  onClick={() => handleNavClick('about')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    currentSection === 'about'
+                      ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                      : 'bg-agro-card text-agro-text border-agro-border hover:border-agro-gold/60'
                   }`}
                 >
-                  {link.label}
+                  {t.nav.about}
                 </button>
-              );
-            })}
-            {(
-              [
-                { id: 'smart-farming', label: t.nav.smartFarming },
-                { id: 'soil-health', label: t.nav.soilHealth },
-                { id: 'marketplace', label: t.nav.marketplace },
-                { id: 'student-research', label: t.nav.studentResearch },
-                { id: 'calculators', label: t.explore.calculatorBanner.title },
-                { id: 'ai-assistant', label: t.agrovyaAi.assistantCard.title },
-                { id: 'crop-intelligence', label: t.nav.cropIntelligence }
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleNavClick(item.id)}
-                className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                  currentSection === item.id
-                    ? 'bg-[#D9A441] text-[#174D35] font-bold'
-                    : 'text-[#F5F3E8] hover:bg-white/10'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => handleNavClick('about')}
-              className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
-                currentSection === 'about'
-                  ? 'bg-[#D9A441] text-[#174D35] font-bold'
-                  : 'text-[#F5F3E8] hover:bg-white/10'
-              }`}
-            >
-              {t.nav.about}
-            </button>
-          </nav>
-
-          {/* Language Switcher for Mobile */}
-          <div className="pt-2 border-t border-white/15">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F5F3E8]/70 mb-2 px-1">
-              Language / भाषा
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {SUPPORTED_LANGUAGES.map(opt => (
                 <button
-                  key={opt.code}
+                  type="button"
+                  onClick={() => setModulesDrawerOpen(false)}
+                  aria-label="Close Modules Dashboard"
+                  className="p-1.5 rounded-lg bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <UnifiedModulesGrid
+              currentSection={currentSection}
+              language={language}
+              onNavigate={handleNavClick}
+              variant="drawer"
+              testIdPrefix="header-nav-card"
+            />
+
+            {/* Responsive Language & Owner Controls Row */}
+            <div className="pt-3 border-t border-agro-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex sm:hidden items-center gap-2">
+                <span className="text-xs font-semibold text-agro-muted">Language:</span>
+                <div className="grid grid-cols-3 gap-1.5 flex-1">
+                  {SUPPORTED_LANGUAGES.map(opt => (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => {
+                        onChangeLanguage(opt.code);
+                        setModulesDrawerOpen(false);
+                      }}
+                      className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                        language === opt.code
+                          ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                          : 'bg-agro-card text-agro-text border-agro-border'
+                      }`}
+                    >
+                      {opt.nativeLabel}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {user && isOwner && (
+                <button
                   type="button"
                   onClick={() => {
-                    onChangeLanguage(opt.code);
-                    setMobileMenuOpen(false);
+                    setModulesDrawerOpen(false);
+                    onOpenFirestoreModal();
                   }}
-                  className={`py-2 px-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                    language === opt.code
-                      ? 'bg-[#D9A441] text-[#174D35] border-[#D9A441]'
-                      : 'bg-white/10 text-white border-white/15 hover:bg-white/15'
-                  }`}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-agro-card hover:bg-agro-hover text-agro-text text-xs font-bold rounded-xl border border-agro-border hover:border-agro-gold/60 cursor-pointer"
                 >
-                  {opt.nativeLabel}
+                  <Database className="w-4 h-4 text-agro-gold" />
+                  <span>Firestore Database Admin</span>
                 </button>
-              ))}
+              )}
             </div>
           </div>
-
-          {user && isOwner && (
-            <div className="pt-2 border-t border-white/15">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenFirestoreModal();
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/15 text-[#F5F3E8] text-xs font-bold rounded-xl border border-white/15 cursor-pointer"
-              >
-                <Database className="w-4 h-4 text-[#D9A441]" />
-                <span>Firestore Database Admin</span>
-              </button>
-            </div>
-          )}
         </div>
       )}
     </header>

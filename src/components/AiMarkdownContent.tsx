@@ -18,13 +18,13 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
     const token = match[0];
     if (token.startsWith('**') && token.endsWith('**')) {
       parts.push(
-        <strong key={`b-${keyIdx++}`} className="font-bold text-[#26352D]">
+        <strong key={`b-${keyIdx++}`} className="font-bold text-agro-text">
           {token.slice(2, -2)}
         </strong>
       );
     } else if (token.startsWith('*') && token.endsWith('*')) {
       parts.push(
-        <em key={`i-${keyIdx++}`} className="italic font-serif text-[#174D35]">
+        <em key={`i-${keyIdx++}`} className="italic font-serif text-agro-gold">
           {token.slice(1, -1)}
         </em>
       );
@@ -32,7 +32,7 @@ function renderInlineFormatting(text: string): React.ReactNode[] {
       parts.push(
         <code
           key={`c-${keyIdx++}`}
-          className="px-1.5 py-0.5 rounded bg-[#F5F3E8] text-[#174D35] font-mono text-xs border border-[#E5E8DD]"
+          className="px-1.5 py-0.5 rounded bg-agro-card text-agro-gold font-mono text-xs border border-agro-border"
         >
           {token.slice(1, -1)}
         </code>
@@ -61,7 +61,7 @@ export const AiMarkdownContent: React.FC<AiMarkdownContentProps> = ({ content })
       blocks.push(
         <ol
           key={`ol-${blockIdx++}`}
-          className="list-decimal pl-5 space-y-1.5 text-sm text-[#26352D]/90 leading-relaxed"
+          className="list-decimal pl-5 space-y-1.5 text-sm text-agro-text/90 leading-relaxed"
         >
           {listItems.map((item, idx) => (
             <li key={idx}>{renderInlineFormatting(item.text)}</li>
@@ -72,7 +72,7 @@ export const AiMarkdownContent: React.FC<AiMarkdownContentProps> = ({ content })
       blocks.push(
         <ul
           key={`ul-${blockIdx++}`}
-          className="list-disc pl-5 space-y-1.5 text-sm text-[#26352D]/90 leading-relaxed marker:text-[#72A85B]"
+          className="list-disc pl-5 space-y-1.5 text-sm text-agro-text/90 leading-relaxed marker:text-agro-gold"
         >
           {listItems.map((item, idx) => (
             <li key={idx}>{renderInlineFormatting(item.text)}</li>
@@ -94,7 +94,7 @@ export const AiMarkdownContent: React.FC<AiMarkdownContentProps> = ({ content })
 
     if (/^[-*_]{3,}$/.test(line)) {
       flushList();
-      blocks.push(<hr key={`hr-${blockIdx++}`} className="border-t border-[#E5E8DD] my-2" />);
+      blocks.push(<hr key={`hr-${blockIdx++}`} className="border-t border-agro-border my-2" />);
       continue;
     }
 
@@ -106,7 +106,7 @@ export const AiMarkdownContent: React.FC<AiMarkdownContentProps> = ({ content })
       blocks.push(
         <h4
           key={`h-${blockIdx++}`}
-          className={`font-display font-bold text-[#174D35] pt-1 ${
+          className={`font-display font-bold text-agro-gold pt-1 ${
             level <= 2 ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
           }`}
         >
@@ -134,7 +134,7 @@ export const AiMarkdownContent: React.FC<AiMarkdownContentProps> = ({ content })
 
     flushList();
     blocks.push(
-      <p key={`p-${blockIdx++}`} className="text-sm text-[#26352D]/90 leading-relaxed">
+      <p key={`p-${blockIdx++}`} className="text-sm text-agro-text/90 leading-relaxed">
         {renderInlineFormatting(line)}
       </p>
     );

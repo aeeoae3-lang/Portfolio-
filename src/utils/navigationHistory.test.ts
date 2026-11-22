@@ -119,3 +119,19 @@ test('getBackButtonLabel reflects exact previous crop category or section', () =
     'Back to Farmer Calculator Hub'
   );
 });
+
+test('navigationHistory roundtrips hcrop inside Crop Library Fruits & Vegetables without altering non-hcrop URLs', () => {
+  const hSnap = createNavigationSnapshot({
+    section: 'crops',
+    category: 'Vegetables',
+    vegetableSubcategory: 'Cole crops',
+    horticultureCropId: 'broccoli'
+  });
+  const url = buildNavigationUrl(hSnap, { pathname: '/', search: '' });
+  assert.equal(url, '/?section=crops&category=Vegetables&subcategory=Cole+crops&hcrop=broccoli');
+
+  const parsed = parseNavigationFromLocation('?hcrop=tomato&category=Vegetables');
+  assert.equal(parsed.section, 'crops');
+  assert.equal(parsed.category, 'Vegetables');
+  assert.equal(parsed.horticultureCropId, 'tomato');
+});

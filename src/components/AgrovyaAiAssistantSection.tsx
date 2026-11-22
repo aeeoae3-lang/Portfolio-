@@ -325,7 +325,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
 
   return (
     <section
-      className="py-6 sm:py-10 bg-[#F5F3E8] min-h-[78vh]"
+      className="py-6 sm:py-10 bg-agro-bg text-agro-text min-h-[78vh]"
       aria-labelledby="ai-assistant-heading"
       data-testid="agrovya-ai-assistant-section"
     >
@@ -336,22 +336,22 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] text-xs font-bold transition-colors cursor-pointer shrink-0"
+              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
               <span>Home</span>
             </button>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B]">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 Agrovya AI Workspace
               </p>
               <h1
                 id="ai-assistant-heading"
-                className="font-display text-2xl sm:text-3xl font-bold text-[#26352D] tracking-tight"
+                className="font-display text-2xl sm:text-3xl font-bold text-agro-text tracking-tight"
               >
                 Agrovya AI Assistant
               </h1>
-              <p className="text-xs sm:text-sm text-[#26352D]/75 mt-0.5">
+              <p className="text-xs sm:text-sm text-agro-muted mt-0.5">
                 Grounded in verified AgroVya crop, pest, disease &amp; agronomy records ({crops.length} crops indexed).
               </p>
             </div>
@@ -359,17 +359,17 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Response Language Selector */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#E5E8DD]">
-              <Globe className="w-4 h-4 text-[#174D35]" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-agro-card border border-agro-border">
+              <Globe className="w-4 h-4 text-agro-gold" />
               <select
                 value={language}
                 onChange={(e) => onChangeLanguage(e.target.value as AppLanguage)}
                 aria-label="AI response language"
                 data-testid="ai-assistant-language-select"
-                className="bg-transparent text-xs sm:text-sm font-bold text-[#26352D] focus:outline-hidden cursor-pointer"
+                className="bg-agro-card text-xs sm:text-sm font-bold text-agro-text focus:outline-hidden cursor-pointer"
               >
                 {SUPPORTED_LANGUAGES.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
+                  <option key={opt.code} value={opt.code} className="bg-agro-card text-agro-text">
                     {opt.nativeLabel}
                   </option>
                 ))}
@@ -380,7 +380,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
               type="button"
               onClick={() => onNavigate('crop-doctor')}
               data-testid="switch-to-crop-doctor-btn"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D9A441] hover:bg-[#c89434] text-[#174D35] text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
               <Camera className="w-4 h-4" />
               <span>Open AI Crop Doctor</span>
@@ -395,15 +395,15 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
             <button
               type="button"
               onClick={() => setMobileHistoryOpen((v) => !v)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#E5E8DD] text-xs font-bold text-[#26352D] cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-agro-card border border-agro-border text-xs font-bold text-agro-text cursor-pointer"
             >
-              {mobileHistoryOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+              {mobileHistoryOpen ? <PanelLeftClose className="w-4 h-4 text-agro-gold" /> : <PanelLeftOpen className="w-4 h-4 text-agro-gold" />}
               <span>Chat History ({sessions.length})</span>
             </button>
             <button
               type="button"
               onClick={handleStartNewChat}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#174D35] text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>New Chat</span>
@@ -412,7 +412,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
 
           {/* Left Sidebar: Chat History & New Chat */}
           <aside
-            className={`lg:col-span-3 bg-white rounded-3xl border border-[#E5E8DD] p-4 flex flex-col justify-between ${
+            className={`lg:col-span-3 bg-agro-card rounded-3xl border border-agro-border p-4 flex flex-col justify-between ${
               mobileHistoryOpen ? 'block' : 'hidden lg:flex'
             }`}
             aria-label="Chat history"
@@ -423,14 +423,14 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                 onClick={handleStartNewChat}
                 disabled={isSending}
                 data-testid="ai-new-chat-btn"
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-60 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-xs sm:text-sm font-bold transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>New Chat</span>
               </button>
 
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#26352D]/55 px-1 mb-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-agro-muted px-1 mb-2">
                   Conversation History
                 </p>
                 <div className="space-y-1.5 max-h-[420px] overflow-y-auto pr-1" data-testid="ai-history-list">
@@ -441,8 +441,8 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                         key={session.id}
                         className={`group flex items-center gap-1.5 rounded-xl border transition-colors ${
                           isSelected
-                            ? 'bg-[#174D35]/10 border-[#72A85B] text-[#174D35]'
-                            : 'bg-[#F5F3E8]/60 border-transparent hover:border-[#E5E8DD] text-[#26352D]'
+                            ? 'bg-agro-hover border-agro-gold text-agro-text'
+                            : 'bg-agro-surface border-agro-border/60 hover:border-agro-gold/50 text-agro-muted hover:text-agro-text'
                         }`}
                       >
                         <button
@@ -455,10 +455,10 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                           }}
                           className="flex-1 min-w-0 text-left px-3 py-2.5 flex items-center gap-2 cursor-pointer"
                         >
-                          <MessageSquare className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                          <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-agro-gold' : 'opacity-75'}`} />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold truncate">{session.title}</p>
-                            <p className="text-[11px] text-[#26352D]/55 truncate">
+                            <p className="text-xs font-bold truncate text-agro-text">{session.title}</p>
+                            <p className="text-[11px] text-agro-muted truncate">
                               {session.messages.length === 0
                                 ? 'Empty chat'
                                 : `${session.messages.length} messages`}
@@ -469,7 +469,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                           type="button"
                           onClick={() => handleDeleteSession(session.id)}
                           aria-label={`Delete chat ${session.title}`}
-                          className="p-2 mr-1 rounded-lg text-[#26352D]/40 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+                          className="p-2 mr-1 rounded-lg text-agro-muted hover:text-red-300 hover:bg-red-950/60 transition-colors cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -481,33 +481,33 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
             </div>
 
             {/* Grounded DB & Quota Footer Info */}
-            <div className="pt-4 mt-4 border-t border-[#E5E8DD] space-y-2 text-xs text-[#26352D]/70">
-              <div className="flex items-center gap-2 font-semibold text-[#174D35]">
+            <div className="pt-4 mt-4 border-t border-agro-border space-y-2 text-xs text-agro-muted">
+              <div className="flex items-center gap-2 font-semibold text-agro-gold">
                 <Database className="w-3.5 h-3.5 shrink-0" />
                 <span>AgroVya DB Connected</span>
               </div>
               {aiStatus && (
-                <p className="text-[11px] text-[#26352D]/60">
-                  Daily allowance remaining: <strong className="text-[#26352D]">{aiStatus.quota.remainingDaily}</strong> / {aiStatus.quota.dailyLimit}
+                <p className="text-[11px] text-agro-muted">
+                  Daily allowance remaining: <strong className="text-agro-text">{aiStatus.quota.remainingDaily}</strong> / {aiStatus.quota.dailyLimit}
                 </p>
               )}
             </div>
           </aside>
 
           {/* Right Main Chat Area */}
-          <div className="lg:col-span-9 bg-white rounded-3xl border border-[#E5E8DD] flex flex-col min-h-[560px] max-h-[78vh] overflow-hidden shadow-2xs">
+          <div className="lg:col-span-9 bg-agro-card rounded-3xl border border-agro-border flex flex-col min-h-[560px] max-h-[78vh] overflow-hidden shadow-2xs">
             {/* Scrollable Messages Pane */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5" data-testid="ai-chat-messages">
               {(!activeSession || activeSession.messages.length === 0) ? (
                 <div className="py-4 sm:py-8 max-w-3xl mx-auto space-y-6">
                   <div className="text-center space-y-2">
-                    <div className="w-12 h-12 rounded-2xl bg-[#174D35] text-[#D9A441] flex items-center justify-center mx-auto">
+                    <div className="w-12 h-12 rounded-2xl bg-agro-surface border border-agro-border text-agro-gold flex items-center justify-center mx-auto">
                       <Bot className="w-6 h-6" />
                     </div>
-                    <h2 className="font-display text-xl sm:text-2xl font-bold text-[#26352D]">
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-agro-text">
                       Ask Agrovya AI Anything About Farming &amp; Agronomy
                     </h2>
-                    <p className="text-xs sm:text-sm text-[#26352D]/75 max-w-xl mx-auto">
+                    <p className="text-xs sm:text-sm text-agro-muted max-w-xl mx-auto">
                       Ask about crop production, soil fertility, irrigation scheduling, NPK fertilizers, pest &amp; disease control, modern ag-tech, horticulture, or agricultural science concepts in English, हिंदी, or मराठी.
                     </p>
                   </div>
@@ -519,15 +519,15 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                         type="button"
                         onClick={() => void handleSendMessage(item.prompt)}
                         disabled={isSending}
-                        className="text-left p-4 rounded-2xl bg-[#F5F3E8] hover:bg-[#174D35]/5 border border-[#E5E8DD] hover:border-[#72A85B] transition-all cursor-pointer group"
+                        className="text-left p-4 rounded-2xl bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 transition-all cursor-pointer group"
                       >
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#72A85B] mb-1">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-agro-gold mb-1">
                           {item.tag}
                         </p>
-                        <p className="text-sm font-bold text-[#26352D] group-hover:text-[#174D35]">
+                        <p className="text-sm font-bold text-agro-text group-hover:text-agro-gold transition-colors">
                           {item.title}
                         </p>
-                        <p className="text-xs text-[#26352D]/70 mt-1 line-clamp-2">
+                        <p className="text-xs text-agro-muted mt-1 line-clamp-2">
                           {item.prompt}
                         </p>
                       </button>
@@ -548,7 +548,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                       data-testid={isUser ? 'ai-msg-user' : 'ai-msg-assistant'}
                     >
                       {!isUser && (
-                        <div className="w-8 h-8 rounded-xl bg-[#174D35] text-[#D9A441] flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-8 h-8 rounded-xl bg-agro-surface border border-agro-border text-agro-gold flex items-center justify-center shrink-0 mt-0.5">
                           <Bot className="w-4 h-4" />
                         </div>
                       )}
@@ -556,8 +556,8 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                       <div
                         className={`max-w-[90%] sm:max-w-[82%] rounded-2xl p-4 ${
                           isUser
-                            ? 'bg-[#174D35] text-white'
-                            : 'bg-[#F5F3E8]/70 border border-[#E5E8DD] text-[#26352D]'
+                            ? 'bg-agro-gold text-agro-bg font-medium'
+                            : 'bg-agro-surface border border-agro-border text-agro-text'
                         }`}
                       >
                         {isUser ? (
@@ -568,9 +568,9 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
 
                             {/* Verified Database Citation Links */}
                             {(matchedCrops.length > 0 || (msg.groundedRefs?.diseases?.length || 0) > 0 || (msg.groundedRefs?.pests?.length || 0) > 0) && (
-                              <div className="pt-3 border-t border-[#E5E8DD] space-y-2">
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-[#174D35] flex items-center gap-1.5">
-                                  <Database className="w-3.5 h-3.5 text-[#72A85B]" />
+                              <div className="pt-3 border-t border-agro-border space-y-2">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-agro-gold flex items-center gap-1.5">
+                                  <Database className="w-3.5 h-3.5 text-agro-gold" />
                                   <span>Verified AgroVya Database References</span>
                                 </p>
                                 <div className="flex flex-wrap gap-2">
@@ -579,9 +579,9 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                                       key={crop.id}
                                       type="button"
                                       onClick={() => onSelectCrop(crop)}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] text-xs font-bold transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
                                     >
-                                      <Wheat className="w-3.5 h-3.5" />
+                                      <Wheat className="w-3.5 h-3.5 text-agro-gold" />
                                       <span>{crop.commonName} Profile</span>
                                     </button>
                                   ))}
@@ -590,9 +590,9 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                                       key={pest.id}
                                       type="button"
                                       onClick={() => onNavigate('pests')}
-                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#D9A441]/20 text-[#26352D] border border-[#E5E8DD] text-xs font-semibold transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-semibold transition-colors cursor-pointer"
                                     >
-                                      <Bug className="w-3.5 h-3.5 text-[#D9A441]" />
+                                      <Bug className="w-3.5 h-3.5 text-agro-gold" />
                                       <span>Pest: {pest.name}</span>
                                     </button>
                                   ))}
@@ -604,7 +604,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                       </div>
 
                       {isUser && (
-                        <div className="w-8 h-8 rounded-xl bg-[#D9A441]/25 text-[#174D35] flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-8 h-8 rounded-xl bg-agro-gold/20 border border-agro-gold/40 text-agro-gold flex items-center justify-center shrink-0 mt-0.5">
                           <User className="w-4 h-4" />
                         </div>
                       )}
@@ -616,15 +616,15 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
               {/* Loading Indicator */}
               {isSending && (
                 <div className="flex gap-3 justify-start" data-testid="ai-loading-indicator">
-                  <div className="w-8 h-8 rounded-xl bg-[#174D35] text-[#D9A441] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-agro-surface border border-agro-border text-agro-gold flex items-center justify-center shrink-0">
                     <Sparkles className="w-4 h-4 animate-spin" />
                   </div>
-                  <div className="rounded-2xl p-4 bg-[#F5F3E8]/80 border border-[#E5E8DD] max-w-md w-full space-y-2">
-                    <p className="text-xs font-bold text-[#174D35]">
+                  <div className="rounded-2xl p-4 bg-agro-surface border border-agro-border max-w-md w-full space-y-2">
+                    <p className="text-xs font-bold text-agro-gold">
                       Consulting AgroVya database &amp; Gemini AI...
                     </p>
-                    <div className="h-2.5 bg-[#E5E8DD] rounded w-3/4 animate-pulse" />
-                    <div className="h-2.5 bg-[#E5E8DD] rounded w-1/2 animate-pulse" />
+                    <div className="h-2.5 bg-agro-border rounded w-3/4 animate-pulse" />
+                    <div className="h-2.5 bg-agro-border rounded w-1/2 animate-pulse" />
                   </div>
                 </div>
               )}
@@ -634,20 +634,20 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                 <div
                   role="alert"
                   data-testid="ai-chat-error"
-                  className="rounded-2xl p-4 bg-red-50 border border-red-200 text-red-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="rounded-2xl p-4 bg-red-950/60 border border-red-400/45 text-red-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="flex items-start gap-2.5">
-                    <AlertCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-5 h-5 text-red-300 shrink-0 mt-0.5" />
                     <div className="text-xs sm:text-sm">
                       <p className="font-bold">Could not complete AI response</p>
-                      <p className="text-red-800/90 mt-0.5">{errorMessage}</p>
+                      <p className="text-red-200/90 mt-0.5">{errorMessage}</p>
                     </div>
                   </div>
                   {lastFailedPrompt && (
                     <button
                       type="button"
                       onClick={handleRetryLast}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold shrink-0 cursor-pointer self-start sm:self-auto"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-800 hover:bg-red-700 text-white text-xs font-bold shrink-0 cursor-pointer self-start sm:self-auto"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Retry</span>
@@ -665,9 +665,9 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                 e.preventDefault();
                 void handleSendMessage();
               }}
-              className="p-3 sm:p-4 bg-[#F5F3E8]/60 border-t border-[#E5E8DD]"
+              className="p-3 sm:p-4 bg-agro-surface border-t border-agro-border"
             >
-              <div className="flex items-end gap-2 bg-white rounded-2xl border border-[#E5E8DD] focus-within:border-[#174D35] p-2 transition-colors">
+              <div className="flex items-end gap-2 bg-agro-bg rounded-2xl border border-agro-border focus-within:border-agro-gold p-2 transition-colors">
                 <textarea
                   rows={2}
                   value={inputText}
@@ -684,20 +684,20 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
                         : 'Ask a question about crops, soil, irrigation, fertilizers, pests, ag-tech, or agronomy...'
                   }
                   aria-label="Ask Agrovya AI Assistant"
-                  className="flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm text-[#26352D] placeholder-[#26352D]/45 focus:outline-hidden disabled:opacity-60"
+                  className="flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={isSending || !inputText.trim()}
                   data-testid="ai-chat-send-btn"
                   aria-label="Send question"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-50 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-50 text-agro-bg text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <Send className="w-4 h-4" />
                   <span className="hidden sm:inline">Ask AI</span>
                 </button>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-[#26352D]/55 px-1 pt-1.5">
+              <div className="flex items-center justify-between text-[11px] text-agro-muted px-1 pt-1.5">
                 <span>Press Enter to ask • Shift + Enter for new line</span>
                 <span>{inputText.length}/2000</span>
               </div>

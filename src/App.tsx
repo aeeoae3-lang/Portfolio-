@@ -22,7 +22,7 @@ import {
   Bookmark
 } from 'lucide-react';
 
-import { Crop, CropPhoto, Pest, Disease, FarmingTip, SectionType, CropCategory, UserProfile, UserRole, FarmRecord, SoilReport, StudentRecord, ResearchNote } from './types';
+import { Crop, CropPhoto, Pest, Disease, FarmingTip, SectionType, CropCategory, UserProfile, UserRole, FarmRecord, SoilReport, StudentRecord, ResearchNote, HorticultureCropProfile, HorticultureVegetableSubgroup } from './types';
 import {
   NavigationSnapshot,
   createNavigationSnapshot,
@@ -40,13 +40,20 @@ import {
 import { INITIAL_CROPS, INITIAL_PESTS, INITIAL_DISEASES, INITIAL_TIPS } from './data/seedData';
 import {
   CROP_CATEGORIES,
-  VEGETABLE_SUBCATEGORIES,
   filterCropsByCategory,
   mergeAndNormalizeCrops,
   normalizeCropRecord,
-  resolveCropCategory,
-  resolveVegetableSubcategory
+  resolveCropCategory
 } from './utils/cropCategories';
+import {
+  HORTICULTURE_TO_LIBRARY_CATEGORY,
+  filterUnlinkedHorticultureProfilesForAllSearch,
+  findHorticultureCropById,
+  getCropCategoryDisplayLabel,
+  getDeduplicatedLibraryCategoryCount,
+  getMergedHorticultureView,
+  resolveHorticultureLinkedCrop
+} from './utils/horticultureCatalog';
 import {
   getCropGallery,
   addPhotosToCropGallery,
@@ -122,6 +129,8 @@ import { Hero } from './components/Hero';
 import { FeatureSections } from './components/FeatureSections';
 import { CropCard } from './components/CropCard';
 import { CropDetailModal } from './components/CropDetailModal';
+import { HorticultureCatalogView } from './components/HorticultureCatalogView';
+import { HorticultureCropDetailView } from './components/HorticultureCropDetailView';
 import { PestDiseaseSection } from './components/PestDiseaseSection';
 import { FarmingTipsSection } from './components/FarmingTipsSection';
 import { AboutSection } from './components/AboutSection';
@@ -327,6 +336,9 @@ export default function App() {
   const [selectedCrop, setSelectedCrop] = useState<Crop | null>(() =>
     initialNav.cropId ? crops.find(c => c.id === initialNav.cropId) || null : null
   );
+  const [selectedHorticultureCropId, setSelectedHorticultureCropId] = useState<string | null>(
+    initialNav.horticultureCropId
+  );
   const [zoomState, setZoomState] = useState<{ crop: Crop; initialIndex: number } | null>(() => {
     if (!initialNav.zoomCropId) return null;
     const found = crops.find(c => c.id === initialNav.zoomCropId);
@@ -382,6 +394,12 @@ export default function App() {
       document.title = `${selectedCrop.commonName} | Agrovya — Grow Knowledge. Grow Agriculture.`;
       return;
     }
+    const activeHortiCrop =
+      currentSection === 'crops' ? findHorticultureCropById(selectedHorticultureCropId) : null;
+    if (activeHortiCrop) {
+      document.title = `${activeHortiCrop.commonName} | Agrovya — Grow Knowledge. Grow Agriculture.`;
+      return;
+    }
     const sectionTitles: Record<SectionType, string> = {
       home: 'Agrovya — Grow Knowledge. Grow Agriculture.',
       dashboard: 'Role Dashboard | Agrovya — Grow Knowledge. Grow Agriculture.',
@@ -406,7 +424,7 @@ export default function App() {
       calculators: 'Farmer Calculator Hub | Agrovya — Grow Knowledge. Grow Agriculture.'
     };
     document.title = sectionTitles[currentSection] || 'Agrovya — Grow Knowledge. Grow Agriculture.';
-  }, [currentSection, selectedCrop]);
+  }, [currentSection, selectedCrop, selectedHorticultureCropId]);
 
   // Crop category, vegetable subcategory, saved filter, and Crop Library search filters
   const [selectedCropCategory, setSelectedCropCategory] = useState<string>(initialNav.category);
@@ -432,6 +450,7 @@ export default function App() {
     setSelectedCropCategory(snap.category);
     setSelectedVegetableSubcategory(snap.vegetableSubcategory);
     setShowSavedOnly(snap.showSavedOnly);
+    setSelectedHorticultureCropId(snap.horticultureCropId);
 
     const currentCrops = cropsRef.current;
     if (snap.cropId) {
@@ -513,6 +532,7 @@ export default function App() {
         {
           section,
           cropId: null,
+          horticultureCropId: null,
           zoomCropId: null,
           zoomIndex: 0,
           showSavedOnly: false
@@ -528,6 +548,7 @@ export default function App() {
       category?: string;
       vegetableSubcategory?: string;
       showSavedOnly?: boolean;
+      horticultureCropId?: string | null;
       resetCropSearch?: boolean;
       scrollBehavior?: 'top' | 'preserve' | 'none';
     }) => {
@@ -538,6 +559,7 @@ export default function App() {
           vegetableSubcategory: filters.vegetableSubcategory ?? 'All',
           showSavedOnly: filters.showSavedOnly ?? false,
           cropId: null,
+          horticultureCropId: filters.horticultureCropId ?? null,
           zoomCropId: null,
           zoomIndex: 0
         },
@@ -550,6 +572,40 @@ export default function App() {
     },
     [commitNavigation]
   );
+
+  const openHorticultureCrop = React.useCallback(
+    (profile: HorticultureCropProfile, targetLibraryCategory?: 'Fruits' | 'Vegetables') => {
+      const resolvedCat =
+        targetLibraryCategory ?? HORTICULTURE_TO_LIBRARY_CATEGORY[profile.primaryCategory];
+      commitNavigation(
+        {
+          section: 'crops',
+          category: resolvedCat,
+          horticultureCropId: profile.id,
+          cropId: null,
+          zoomCropId: null,
+          zoomIndex: 0
+        },
+        { mode: 'push', scrollBehavior: 'top' }
+      );
+    },
+    [commitNavigation]
+  );
+
+  const closeHorticultureCrop = React.useCallback(() => {
+    if (
+      typeof window !== 'undefined' &&
+      currentNavRef.current.agrovyaDepth > 0 &&
+      currentNavRef.current.horticultureCropId !== null
+    ) {
+      window.history.back();
+      return;
+    }
+    commitNavigation(
+      { horticultureCropId: null },
+      { mode: 'replace', scrollBehavior: 'top' }
+    );
+  }, [commitNavigation]);
 
   const openCropDetail = React.useCallback(
     (crop: Crop) => {
@@ -1230,6 +1286,10 @@ export default function App() {
         seedImageUrl: seedPhoto,
         floweringImageUrl: floweringPhoto,
         matureImageUrl: maturePhoto,
+        seedName: (raw.seedName || '').trim() || undefined,
+        seedCaption: (raw.seedCaption || '').trim() || undefined,
+        floweringCaption: (raw.floweringCaption || '').trim() || undefined,
+        matureCaption: (raw.matureCaption || '').trim() || undefined,
         season: (raw.season || '').trim(),
         soilType: (raw.soilType || '').trim(),
         waterRequirement: (raw.waterRequirement || raw.irrigation || '').trim(),
@@ -1759,30 +1819,67 @@ export default function App() {
     ? categoryFilteredCrops.filter(c => bookmarkedCropIds.includes(c.id))
     : categoryFilteredCrops;
 
+  const isHorticultureLibraryCategory =
+    selectedCropCategory === 'Fruits' || selectedCropCategory === 'Vegetables';
+
+  const activeHorticultureCrop = React.useMemo(
+    () =>
+      isHorticultureLibraryCategory
+        ? findHorticultureCropById(selectedHorticultureCropId)
+        : null,
+    [isHorticultureLibraryCategory, selectedHorticultureCropId]
+  );
+
+  const activeHorticultureSummary = React.useMemo(() => {
+    if (!isHorticultureLibraryCategory) return null;
+    return getMergedHorticultureView({
+      libraryCategory: selectedCropCategory as 'Fruits' | 'Vegetables',
+      dbCrops: crops,
+      subgroup:
+        selectedCropCategory === 'Vegetables'
+          ? (selectedVegetableSubcategory as HorticultureVegetableSubgroup | 'All')
+          : 'All',
+      query: cropSearchQuery,
+      showSavedOnly,
+      bookmarkedCropIds
+    });
+  }, [
+    isHorticultureLibraryCategory,
+    selectedCropCategory,
+    crops,
+    selectedVegetableSubcategory,
+    cropSearchQuery,
+    showSavedOnly,
+    bookmarkedCropIds
+  ]);
+
+  const extraHorticultureSearchMatches = React.useMemo(() => {
+    if (selectedCropCategory !== 'All' || showSavedOnly || !cropSearchQuery.trim()) {
+      return [];
+    }
+    return filterUnlinkedHorticultureProfilesForAllSearch(cropSearchQuery, filteredCrops);
+  }, [selectedCropCategory, showSavedOnly, cropSearchQuery, filteredCrops]);
+
+  const displayedLibraryCount = activeHorticultureSummary
+    ? activeHorticultureSummary.entries.length + activeHorticultureSummary.unlinkedDbCrops.length
+    : filteredCrops.length + extraHorticultureSearchMatches.length;
+
   const categoryCounts = React.useMemo(() => {
-    const counts: Record<string, number> = { All: crops.length };
+    const counts: Record<string, number> = {};
     for (const cat of CROP_CATEGORIES) {
       counts[cat] = 0;
     }
+    let nonHorticultureTotal = 0;
     for (const crop of crops) {
       const cat = resolveCropCategory(crop);
-      counts[cat] = (counts[cat] || 0) + 1;
-    }
-    return counts;
-  }, [crops]);
-
-  const vegetableSubcategoryCounts = React.useMemo(() => {
-    const counts: Record<string, number> = { All: 0 };
-    for (const sub of VEGETABLE_SUBCATEGORIES) {
-      counts[sub] = 0;
-    }
-    for (const crop of crops) {
-      if (resolveCropCategory(crop) === 'Vegetables') {
-        counts.All += 1;
-        const sub = resolveVegetableSubcategory(crop);
-        counts[sub] = (counts[sub] || 0) + 1;
+      if (cat !== 'Fruits' && cat !== 'Vegetables') {
+        counts[cat] = (counts[cat] || 0) + 1;
+        nonHorticultureTotal += 1;
       }
     }
+    counts.Fruits = getDeduplicatedLibraryCategoryCount(crops, 'Fruits');
+    counts.Vegetables = getDeduplicatedLibraryCategoryCount(crops, 'Vegetables');
+    counts.All = nonHorticultureTotal + counts.Fruits + counts.Vegetables;
     return counts;
   }, [crops]);
 
@@ -1791,7 +1888,7 @@ export default function App() {
   const t = getTranslations(language);
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#F5F3E8] text-[#26352D] font-sans antialiased selection:bg-[#174D35]/15 selection:text-[#174D35]">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-agro-bg text-agro-text font-sans antialiased selection:bg-agro-gold/25 selection:text-agro-text">
       
       {/* 1. Header with Deep Forest Green Bar, Agrovya Brand, Navigation, Language & Auth */}
       <Header
@@ -1851,7 +1948,7 @@ export default function App() {
               }}
             />
 
-            {/* 3. Explore Agrovya (8 Rounded Cards) + Discover Top Crops (Soybean) + Trust Pillars */}
+            {/* 3. Minimal Editorial Crop Highlights & Platform Pillars */}
             <FeatureSections
               language={language}
               onNavigate={navigateToSection}
@@ -1864,20 +1961,20 @@ export default function App() {
 
         {/* CROPS LIBRARY VIEW */}
         {currentSection === 'crops' && (
-          <div className="py-10 sm:py-14 bg-[#F5F3E8]">
+          <div className="py-10 sm:py-14 bg-agro-bg text-agro-text">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               
               {/* Header */}
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B] mb-1.5">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1.5">
                     Botanical & Agronomic Archive
                   </p>
-                  <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#26352D] tracking-tight">
+                  <h1 className="font-display text-3xl sm:text-5xl font-bold text-agro-text tracking-tight">
                     Crop Library
                   </h1>
-                  <p className="mt-2 text-sm sm:text-base text-[#26352D]/75 max-w-2xl">
-                    Browse comprehensive agronomic profiles organized into 12 agricultural crop categories—including Cereals, Pulses, Oilseeds, Spices and Condiments, Vegetables, Fruits, Flowers, and Medicinal Plants.
+                  <p className="mt-2 text-sm sm:text-base text-agro-muted max-w-2xl">
+                    Browse comprehensive agronomic profiles organized into 12 agricultural crop categories—including Cereals, Pulses, Oilseeds, Spices and Condiments, 🍎 Fruits, 🥦 Vegetables, Flowers, and Medicinal Plants.
                   </p>
                 </div>
 
@@ -1895,11 +1992,11 @@ export default function App() {
                       data-testid="saved-crops-filter-btn"
                       className={`flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-bold rounded-xl border transition-all cursor-pointer ${
                         showSavedOnly
-                          ? 'bg-[#174D35] text-white border-[#174D35] shadow-xs'
-                          : 'bg-white text-[#26352D] border-[#E5E8DD] hover:border-[#72A85B]'
+                          ? 'bg-agro-gold text-agro-bg border-agro-gold shadow-xs'
+                          : 'bg-agro-card text-agro-text border-agro-border hover:border-agro-gold/60'
                       }`}
                     >
-                      <Bookmark className={`w-4 h-4 ${showSavedOnly ? 'fill-current' : 'text-[#174D35]'}`} />
+                      <Bookmark className={`w-4 h-4 ${showSavedOnly ? 'fill-current' : 'text-agro-gold'}`} />
                       <span>Saved Crops ({bookmarkedCropIds.length})</span>
                     </button>
                   )}
@@ -1907,7 +2004,7 @@ export default function App() {
                   {isOwner ? (
                     <button
                       onClick={() => setEditEntity({ type: 'crop', data: {} })}
-                      className="flex items-center gap-2 px-4 py-2.5 bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+                      className="flex items-center gap-2 px-4 py-2.5 bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add New Crop</span>
@@ -1918,10 +2015,10 @@ export default function App() {
                         type="button"
                         onClick={handleSignIn}
                         disabled={isSigningIn}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-[#F5F3E8] text-[#174D35] border border-[#E5E8DD] text-xs sm:text-sm font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2.5 bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                         title={`Sign in with a verified owner Google account (${PRIMARY_OWNER_EMAIL} or ${BUSINESS_CONTACT_EMAIL}) to manage crops, or sign in as a visitor to save crops.`}
                       >
-                        <ShieldCheck className="w-4 h-4 text-[#174D35]" />
+                        <ShieldCheck className="w-4 h-4 text-agro-gold" />
                         <span>{isSigningIn ? 'Signing in...' : 'Sign in to Manage / Save'}</span>
                       </button>
                     )
@@ -1929,204 +2026,230 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Inline Search + 11 Agricultural Crop Category Filter Bar */}
-              <div className="space-y-4 mb-8">
-                {/* Search Bar inside Crop Library (works together with category filter) */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 sm:p-3.5 rounded-2xl border border-emerald-200/80 shadow-xs">
-                  <div className="relative flex-1 flex items-center">
-                    <Search className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 absolute left-3 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={cropSearchQuery}
-                      onChange={(e) => setCropSearchQuery(e.target.value)}
-                      placeholder="Search crops by name, scientific name, or category (e.g. Medicinal Plants, Pulses, Cereals, Tulsi)..."
-                      aria-label="Search crops in Crop Library"
-                      className="w-full pl-10 pr-9 py-2 bg-stone-50/70 border border-stone-200 rounded-xl text-xs sm:text-sm text-stone-900 placeholder-stone-400 focus:outline-hidden focus:border-emerald-500 focus:bg-white transition-colors"
-                    />
-                    {cropSearchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setCropSearchQuery('')}
-                        className="absolute right-2.5 p-1 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 cursor-pointer"
-                        aria-label="Clear crop search"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
+              {/* Inline Search + 12 Agricultural Crop Category Filter Bar */}
+              {!activeHorticultureCrop && (
+                <div className="space-y-4 mb-8">
+                  {/* Search Bar inside Crop Library (works together with category filter) */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-agro-card p-3 sm:p-3.5 rounded-2xl border border-agro-border shadow-xs">
+                    <div className="relative flex-1 flex items-center">
+                      <Search className="w-4 h-4 sm:w-5 sm:h-5 text-agro-gold absolute left-3 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={cropSearchQuery}
+                        onChange={(e) => setCropSearchQuery(e.target.value)}
+                        data-testid="crop-library-search-input"
+                        placeholder="Search crops by name, botanical name, local name, or variety (e.g. Mango, Broccoli, Mosambi, Pulses, Tulsi)..."
+                        aria-label="Search crops in Crop Library"
+                        className="w-full pl-10 pr-9 py-2 bg-agro-surface border border-agro-border rounded-xl text-xs sm:text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold transition-colors"
+                      />
+                      {cropSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setCropSearchQuery('')}
+                          className="absolute right-2.5 p-1 rounded-lg text-agro-muted hover:text-agro-text hover:bg-agro-hover cursor-pointer"
+                          aria-label="Clear crop search"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-2 text-xs font-semibold text-stone-600 shrink-0 px-1">
-                    <span>
-                      Showing <strong className="text-emerald-700">{filteredCrops.length}</strong>{' '}
-                      {filteredCrops.length === 1 ? 'crop' : 'crops'}
-                      {showSavedOnly ? ' saved' : ''}
-                      {selectedCropCategory !== 'All' ? ` in ${selectedCropCategory}` : ''}
-                    </span>
-                    {(selectedCropCategory !== 'All' || cropSearchQuery.trim() !== '' || showSavedOnly) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigateToCropsFilter({
-                            category: 'All',
-                            vegetableSubcategory: 'All',
-                            showSavedOnly: false,
-                            resetCropSearch: true,
-                            scrollBehavior: 'none'
-                          });
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold border border-emerald-200 transition-colors cursor-pointer"
-                      >
-                        Reset
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Horizontally Scrollable Crop Category Filter Buttons */}
-                <div
-                  ref={categoryTabsContainerRef}
-                  className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar"
-                  role="tablist"
-                  aria-label="Crop Categories"
-                >
-                  <span className="text-xs font-bold text-stone-500 flex items-center gap-1.5 shrink-0 pr-1">
-                    <Filter className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Category:</span>
-                  </span>
-
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={selectedCropCategory === 'All'}
-                    ref={selectedCropCategory === 'All' ? activeCategoryTabRef : undefined}
-                    onClick={() => {
-                      navigateToCropsFilter({
-                        category: 'All',
-                        vegetableSubcategory: 'All',
-                        showSavedOnly,
-                        scrollBehavior: 'none'
-                      });
-                    }}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                      selectedCropCategory === 'All'
-                        ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
-                        : 'bg-white text-stone-700 border border-stone-200 hover:bg-emerald-50 hover:border-emerald-300'
-                    }`}
-                  >
-                    <span>All Categories</span>
-                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                      selectedCropCategory === 'All' ? 'bg-emerald-700/80 text-emerald-100' : 'bg-stone-100 text-stone-500'
-                    }`}>
-                      {categoryCounts.All}
-                    </span>
-                  </button>
-
-                  {CROP_CATEGORIES.map(category => {
-                    const isActive = selectedCropCategory === category;
-                    const count = categoryCounts[category] || 0;
-                    return (
-                      <button
-                        key={category}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        ref={isActive ? activeCategoryTabRef : undefined}
-                        onClick={() => {
-                          navigateToCropsFilter({
-                            category,
-                            vegetableSubcategory: 'All',
-                            showSavedOnly,
-                            scrollBehavior: 'none'
-                          });
-                        }}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                          isActive
-                            ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/20'
-                            : 'bg-white text-stone-700 border border-stone-200 hover:bg-emerald-50 hover:border-emerald-300'
-                        }`}
-                      >
-                        <span>{category}</span>
-                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
-                          isActive ? 'bg-emerald-700/80 text-emerald-100' : 'bg-stone-100 text-stone-500'
-                        }`}>
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Vegetable Subcategories (Shown ONLY inside the Vegetables section) */}
-                {selectedCropCategory === 'Vegetables' && (
-                  <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 sm:p-4 animate-in fade-in duration-200">
-                    <div className="flex items-center gap-2 mb-2.5">
-                      <Tag className="w-3.5 h-3.5 text-emerald-700" />
-                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">
-                        Vegetable Subcategories
+                    <div className="flex items-center justify-between sm:justify-end gap-2 text-xs font-semibold text-agro-muted shrink-0 px-1">
+                      <span>
+                        Showing <strong className="text-agro-gold tabular-nums">{displayedLibraryCount}</strong>{' '}
+                        {displayedLibraryCount === 1 ? 'crop' : 'crops'}
+                        {showSavedOnly ? ' saved' : ''}
+                        {selectedCropCategory !== 'All'
+                          ? ` in ${getCropCategoryDisplayLabel(selectedCropCategory)}`
+                          : ''}
                       </span>
-                    </div>
-                    <div
-                      className="flex items-center gap-2 overflow-x-auto pb-1"
-                      role="tablist"
-                      aria-label="Vegetable Subcategories"
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={selectedVegetableSubcategory === 'All'}
-                        onClick={() =>
-                          navigateToCropsFilter({
-                            category: 'Vegetables',
-                            vegetableSubcategory: 'All',
-                            showSavedOnly,
-                            scrollBehavior: 'none'
-                          })
-                        }
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-                          selectedVegetableSubcategory === 'All'
-                            ? 'bg-emerald-700 text-white shadow-2xs'
-                            : 'bg-white text-emerald-900 border border-emerald-200 hover:bg-emerald-100'
-                        }`}
-                      >
-                        All Vegetables ({vegetableSubcategoryCounts.All})
-                      </button>
-                      {VEGETABLE_SUBCATEGORIES.map(sub => {
-                        const isSubActive = selectedVegetableSubcategory === sub;
-                        return (
-                          <button
-                            key={sub}
-                            type="button"
-                            role="tab"
-                            aria-selected={isSubActive}
-                            onClick={() =>
-                              navigateToCropsFilter({
-                                category: 'Vegetables',
-                                vegetableSubcategory: sub,
-                                showSavedOnly,
-                                scrollBehavior: 'none'
-                              })
-                            }
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-                              isSubActive
-                                ? 'bg-emerald-700 text-white shadow-2xs'
-                                : 'bg-white text-emerald-900 border border-emerald-200 hover:bg-emerald-100'
-                            }`}
-                          >
-                            {sub} ({vegetableSubcategoryCounts[sub] || 0})
-                          </button>
-                        );
-                      })}
+                      {(selectedCropCategory !== 'All' || cropSearchQuery.trim() !== '' || showSavedOnly) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigateToCropsFilter({
+                              category: 'All',
+                              vegetableSubcategory: 'All',
+                              showSavedOnly: false,
+                              resetCropSearch: true,
+                              scrollBehavior: 'none'
+                            });
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-agro-surface hover:bg-agro-hover text-agro-gold font-bold border border-agro-border transition-colors cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
                     </div>
                   </div>
-                )}
-              </div>
 
-              {/* Crops Grid or Empty State */}
-              {filteredCrops.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-stone-200 p-10 sm:p-14 text-center max-w-xl mx-auto">
-                  <Wheat className="w-10 h-10 text-emerald-300 mx-auto mb-3" />
-                  <h3 className="text-lg font-bold text-stone-900">No crops match your current filter</h3>
-                  <p className="text-xs sm:text-sm text-stone-600 mt-1.5">
+                  {/* Horizontally Scrollable Crop Category Filter Buttons */}
+                  <div
+                    ref={categoryTabsContainerRef}
+                    className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar"
+                    role="tablist"
+                    aria-label="Crop Categories"
+                  >
+                    <span className="text-xs font-bold text-agro-muted flex items-center gap-1.5 shrink-0 pr-1">
+                      <Filter className="w-3.5 h-3.5 text-agro-gold" />
+                      <span>Category:</span>
+                    </span>
+
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedCropCategory === 'All'}
+                      data-testid="crop-category-tab-all"
+                      ref={selectedCropCategory === 'All' ? activeCategoryTabRef : undefined}
+                      onClick={() => {
+                        navigateToCropsFilter({
+                          category: 'All',
+                          vegetableSubcategory: 'All',
+                          showSavedOnly,
+                          scrollBehavior: 'none'
+                        });
+                      }}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 cursor-pointer border ${
+                        selectedCropCategory === 'All'
+                          ? 'bg-agro-gold text-agro-bg border-agro-gold shadow-sm'
+                          : 'bg-agro-card text-agro-text border-agro-border hover:bg-agro-hover hover:border-agro-gold/60'
+                      }`}
+                    >
+                      <span>All Categories</span>
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
+                        selectedCropCategory === 'All' ? 'bg-agro-bg/20 text-agro-bg' : 'bg-agro-surface text-agro-muted'
+                      }`}>
+                        {categoryCounts.All}
+                      </span>
+                    </button>
+
+                    {CROP_CATEGORIES.map(category => {
+                      const isActive = selectedCropCategory === category;
+                      const count = categoryCounts[category] || 0;
+                      const slug = category.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                      return (
+                        <button
+                          key={category}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          data-testid={`crop-category-tab-${slug}`}
+                          ref={isActive ? activeCategoryTabRef : undefined}
+                          onClick={() => {
+                            navigateToCropsFilter({
+                              category,
+                              vegetableSubcategory: 'All',
+                              showSavedOnly,
+                              scrollBehavior: 'none'
+                            });
+                          }}
+                          className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 cursor-pointer border ${
+                            isActive
+                              ? 'bg-agro-gold text-agro-bg border-agro-gold shadow-sm'
+                              : 'bg-agro-card text-agro-text border-agro-border hover:bg-agro-hover hover:border-agro-gold/60'
+                          }`}
+                        >
+                          <span>{getCropCategoryDisplayLabel(category)}</span>
+                          <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
+                            isActive ? 'bg-agro-bg/20 text-agro-bg' : 'bg-agro-surface text-agro-muted'
+                          }`}>
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Dedicated 23-Section Crop View, Horticulture Category View, or Standard Crop Grid */}
+              {isHorticultureLibraryCategory && activeHorticultureCrop ? (
+                (() => {
+                  const linkedDbCrop = resolveHorticultureLinkedCrop(activeHorticultureCrop, crops);
+                  return (
+                    <HorticultureCropDetailView
+                      crop={activeHorticultureCrop}
+                      libraryCategoryContext={selectedCropCategory as 'Fruits' | 'Vegetables'}
+                      linkedLibraryCrop={linkedDbCrop}
+                      isBookmarked={
+                        linkedDbCrop ? isCropBookmarked(bookmarkedCropIds, linkedDbCrop.id) : false
+                      }
+                      onBackToCatalog={closeHorticultureCrop}
+                      onBackToAllLibrary={() =>
+                        navigateToCropsFilter({
+                          category: 'All',
+                          vegetableSubcategory: 'All',
+                          showSavedOnly: false,
+                          horticultureCropId: null,
+                          resetCropSearch: true,
+                          scrollBehavior: 'top'
+                        })
+                      }
+                      onBreadcrumbNavigate={(hCat, withSubgroup) => {
+                        const targetLibCat = HORTICULTURE_TO_LIBRARY_CATEGORY[hCat];
+                        navigateToCropsFilter({
+                          category: targetLibCat,
+                          vegetableSubcategory:
+                            targetLibCat === 'Vegetables' &&
+                            withSubgroup &&
+                            activeHorticultureCrop.vegetableSubgroup
+                              ? activeHorticultureCrop.vegetableSubgroup
+                              : 'All',
+                          showSavedOnly,
+                          horticultureCropId: null,
+                          scrollBehavior: 'top'
+                        });
+                      }}
+                      onOpenLibraryCrop={(c) => openCropDetail(c)}
+                      onToggleBookmark={handleToggleBookmark}
+                    />
+                  );
+                })()
+              ) : isHorticultureLibraryCategory ? (
+                <HorticultureCatalogView
+                  libraryCategory={selectedCropCategory as 'Fruits' | 'Vegetables'}
+                  activeSubgroup={selectedVegetableSubcategory}
+                  searchQuery={cropSearchQuery}
+                  dbCrops={crops}
+                  cropPhotosMap={cropPhotosMap}
+                  deletedCropPhotoIds={deletedCropPhotoIds}
+                  bookmarkedCropIds={bookmarkedCropIds}
+                  showSavedOnly={showSavedOnly}
+                  isOwner={isOwner}
+                  onChangeSubgroup={(sub) =>
+                    navigateToCropsFilter({
+                      category: 'Vegetables',
+                      vegetableSubcategory: sub,
+                      showSavedOnly,
+                      scrollBehavior: 'none'
+                    })
+                  }
+                  onSelectHorticultureCrop={(profile) =>
+                    openHorticultureCrop(
+                      profile,
+                      selectedCropCategory as 'Fruits' | 'Vegetables'
+                    )
+                  }
+                  onSelectDbCrop={(c) => openCropDetail(c)}
+                  onZoomDbCrop={(c) => openCropZoom(c, 0)}
+                  onToggleBookmark={handleToggleBookmark}
+                  onEditDbCrop={(c) => setEditEntity({ type: 'crop', data: c })}
+                  onDeleteDbCrop={(c) => handleDeleteCrop(c)}
+                  onResetFilters={() => {
+                    navigateToCropsFilter({
+                      category: selectedCropCategory,
+                      vegetableSubcategory: 'All',
+                      showSavedOnly: false,
+                      resetCropSearch: true,
+                      scrollBehavior: 'none'
+                    });
+                  }}
+                />
+              ) : filteredCrops.length === 0 && extraHorticultureSearchMatches.length === 0 ? (
+                <div className="bg-agro-card rounded-3xl border border-agro-border p-10 sm:p-14 text-center max-w-xl mx-auto">
+                  <Wheat className="w-10 h-10 text-agro-gold mx-auto mb-3" />
+                  <h3 className="text-lg font-bold text-agro-text">No crops match your current filter</h3>
+                  <p className="text-xs sm:text-sm text-agro-muted mt-1.5">
                     {cropSearchQuery
                       ? `No crops matched "${cropSearchQuery}"${selectedCropCategory !== 'All' ? ` inside ${selectedCropCategory}` : ''}.`
                       : `No crops are currently listed in ${selectedCropCategory}.`}
@@ -2142,27 +2265,80 @@ export default function App() {
                         scrollBehavior: 'none'
                       });
                     }}
-                    className="mt-4 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer"
+                    className="mt-4 px-5 py-2.5 bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer"
                   >
                     Show All Crops
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                  {filteredCrops.map(crop => (
-                    <CropCard
-                      key={crop.id}
-                      crop={crop}
-                      galleryCount={getCropGallery(crop, cropPhotosMap, deletedCropPhotoIds).length}
-                      onSelect={(c) => openCropDetail(c)}
-                      onZoom={(c) => openCropZoom(c, 0)}
-                      isOwner={isOwner}
-                      isBookmarked={isCropBookmarked(bookmarkedCropIds, crop.id)}
-                      onToggleBookmark={handleToggleBookmark}
-                      onEdit={(c) => setEditEntity({ type: 'crop', data: c })}
-                      onDelete={(c) => handleDeleteCrop(c)}
-                    />
-                  ))}
+                <div className="space-y-8">
+                  {filteredCrops.length > 0 && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                      {filteredCrops.map(crop => (
+                        <CropCard
+                          key={crop.id}
+                          crop={crop}
+                          galleryCount={getCropGallery(crop, cropPhotosMap, deletedCropPhotoIds).length}
+                          onSelect={(c) => openCropDetail(c)}
+                          onZoom={(c) => openCropZoom(c, 0)}
+                          isOwner={isOwner}
+                          isBookmarked={isCropBookmarked(bookmarkedCropIds, crop.id)}
+                          onToggleBookmark={handleToggleBookmark}
+                          onEdit={(c) => setEditEntity({ type: 'crop', data: c })}
+                          onDelete={(c) => handleDeleteCrop(c)}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {extraHorticultureSearchMatches.length > 0 && (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-1 border-t border-agro-border pt-6">
+                        <h2 className="text-sm font-bold text-agro-gold">
+                          🍎 Fruits &amp; 🥦 Vegetables 23-Section Guides matching &ldquo;{cropSearchQuery}&rdquo; ({extraHorticultureSearchMatches.length})
+                        </h2>
+                        <span className="text-xs text-agro-muted">
+                          Click any crop to open its complete 23-section cultivation guide
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                        {extraHorticultureSearchMatches.map((profile) => {
+                          const libCat = HORTICULTURE_TO_LIBRARY_CATEGORY[profile.primaryCategory];
+                          return (
+                            <article
+                              key={profile.id}
+                              data-testid={`all-search-horticulture-${profile.id}`}
+                              className="bg-agro-card rounded-2xl border border-agro-border hover:border-agro-gold/70 p-5 flex flex-col justify-between space-y-4 transition-colors"
+                            >
+                              <div className="space-y-2">
+                                <div className="text-xs font-semibold text-agro-gold">
+                                  {getCropCategoryDisplayLabel(libCat)}
+                                  {profile.vegetableSubgroup ? ` · ${profile.vegetableSubgroup}` : ''}
+                                </div>
+                                <h3 className="font-display text-xl font-bold text-agro-text">
+                                  {profile.commonName}
+                                </h3>
+                                <p className="text-xs italic font-serif text-agro-gold/90">
+                                  {profile.sections.botanicalName}
+                                </p>
+                                <p className="text-xs text-agro-muted line-clamp-3">
+                                  <span className="text-agro-text font-medium">{profile.localNames}</span> — {profile.sections.cropIntroduction}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => openHorticultureCrop(profile, libCat)}
+                                className="w-full py-2.5 px-4 rounded-xl bg-agro-surface hover:bg-agro-gold text-agro-text hover:text-agro-bg border border-agro-border hover:border-agro-gold text-xs sm:text-sm font-bold transition-colors flex items-center justify-between cursor-pointer"
+                              >
+                                <span>Open 23-Section Crop Guide</span>
+                                <ArrowRight className="w-4 h-4 shrink-0" />
+                              </button>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -2382,125 +2558,105 @@ export default function App() {
 
       </main>
 
-      {/* Curved Green & Gold Footer */}
-      <div className="bg-[#F5F3E8] mt-auto">
-        <div className="w-full overflow-hidden leading-none" aria-hidden="true">
-          <svg
-            viewBox="0 0 1440 72"
-            preserveAspectRatio="none"
-            className="w-full h-10 sm:h-14 block"
-          >
-            <path
-              d="M0,36 C320,78 1120,-6 1440,36 L1440,72 L0,72 Z"
-              fill="#D9A441"
-            />
-            <path
-              d="M0,44 C340,84 1100,4 1440,46 L1440,72 L0,72 Z"
-              fill="#174D35"
-            />
-          </svg>
-        </div>
-
-        <footer className="bg-[#174D35] text-[#F5F3E8] pb-12 pt-4">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
-              <div className="md:col-span-2 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#103826] ring-1 ring-[#D9A441]/60 flex items-center justify-center shrink-0">
-                    <img
-                      src="/assets/aistudio/Screenshot_20261111-175134_8465347c.png"
-                      alt="Agrovya Logo"
-                      className="w-full h-full object-cover scale-105"
-                    />
-                  </div>
-                  <div>
-                    <span className="font-display text-2xl font-bold text-white block leading-none">
-                      Agro<span className="text-[#D9A441]">vya</span>
-                    </span>
-                    <span className="text-xs font-semibold text-[#D9A441]">
-                      {t.footer.tagline}
-                    </span>
-                  </div>
+      {/* Unified Botanical Green Footer */}
+      <footer className="bg-agro-surface text-agro-text border-t border-agro-border mt-auto py-10 sm:py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl overflow-hidden bg-agro-bg ring-1 ring-agro-gold/60 flex items-center justify-center shrink-0">
+                  <img
+                    src="/assets/aistudio/Screenshot_20261111-175134_8465347c.png"
+                    alt="Agrovya Logo"
+                    className="w-full h-full object-cover scale-105"
+                  />
                 </div>
-                <p className="text-xs sm:text-sm text-[#F5F3E8]/80 max-w-md leading-relaxed">
-                  {t.footer.subtagline} Comprehensive agricultural knowledge across 12 crop categories, pest diagnostics, weather advisories, and student study resources.
-                </p>
-                <div className="text-xs text-[#F5F3E8]/75 pt-1 flex flex-wrap items-center gap-1.5" data-testid="footer-official-email">
-                  <span>Official Contact:</span>
-                  <a
-                    href={`mailto:${BUSINESS_CONTACT_EMAIL}`}
-                    className="text-[#D9A441] hover:text-white font-mono underline underline-offset-2 transition-colors"
-                  >
-                    {BUSINESS_CONTACT_EMAIL}
-                  </a>
+                <div>
+                  <span className="font-display text-2xl font-bold text-agro-text block leading-none">
+                    Agro<span className="text-agro-gold">vya</span>
+                  </span>
+                  <span className="text-xs font-medium text-agro-gold">
+                    {t.footer.tagline}
+                  </span>
                 </div>
               </div>
-
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#D9A441] mb-3">
-                  {t.footer.quickNavTitle}
-                </h4>
-                <ul className="space-y-2 text-xs sm:text-sm">
-                  <li><button type="button" onClick={() => navigateToSection('home')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.home}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('dashboard')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.dashboard}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('smart-farming')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.smartFarming}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('soil-health')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.soilHealth}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('marketplace')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.marketplace}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('student-research')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.studentResearch}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('crops')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.cropLibrary}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('farmer')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.farmerCorner}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('calculators')} className="hover:text-[#D9A441] cursor-pointer">Farmer Calculator Hub</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('student')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.studentCorner}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('weather')} className="hover:text-[#D9A441] cursor-pointer">Weather Advisory</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('ai-assistant')} className="hover:text-[#D9A441] cursor-pointer">Agrovya AI Assistant</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('crop-intelligence')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.cropIntelligence}</button></li>
-                  <li><button type="button" onClick={() => navigateToSection('about')} className="hover:text-[#D9A441] cursor-pointer">{t.nav.about}</button></li>
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#D9A441] mb-3">
-                  {t.footer.contactTitle}
-                </h4>
-                <div className="mb-4">
-                  <a
-                    href={`mailto:${BUSINESS_CONTACT_EMAIL}`}
-                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#D9A441] hover:text-white underline underline-offset-2 transition-colors"
-                    data-testid="footer-contact-link"
-                  >
-                    <Mail className="w-4 h-4 shrink-0" />
-                    <span>{BUSINESS_CONTACT_EMAIL}</span>
-                  </a>
-                </div>
-                {isOwner ? (
-                  <>
-                    <p className="text-xs text-[#F5F3E8]/75 leading-relaxed mb-3">
-                      Owner Firebase Firestore administration. Manage and sync agricultural catalog records securely.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setIsFirestoreModalOpen(true)}
-                      className="px-3.5 py-2 bg-[#103826] hover:bg-white/10 text-[#F5F3E8] text-xs font-semibold rounded-xl border border-white/20 flex items-center gap-2 cursor-pointer transition-colors"
-                    >
-                      <Database className="w-3.5 h-3.5 text-[#D9A441]" />
-                      <span>{t.footer.databaseSyncBtn}</span>
-                    </button>
-                  </>
-                ) : (
-                  <p className="text-xs text-[#F5F3E8]/75 leading-relaxed">
-                    Open agricultural knowledge base for farmers and agriculture students. Database modifications and administrative tools are restricted to verified owners.
-                  </p>
-                )}
+              <p className="text-xs sm:text-sm text-agro-muted max-w-xl leading-relaxed">
+                {t.footer.subtagline} Precision agricultural intelligence, verified crop agronomy, soil diagnostics, and educational study archives.
+              </p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-medium text-agro-muted">
+                <button
+                  type="button"
+                  onClick={() => navigateToSection('dashboard')}
+                  className="hover:text-agro-gold transition-colors cursor-pointer"
+                >
+                  {t.nav.dashboard}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToSection('crops')}
+                  className="hover:text-agro-gold transition-colors cursor-pointer"
+                >
+                  {t.nav.cropLibrary}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToSection('weather')}
+                  className="hover:text-agro-gold transition-colors cursor-pointer"
+                >
+                  Weather Advisory
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToSection('about')}
+                  className="hover:text-agro-gold transition-colors cursor-pointer"
+                >
+                  {t.nav.about}
+                </button>
               </div>
             </div>
 
-            <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#F5F3E8]/70">
-              <p>© {new Date().getFullYear()} Agrovya — {t.footer.tagline}</p>
-              <p>{t.footer.subtagline}</p>
+            <div className="lg:col-span-5">
+              <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-agro-gold mb-3">
+                {t.footer.contactTitle}
+              </h4>
+              <div className="mb-3" data-testid="footer-official-email">
+                <a
+                  href={`mailto:${BUSINESS_CONTACT_EMAIL}`}
+                  className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-agro-gold hover:text-agro-text underline underline-offset-2 transition-colors break-all"
+                  data-testid="footer-contact-link"
+                >
+                  <Mail className="w-4 h-4 shrink-0" />
+                  <span>{BUSINESS_CONTACT_EMAIL}</span>
+                </a>
+              </div>
+              {isOwner ? (
+                <>
+                  <p className="text-xs text-agro-muted leading-relaxed mb-3">
+                    Owner Firebase Firestore administration. Manage and sync agricultural catalog records securely.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsFirestoreModalOpen(true)}
+                    className="px-3.5 py-2 bg-agro-card hover:bg-agro-hover text-agro-text text-xs font-semibold rounded-xl border border-agro-border hover:border-agro-gold/60 flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Database className="w-3.5 h-3.5 text-agro-gold" />
+                    <span>{t.footer.databaseSyncBtn}</span>
+                  </button>
+                </>
+              ) : (
+                <p className="text-xs text-agro-muted leading-relaxed">
+                  Open agricultural knowledge base for farmers and agriculture students. Database modifications and administrative tools are restricted to verified owners.
+                </p>
+              )}
             </div>
           </div>
-        </footer>
-      </div>
+
+          <div className="pt-6 border-t border-agro-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-agro-muted">
+            <p>© {new Date().getFullYear()} Agrovya — {t.footer.tagline}</p>
+            <p>{t.footer.subtagline}</p>
+          </div>
+        </div>
+      </footer>
 
       {/* MODALS */}
       {/* 1. Instant Search Modal */}
@@ -2525,6 +2681,7 @@ export default function App() {
             scrollBehavior: 'top'
           });
         }}
+        onSelectHorticultureCrop={(profile) => openHorticultureCrop(profile)}
       />
 
       {/* 2. Detailed Crop Profile Modal with 3 Stage Photo Sections & Per-Crop Multi-Photo Gallery */}
@@ -2561,6 +2718,7 @@ export default function App() {
                   : false
               }
               onToggleBookmark={handleToggleBookmark}
+              onOpenHorticultureGuide={(profile) => openHorticultureCrop(profile)}
               onEdit={(c) => {
                 commitNavigation(
                   { cropId: null, zoomCropId: null, zoomIndex: 0 },
@@ -2657,20 +2815,20 @@ export default function App() {
         >
           <div className={`p-4 rounded-2xl shadow-xl border flex items-start gap-3 ${
             toast.type === 'success' 
-              ? 'bg-emerald-900 text-white border-emerald-700 shadow-emerald-950/20' 
+              ? 'bg-agro-card text-agro-text border-agro-gold/60 shadow-black/30' 
               : toast.type === 'error'
-              ? 'bg-red-900 text-white border-red-700 shadow-red-950/20'
-              : 'bg-stone-900 text-white border-stone-700 shadow-stone-950/20'
+              ? 'bg-red-950 text-red-100 border-red-400/50 shadow-black/30'
+              : 'bg-agro-surface text-agro-text border-agro-border shadow-black/30'
           }`}>
-            {toast.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />}
-            {toast.type === 'error' && <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />}
-            {toast.type === 'info' && <Sparkles className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />}
+            {toast.type === 'success' && <CheckCircle2 className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />}
+            {toast.type === 'error' && <AlertCircle className="w-5 h-5 text-red-300 shrink-0 mt-0.5" />}
+            {toast.type === 'info' && <Sparkles className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />}
             <div className="flex-1 text-xs sm:text-sm font-medium leading-snug">
               {toast.message}
             </div>
             <button
               onClick={() => setToast(null)}
-              className="p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 shrink-0 transition-colors"
+              className="p-1 rounded-lg text-agro-muted hover:text-agro-text hover:bg-agro-hover shrink-0 transition-colors cursor-pointer"
               aria-label="Close notification"
             >
               <X className="w-4 h-4" />

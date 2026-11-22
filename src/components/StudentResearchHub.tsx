@@ -222,7 +222,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
 
   return (
     <section
-      className="py-8 sm:py-12 bg-[#F5F3E8] min-h-[78vh]"
+      className="py-8 sm:py-12 bg-agro-bg text-agro-text min-h-[78vh]"
       aria-labelledby="student-research-heading"
       data-testid="student-research-section"
     >
@@ -233,22 +233,22 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('dashboard')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] text-xs font-bold transition-colors cursor-pointer shrink-0"
+              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
               <span>Dashboard</span>
             </button>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B]">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 Academic Study, Lab Practicals &amp; Research Workbench
               </p>
               <h1
                 id="student-research-heading"
-                className="font-display text-2xl sm:text-4xl font-bold text-[#26352D]"
+                className="font-display text-2xl sm:text-4xl font-bold text-agro-text"
               >
                 {t.ecosystemHeaders.studentResearchTitle}
               </h1>
-              <p className="mt-1 text-xs sm:text-sm text-[#26352D]/75 max-w-2xl">
+              <p className="mt-1 text-xs sm:text-sm text-agro-muted max-w-2xl">
                 {t.ecosystemHeaders.studentResearchSubtitle}
               </p>
             </div>
@@ -257,9 +257,9 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('student')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] text-xs sm:text-sm font-bold transition-colors cursor-pointer self-start md:self-auto shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold transition-colors cursor-pointer self-start md:self-auto shrink-0"
           >
-            <GraduationCap className="w-4 h-4" />
+            <GraduationCap className="w-4 h-4 text-agro-gold" />
             <span>Open 13-Col Student Taxonomy Table</span>
           </button>
         </div>
@@ -288,11 +288,11 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 data-testid={`sr-tab-${tab.id}`}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#174D35] text-white border-[#174D35]'
-                    : 'bg-white text-[#26352D] border-[#E5E8DD] hover:border-[#72A85B]'
+                    ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                    : 'bg-agro-card text-agro-text border-agro-border hover:bg-agro-hover hover:border-agro-gold/60'
                 }`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className={`w-4 h-4 ${active ? 'text-agro-bg' : 'text-agro-gold'}`} />
                 <span>{tab.label}</span>
               </button>
             );
@@ -307,18 +307,18 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
             {AGRICULTURE_STUDY_NOTES.map((note) => (
               <article
                 key={note.id}
-                className="bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-3"
+                className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3"
               >
-                <p className="text-xs font-semibold text-[#72A85B]">
+                <p className="text-xs font-semibold text-agro-gold">
                   {note.subject} · {note.level}
                 </p>
-                <h2 className="font-display text-xl font-bold text-[#26352D]">{note.title}</h2>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-[#26352D]/85 list-disc pl-4 marker:text-[#72A85B]">
+                <h2 className="font-display text-xl font-bold text-agro-text">{note.title}</h2>
+                <ul className="space-y-1.5 text-xs sm:text-sm text-agro-muted list-disc pl-4 marker:text-agro-gold">
                   {note.keyPoints.map((pt, i) => (
                     <li key={i}>{pt}</li>
                   ))}
                 </ul>
-                <p className="p-3.5 rounded-xl bg-[#F5F3E8] border border-[#E5E8DD] text-xs font-semibold text-[#174D35]">
+                <p className="p-3.5 rounded-xl bg-agro-surface border border-agro-border text-xs font-semibold text-agro-text">
                   {note.examFormulaOrTakeaway}
                 </p>
               </article>
@@ -335,19 +335,19 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
               {PRACTICAL_TEMPLATES.map((prac) => (
                 <div
                   key={prac.id}
-                  className="bg-white rounded-2xl p-5 border border-[#E5E8DD] space-y-2"
+                  className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-2"
                 >
-                  <p className="text-xs font-semibold text-[#72A85B]">
+                  <p className="text-xs font-semibold text-agro-gold">
                     {prac.code} · {prac.subject}
                   </p>
-                  <h2 className="font-bold text-base text-[#26352D]">{prac.title}</h2>
-                  <p className="text-xs text-[#26352D]/80">
-                    <strong>Aim:</strong> {prac.aim}
+                  <h2 className="font-bold text-base text-agro-text">{prac.title}</h2>
+                  <p className="text-xs text-agro-muted">
+                    <strong className="text-agro-text">Aim:</strong> {prac.aim}
                   </p>
-                  <p className="text-xs text-[#26352D]/80">
-                    <strong>Method:</strong> {prac.apparatusOrMethod}
+                  <p className="text-xs text-agro-muted">
+                    <strong className="text-agro-text">Method:</strong> {prac.apparatusOrMethod}
                   </p>
-                  <p className="text-xs font-semibold text-[#174D35] bg-[#F5F3E8] p-2.5 rounded-xl">
+                  <p className="text-xs font-semibold text-agro-gold bg-agro-surface border border-agro-border p-2.5 rounded-xl">
                     {prac.formulaOrObservationGuide}
                   </p>
                 </div>
@@ -357,17 +357,17 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <form
                 onSubmit={(e) => void handleSaveStudent(e)}
-                className="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-[#E5E8DD] space-y-4"
+                className="lg:col-span-5 bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-bold text-[#26352D]">
+                  <h3 className="font-display text-lg font-bold text-agro-text">
                     {editingStudentId ? 'Edit Practical / Study Log' : 'Save Practical Record or Study Note'}
                   </h3>
                   {editingStudentId && (
                     <button
                       type="button"
                       onClick={resetStudentForm}
-                      className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
+                      className="text-xs font-bold text-agro-gold hover:underline cursor-pointer"
                     >
                       Cancel Edit
                     </button>
@@ -376,21 +376,21 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="st-type" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="st-type" className="block text-xs font-bold text-agro-muted mb-1">
                       Entry Type
                     </label>
                     <select
                       id="st-type"
                       value={studentType}
                       onChange={(e) => setStudentType(e.target.value as StudentRecordType)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                     >
                       <option value="practical_record">Practical Lab Record</option>
                       <option value="study_note">Personal Study Note</option>
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="st-subject" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="st-subject" className="block text-xs font-bold text-agro-muted mb-1">
                       Subject
                     </label>
                     <input
@@ -398,13 +398,13 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                       type="text"
                       value={studentSubject}
                       onChange={(e) => setStudentSubject(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="st-title" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="st-title" className="block text-xs font-bold text-agro-muted mb-1">
                     Practical / Note Title
                   </label>
                   <input
@@ -415,12 +415,12 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     onChange={(e) => setStudentTitle(e.target.value)}
                     placeholder="e.g., SST-101 Wheat Seed Germination Lab Trial"
                     data-testid="student-log-title-input"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="st-obs" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="st-obs" className="block text-xs font-bold text-agro-muted mb-1">
                     Lab Readings / Formula Result
                   </label>
                   <input
@@ -429,12 +429,12 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     value={studentObservation}
                     onChange={(e) => setStudentObservation(e.target.value)}
                     placeholder="e.g., 376/400 normal seedlings = 94% germination"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="st-content" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="st-content" className="block text-xs font-bold text-agro-muted mb-1">
                     Procedure &amp; Inference Notes
                   </label>
                   <textarea
@@ -442,7 +442,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     rows={3}
                     value={studentContent}
                     onChange={(e) => setStudentContent(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm resize-none"
+                    className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold resize-none"
                   />
                 </div>
 
@@ -450,7 +450,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                   type="submit"
                   disabled={savingStudent}
                   data-testid="student-log-save-btn"
-                  className="w-full py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{savingStudent ? 'Saving...' : editingStudentId ? 'Update Log' : 'Save Academic Log'}</span>
@@ -458,28 +458,28 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
               </form>
 
               <div className="lg:col-span-7 space-y-3" data-testid="student-logs-list">
-                <h3 className="font-display text-lg font-bold text-[#26352D]">
+                <h3 className="font-display text-lg font-bold text-agro-text">
                   My Practical &amp; Study Logs ({personalStudyLogs.length})
                 </h3>
                 {personalStudyLogs.length === 0 ? (
-                  <div className="bg-white rounded-2xl p-8 text-center border border-[#E5E8DD] text-sm text-[#26352D]/70">
+                  <div className="bg-agro-card rounded-2xl p-8 text-center border border-agro-border text-sm text-agro-muted">
                     No personal lab logs saved yet. Record your practical observations on the left.
                   </div>
                 ) : (
                   personalStudyLogs.map((rec) => (
                     <div
                       key={rec.id}
-                      className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD] flex items-start justify-between gap-3"
+                      className="bg-agro-card rounded-2xl p-4 sm:p-5 border border-agro-border flex items-start justify-between gap-3"
                     >
                       <div className="space-y-1">
-                        <p className="text-xs text-[#72A85B] font-semibold">
+                        <p className="text-xs text-agro-gold font-semibold">
                           {rec.recordType === 'practical_record' ? 'Practical Record' : 'Study Note'} · {rec.subject} · {rec.completedAt}
                         </p>
-                        <h4 className="font-bold text-base text-[#26352D]">{rec.title}</h4>
+                        <h4 className="font-bold text-base text-agro-text">{rec.title}</h4>
                         {rec.observationData && (
-                          <p className="text-xs font-semibold text-[#174D35]">{rec.observationData}</p>
+                          <p className="text-xs font-semibold text-agro-text">{rec.observationData}</p>
                         )}
-                        {rec.content && <p className="text-xs text-[#26352D]/80">{rec.content}</p>}
+                        {rec.content && <p className="text-xs text-agro-muted">{rec.content}</p>}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
@@ -493,7 +493,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                             setStudentContent(rec.content);
                           }}
                           aria-label={`Edit ${rec.title}`}
-                          className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] cursor-pointer"
+                          className="p-2 rounded-lg bg-agro-surface hover:bg-agro-hover text-agro-gold border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -506,7 +506,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                           }
                           aria-label={`Delete ${rec.title}`}
                           data-testid={`delete-student-log-${rec.id}`}
-                          className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-red-700 text-red-700 hover:text-white border border-[#E5E8DD] cursor-pointer"
+                          className="p-2 rounded-lg bg-agro-surface hover:bg-red-900 text-red-300 hover:text-white border border-agro-border transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -525,7 +525,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
         {activeTab === 'quiz' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-8 space-y-4">
-              <div className="bg-white rounded-2xl p-4 border border-[#E5E8DD] flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-agro-card rounded-2xl p-4 border border-agro-border flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {quizTopics.map((topic) => (
                     <button
@@ -535,10 +535,10 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                         setQuizTopicFilter(topic);
                         setQuizSubmitted(false);
                       }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                         quizTopicFilter === topic
-                          ? 'bg-[#174D35] text-white border-[#174D35]'
-                          : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD]'
+                          ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                          : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover hover:border-agro-gold/60'
                       }`}
                     >
                       {topic}
@@ -546,7 +546,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                   ))}
                 </div>
                 {quizSubmitted && (
-                  <span className="text-sm font-bold text-[#174D35] tabular-nums" data-testid="quiz-score-banner">
+                  <span className="text-sm font-bold text-agro-gold tabular-nums" data-testid="quiz-score-banner">
                     Score: {currentQuizCorrectCount}/{visibleQuestions.length} (
                     {Math.round((currentQuizCorrectCount / Math.max(1, visibleQuestions.length)) * 100)}%)
                   </span>
@@ -558,22 +558,22 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 return (
                   <div
                     key={q.id}
-                    className="bg-white rounded-2xl p-5 border border-[#E5E8DD] space-y-3"
+                    className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-3"
                   >
-                    <p className="text-xs font-semibold text-[#72A85B]">
+                    <p className="text-xs font-semibold text-agro-gold">
                       Question {idx + 1} · {q.topic}
                     </p>
-                    <h3 className="text-sm sm:text-base font-bold text-[#26352D]">{q.question}</h3>
+                    <h3 className="text-sm sm:text-base font-bold text-agro-text">{q.question}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {q.options.map((opt, optIdx) => {
                         const isSelected = chosen === optIdx;
                         const isCorrect = optIdx === q.correctIndex;
-                        let cls = 'bg-[#F5F3E8] border-[#E5E8DD] text-[#26352D]';
+                        let cls = 'bg-agro-surface border-agro-border text-agro-text hover:bg-agro-hover hover:border-agro-gold/60';
                         if (quizSubmitted) {
-                          if (isCorrect) cls = 'bg-[#174D35] text-white border-[#174D35]';
-                          else if (isSelected) cls = 'bg-red-50 border-red-400 text-red-900';
+                          if (isCorrect) cls = 'bg-agro-gold text-agro-bg border-agro-gold font-bold';
+                          else if (isSelected) cls = 'bg-red-950/70 border-red-400 text-red-100';
                         } else if (isSelected) {
-                          cls = 'bg-[#174D35] text-white border-[#174D35]';
+                          cls = 'bg-agro-gold text-agro-bg border-agro-gold font-bold';
                         }
                         return (
                           <button
@@ -593,11 +593,11 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     </div>
 
                     {quizSubmitted && (
-                      <div className="p-3 rounded-xl bg-[#F5F3E8] border border-[#E5E8DD] text-xs text-[#26352D]/85 flex items-start gap-2">
+                      <div className="p-3 rounded-xl bg-agro-surface border border-agro-border text-xs text-agro-muted flex items-start gap-2">
                         {chosen === q.correctIndex ? (
-                          <CheckCircle2 className="w-4 h-4 text-[#174D35] shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
                         ) : (
-                          <XCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                          <XCircle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
                         )}
                         <span>{q.explanation}</span>
                       </div>
@@ -612,7 +612,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                   disabled={savingQuiz || quizSubmitted}
                   onClick={() => void handleSubmitQuiz()}
                   data-testid="submit-quiz-btn"
-                  className="px-6 py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-sm font-bold transition-colors cursor-pointer"
                 >
                   {savingQuiz ? 'Recording Score...' : 'Submit Quiz & Save Progress'}
                 </button>
@@ -622,20 +622,20 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     setSelectedAnswers({});
                     setQuizSubmitted(false);
                   }}
-                  className="px-5 py-3 rounded-xl bg-white hover:bg-[#F5F3E8] text-[#26352D] border border-[#E5E8DD] text-sm font-bold cursor-pointer"
+                  className="px-5 py-3 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-sm font-bold transition-colors cursor-pointer"
                 >
                   Reset Answers
                 </button>
               </div>
             </div>
 
-            <div className="lg:col-span-4 bg-white rounded-3xl p-5 sm:p-6 border border-[#E5E8DD] space-y-4">
-              <h3 className="font-display text-lg font-bold text-[#26352D] flex items-center gap-2">
-                <ClipboardList className="w-5 h-5 text-[#174D35]" />
+            <div className="lg:col-span-4 bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4">
+              <h3 className="font-display text-lg font-bold text-agro-text flex items-center gap-2">
+                <ClipboardList className="w-5 h-5 text-agro-gold" />
                 <span>Learning Progress History</span>
               </h3>
               {quizHistory.length === 0 ? (
-                <p className="text-xs text-[#26352D]/70">
+                <p className="text-xs text-agro-muted">
                   Complete any agronomy quiz to record your score history here.
                 </p>
               ) : (
@@ -643,13 +643,13 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                   {quizHistory.slice(0, 6).map((attempt) => (
                     <div
                       key={attempt.id}
-                      className="rounded-xl p-3 bg-[#F5F3E8] border border-[#E5E8DD] flex items-center justify-between gap-2 text-xs"
+                      className="rounded-xl p-3 bg-agro-surface border border-agro-border flex items-center justify-between gap-2 text-xs"
                     >
                       <div>
-                        <p className="font-bold text-[#26352D]">{attempt.title}</p>
-                        <p className="text-[#26352D]/65">{attempt.completedAt}</p>
+                        <p className="font-bold text-agro-text">{attempt.title}</p>
+                        <p className="text-agro-muted">{attempt.completedAt}</p>
                       </div>
-                      <span className="font-bold text-sm text-[#174D35] tabular-nums">
+                      <span className="font-bold text-sm text-agro-gold tabular-nums">
                         {attempt.scorePct}%
                       </span>
                     </div>
@@ -669,22 +669,22 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
               {VERIFIED_RESEARCH_PAPERS.map((paper) => (
                 <article
                   key={paper.id}
-                  className="bg-white rounded-2xl p-5 border border-[#E5E8DD] space-y-2"
+                  className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-2"
                 >
-                  <p className="text-xs font-semibold text-[#72A85B]">
+                  <p className="text-xs font-semibold text-agro-gold">
                     {paper.journalOrBody} · {paper.publishedYear}
                   </p>
-                  <h2 className="font-display text-lg font-bold text-[#26352D]">{paper.title}</h2>
-                  <p className="text-xs font-semibold text-[#174D35]">{paper.authorsAndInstitution}</p>
-                  <p className="text-xs text-[#26352D]/80 leading-relaxed">{paper.summary}</p>
-                  <p className="text-xs text-[#26352D]/85 pt-1">
-                    <strong>Field Implication:</strong> {paper.fieldImplication}
+                  <h2 className="font-display text-lg font-bold text-agro-text">{paper.title}</h2>
+                  <p className="text-xs font-semibold text-agro-gold/90">{paper.authorsAndInstitution}</p>
+                  <p className="text-xs text-agro-muted leading-relaxed">{paper.summary}</p>
+                  <p className="text-xs text-agro-muted pt-1">
+                    <strong className="text-agro-text">Field Implication:</strong> {paper.fieldImplication}
                   </p>
                   <a
                     href={paper.doiOrUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#174D35] hover:underline pt-1"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-agro-gold hover:underline pt-1"
                   >
                     <span>Open Institutional Archive</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -696,17 +696,17 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <form
                 onSubmit={(e) => void handleSaveResearch(e)}
-                className="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-[#E5E8DD] space-y-4"
+                className="lg:col-span-5 bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-bold text-[#26352D]">
+                  <h3 className="font-display text-lg font-bold text-agro-text">
                     {editingResearchId ? 'Edit Research Note' : 'Save Research Note / Literature Review'}
                   </h3>
                   {editingResearchId && (
                     <button
                       type="button"
                       onClick={resetResearchForm}
-                      className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
+                      className="text-xs font-bold text-agro-gold hover:underline cursor-pointer"
                     >
                       Cancel Edit
                     </button>
@@ -714,7 +714,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="res-title" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="res-title" className="block text-xs font-bold text-agro-muted mb-1">
                     Research Topic / Paper Title
                   </label>
                   <input
@@ -724,13 +724,13 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     value={resTitle}
                     onChange={(e) => setResTitle(e.target.value)}
                     data-testid="research-note-title-input"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="res-domain" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="res-domain" className="block text-xs font-bold text-agro-muted mb-1">
                       Discipline
                     </label>
                     <input
@@ -738,18 +738,18 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                       type="text"
                       value={resDomain}
                       onChange={(e) => setResDomain(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                   <div>
-                    <label htmlFor="res-status" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="res-status" className="block text-xs font-bold text-agro-muted mb-1">
                       Note Status
                     </label>
                     <select
                       id="res-status"
                       value={resStatus}
                       onChange={(e) => setResStatus(e.target.value as 'draft' | 'review' | 'archived')}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                     >
                       <option value="draft">Draft</option>
                       <option value="review">Under Review</option>
@@ -759,7 +759,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="res-citation" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="res-citation" className="block text-xs font-bold text-agro-muted mb-1">
                     Citation / DOI Reference
                   </label>
                   <input
@@ -768,12 +768,12 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     value={resCitation}
                     onChange={(e) => setResCitation(e.target.value)}
                     placeholder="e.g., ICAR-IIWBR Technical Bulletin 2024"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="res-hypothesis" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="res-hypothesis" className="block text-xs font-bold text-agro-muted mb-1">
                     Hypothesis / Abstract Summary
                   </label>
                   <textarea
@@ -781,7 +781,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     rows={3}
                     value={resHypothesis}
                     onChange={(e) => setResHypothesis(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm resize-none"
+                    className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold resize-none"
                   />
                 </div>
 
@@ -789,7 +789,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                   type="submit"
                   disabled={savingResearch}
                   data-testid="research-note-save-btn"
-                  className="w-full py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>
@@ -799,29 +799,29 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
               </form>
 
               <div className="lg:col-span-7 space-y-3" data-testid="research-notes-list">
-                <h3 className="font-display text-lg font-bold text-[#26352D]">
+                <h3 className="font-display text-lg font-bold text-agro-text">
                   My Research Notes ({researchNotes.length})
                 </h3>
                 {researchNotes.length === 0 ? (
-                  <div className="bg-white rounded-2xl p-8 text-center border border-[#E5E8DD] text-sm text-[#26352D]/70">
+                  <div className="bg-agro-card rounded-2xl p-8 text-center border border-agro-border text-sm text-agro-muted">
                     No research notes saved yet. Log literature citations, experimental notes, or trial hypotheses on the left.
                   </div>
                 ) : (
                   researchNotes.map((note) => (
                     <div
                       key={note.id}
-                      className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD] flex items-start justify-between gap-3"
+                      className="bg-agro-card rounded-2xl p-4 sm:p-5 border border-agro-border flex items-start justify-between gap-3"
                     >
                       <div className="space-y-1">
-                        <p className="text-xs text-[#72A85B] font-semibold capitalize">
+                        <p className="text-xs text-agro-gold font-semibold capitalize">
                           {note.domain} · {note.status}
                         </p>
-                        <h4 className="font-bold text-base text-[#26352D]">{note.title}</h4>
+                        <h4 className="font-bold text-base text-agro-text">{note.title}</h4>
                         {note.citationRef && (
-                          <p className="text-xs font-semibold text-[#174D35]">{note.citationRef}</p>
+                          <p className="text-xs font-semibold text-agro-text">{note.citationRef}</p>
                         )}
                         {note.hypothesisOrSummary && (
-                          <p className="text-xs text-[#26352D]/80 leading-relaxed">{note.hypothesisOrSummary}</p>
+                          <p className="text-xs text-agro-muted leading-relaxed">{note.hypothesisOrSummary}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -836,7 +836,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                             setResStatus(note.status);
                           }}
                           aria-label={`Edit ${note.title}`}
-                          className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] cursor-pointer"
+                          className="p-2 rounded-lg bg-agro-surface hover:bg-agro-hover text-agro-gold border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -849,7 +849,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                           }
                           aria-label={`Delete ${note.title}`}
                           data-testid={`delete-research-note-${note.id}`}
-                          className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-red-700 text-red-700 hover:text-white border border-[#E5E8DD] cursor-pointer"
+                          className="p-2 rounded-lg bg-agro-surface hover:bg-red-900 text-red-300 hover:text-white border border-agro-border transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -867,8 +867,8 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
         {/* ============================================================ */}
         {activeTab === 'terminology' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-4 border border-[#E5E8DD]">
-              <label htmlFor="sr-term-search" className="block text-xs font-bold text-[#174D35] mb-1.5">
+            <div className="bg-agro-card rounded-2xl p-4 border border-agro-border">
+              <label htmlFor="sr-term-search" className="block text-xs font-bold text-agro-gold mb-1.5">
                 Filter Scientific Terms
               </label>
               <input
@@ -877,7 +877,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 value={termQuery}
                 onChange={(e) => setTermQuery(e.target.value)}
                 placeholder="Search e.g. Allelopathy, CEC, Heterosis, LAI..."
-                className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
               />
             </div>
 
@@ -885,29 +885,29 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
               {filteredTerms.map((item) => (
                 <article
                   key={item.term}
-                  className="bg-white rounded-2xl p-5 border border-[#E5E8DD] space-y-2"
+                  className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-2"
                 >
-                  <p className="text-xs font-semibold text-[#72A85B]">{item.discipline}</p>
-                  <h2 className="font-bold text-base text-[#26352D]">{item.term}</h2>
-                  <p className="text-xs text-[#26352D]/80 leading-relaxed">{item.definition}</p>
+                  <p className="text-xs font-semibold text-agro-gold">{item.discipline}</p>
+                  <h2 className="font-bold text-base text-agro-text">{item.term}</h2>
+                  <p className="text-xs text-agro-muted leading-relaxed">{item.definition}</p>
                 </article>
               ))}
             </div>
 
             <div className="space-y-3">
-              <h2 className="font-display text-xl font-bold text-[#26352D]">
+              <h2 className="font-display text-xl font-bold text-agro-text">
                 Botanical Crop Identification Resources
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {CROP_ID_KEYS.map((keyItem) => (
                   <div
                     key={keyItem.id}
-                    className="bg-white rounded-2xl p-5 border border-[#E5E8DD] space-y-1.5"
+                    className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-1.5"
                   >
-                    <p className="text-xs font-semibold text-[#72A85B]">{keyItem.cotyledonOrVenation}</p>
-                    <h3 className="font-bold text-base text-[#26352D]">{keyItem.groupName}</h3>
-                    <p className="text-xs text-[#26352D]/80 leading-relaxed">{keyItem.diagnosticMorphology}</p>
-                    <p className="text-xs font-semibold text-[#174D35]">Examples: {keyItem.keyExamples}</p>
+                    <p className="text-xs font-semibold text-agro-gold">{keyItem.cotyledonOrVenation}</p>
+                    <h3 className="font-bold text-base text-agro-text">{keyItem.groupName}</h3>
+                    <p className="text-xs text-agro-muted leading-relaxed">{keyItem.diagnosticMorphology}</p>
+                    <p className="text-xs font-semibold text-agro-gold">Examples: {keyItem.keyExamples}</p>
                   </div>
                 ))}
               </div>
@@ -923,14 +923,14 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
             {VERIFIED_INTERNSHIP_PROGRAMS.map((prog) => (
               <article
                 key={prog.id}
-                className="bg-white rounded-3xl p-6 border border-[#E5E8DD] flex flex-col justify-between gap-4"
+                className="bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-[#72A85B]">{prog.organization}</p>
-                  <h2 className="font-display text-xl font-bold text-[#26352D]">{prog.title}</h2>
-                  <p className="text-xs font-semibold text-[#174D35]">Eligible: {prog.targetStudents}</p>
-                  <p className="text-xs sm:text-sm text-[#26352D]/80 leading-relaxed">{prog.focusAreas}</p>
-                  <p className="text-xs text-[#26352D]/70 pt-2 border-t border-[#E5E8DD]">
+                  <p className="text-xs font-semibold text-agro-gold">{prog.organization}</p>
+                  <h2 className="font-display text-xl font-bold text-agro-text">{prog.title}</h2>
+                  <p className="text-xs font-semibold text-agro-gold/90">Eligible: {prog.targetStudents}</p>
+                  <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">{prog.focusAreas}</p>
+                  <p className="text-xs text-agro-muted/90 pt-2 border-t border-agro-border">
                     {prog.verificationNote}
                   </p>
                 </div>
@@ -938,7 +938,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                   href={prog.officialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-xs font-bold self-start"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold self-start transition-colors"
                 >
                   <span>Visit Official Organization Portal</span>
                   <ExternalLink className="w-3.5 h-3.5" />

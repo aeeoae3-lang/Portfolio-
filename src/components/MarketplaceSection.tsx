@@ -180,7 +180,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
 
   return (
     <section
-      className="py-8 sm:py-12 bg-[#F5F3E8] min-h-[78vh]"
+      className="py-8 sm:py-12 bg-agro-bg text-agro-text min-h-[78vh]"
       aria-labelledby="marketplace-heading"
       data-testid="marketplace-section"
     >
@@ -191,22 +191,22 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('dashboard')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] text-xs font-bold transition-colors cursor-pointer shrink-0"
+              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
               <span>Dashboard</span>
             </button>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B]">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 Verified Public Portals &amp; Farmer Market Logs
               </p>
               <h1
                 id="marketplace-heading"
-                className="font-display text-2xl sm:text-4xl font-bold text-[#26352D]"
+                className="font-display text-2xl sm:text-4xl font-bold text-agro-text"
               >
                 {t.ecosystemHeaders.marketplaceTitle}
               </h1>
-              <p className="mt-1 text-xs sm:text-sm text-[#26352D]/75 max-w-2xl">
+              <p className="mt-1 text-xs sm:text-sm text-agro-muted max-w-2xl">
                 {t.ecosystemHeaders.marketplaceSubtitle}
               </p>
             </div>
@@ -214,10 +214,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
         </div>
 
         {/* Integrity Notice */}
-        <div className="rounded-2xl p-4 bg-white border border-[#E5E8DD] flex items-start gap-3 text-xs sm:text-sm text-[#26352D]/85">
-          <ShieldCheck className="w-5 h-5 text-[#174D35] shrink-0 mt-0.5" />
+        <div className="rounded-2xl p-4 bg-agro-card border border-agro-border flex items-start gap-3 text-xs sm:text-sm text-agro-muted">
+          <ShieldCheck className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />
           <p>
-            <strong>Verified Information Policy:</strong> Agrovya displays verified Indian Government schemes with explicit verification dates, official CACP MSP benchmarks, and direct links to official <code className="text-[#174D35] font-semibold">.gov.in</code> market portals. Local mandi comparison cards display only real APMC rates logged by you—never synthetic or guessed live quotes.
+            <strong className="text-agro-text">Verified Information Policy:</strong> Agrovya displays verified Indian Government schemes with explicit verification dates, official CACP MSP benchmarks, and direct links to official <code className="text-agro-gold font-semibold">.gov.in</code> market portals. Local mandi comparison cards display only real APMC rates logged by you—never synthetic or guessed live quotes.
           </p>
         </div>
 
@@ -242,8 +242,8 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                 data-testid={`marketplace-tab-${tab.id}`}
                 className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#174D35] text-white border-[#174D35]'
-                    : 'bg-white text-[#26352D] border-[#E5E8DD] hover:border-[#72A85B]'
+                    ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                    : 'bg-agro-card text-agro-text border-agro-border hover:border-agro-gold/60 hover:bg-agro-hover'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -260,17 +260,17 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={(e) => void handleSaveMandiRate(e)}
-              className="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-[#E5E8DD] space-y-4"
+              className="lg:col-span-5 bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold text-[#26352D]">
+                <h2 className="font-display text-lg font-bold text-agro-text">
                   {editingId ? 'Edit Logged Mandi Rate' : 'Log Observed APMC / Mandi Rate'}
                 </h2>
                 {editingId && (
                   <button
                     type="button"
                     onClick={resetMandiForm}
-                    className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
+                    className="text-xs font-bold text-agro-gold hover:underline cursor-pointer"
                   >
                     Cancel Edit
                   </button>
@@ -279,7 +279,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="mandi-crop" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="mandi-crop" className="block text-xs font-bold text-agro-muted mb-1">
                     Commodity / Crop
                   </label>
                   <input
@@ -288,11 +288,11 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     value={cropName}
                     onChange={(e) => setCropName(e.target.value)}
                     data-testid="mandi-crop-input"
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="mandi-date" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="mandi-date" className="block text-xs font-bold text-agro-muted mb-1">
                     Arrival Date
                   </label>
                   <input
@@ -300,13 +300,13 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="mandi-market" className="block text-xs font-bold text-[#26352D] mb-1">
+                <label htmlFor="mandi-market" className="block text-xs font-bold text-agro-muted mb-1">
                   APMC / Mandi Market Name
                 </label>
                 <input
@@ -317,13 +317,13 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                   onChange={(e) => setMarketName(e.target.value)}
                   placeholder="e.g., Lasalgaon APMC, Indore Mandi, Karnal"
                   data-testid="mandi-market-input"
-                  className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                  className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="mandi-district" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="mandi-district" className="block text-xs font-bold text-agro-muted mb-1">
                     District / State
                   </label>
                   <input
@@ -332,11 +332,11 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     value={stateOrDistrict}
                     onChange={(e) => setStateOrDistrict(e.target.value)}
                     placeholder="e.g., Nashik, MH"
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="mandi-source" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="mandi-source" className="block text-xs font-bold text-agro-muted mb-1">
                     Receipt / Source
                   </label>
                   <input
@@ -344,14 +344,14 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     type="text"
                     value={sourceLabel}
                     onChange={(e) => setSourceLabel(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label htmlFor="mandi-min" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="mandi-min" className="block text-xs font-bold text-agro-muted mb-1">
                     Min (₹/qtl)
                   </label>
                   <input
@@ -360,11 +360,11 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     min={0}
                     value={minPrice}
                     onChange={(e) => setMinPrice(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="mandi-modal" className="block text-xs font-bold text-[#174D35] mb-1">
+                  <label htmlFor="mandi-modal" className="block text-xs font-bold text-agro-gold mb-1">
                     Modal (₹/qtl)
                   </label>
                   <input
@@ -375,11 +375,11 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     value={modalPrice}
                     onChange={(e) => setModalPrice(e.target.value)}
                     data-testid="mandi-modal-input"
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#174D35]/40 text-sm font-bold tabular-nums"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-gold/60 text-sm text-agro-text font-bold tabular-nums focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="mandi-max" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="mandi-max" className="block text-xs font-bold text-agro-muted mb-1">
                     Max (₹/qtl)
                   </label>
                   <input
@@ -388,7 +388,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     min={0}
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
               </div>
@@ -397,7 +397,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                 type="submit"
                 disabled={saving}
                 data-testid="mandi-save-btn"
-                className="w-full py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>{saving ? 'Saving...' : editingId ? 'Update Rate Entry' : 'Save Mandi Rate'}</span>
@@ -406,9 +406,9 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
 
             <div className="lg:col-span-7 space-y-5">
               {/* Comparison Analytics Strip */}
-              <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#E5E8DD] space-y-4">
+              <div className="bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-bold text-[#26352D]">
+                  <h2 className="font-display text-lg font-bold text-agro-text">
                     Market Price Comparison ({comparison.entryCount})
                   </h2>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -417,10 +417,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                         key={crop}
                         type="button"
                         onClick={() => setMandiCropFilter(crop)}
-                        className={`px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
+                        className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                           mandiCropFilter === crop
-                            ? 'bg-[#174D35] text-white border-[#174D35]'
-                            : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD]'
+                            ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                            : 'bg-agro-surface text-agro-text border-agro-border hover:border-agro-gold/60'
                         }`}
                       >
                         {crop}
@@ -431,30 +431,30 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
 
                 {comparison.entryCount > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums">
-                    <div className="p-3.5 rounded-2xl bg-[#F5F3E8] border border-[#E5E8DD]">
-                      <span className="text-[#26352D]/65 block">Highest Modal Market</span>
-                      <strong className="text-sm text-[#174D35] block mt-0.5">
+                    <div className="p-3.5 rounded-2xl bg-agro-surface border border-agro-border">
+                      <span className="text-agro-muted block">Highest Modal Market</span>
+                      <strong className="text-sm text-agro-gold block mt-0.5">
                         {comparison.highestMarket?.marketName}
                       </strong>
-                      <span className="font-bold text-base text-[#26352D]">
+                      <span className="font-bold text-base text-agro-text">
                         ₹{comparison.highestMarket?.modalPriceInrPerQtl.toLocaleString('en-IN')}/qtl
                       </span>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#F5F3E8] border border-[#E5E8DD]">
-                      <span className="text-[#26352D]/65 block">Average Across Logs</span>
-                      <span className="font-bold text-lg text-[#26352D] block mt-1">
+                    <div className="p-3.5 rounded-2xl bg-agro-surface border border-agro-border">
+                      <span className="text-agro-muted block">Average Across Logs</span>
+                      <span className="font-bold text-lg text-agro-text block mt-1">
                         ₹{comparison.averageModalInr.toLocaleString('en-IN')}/qtl
                       </span>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-[#F5F3E8] border border-[#E5E8DD]">
-                      <span className="text-[#26352D]/65 block">Market Spread</span>
-                      <span className="font-bold text-lg text-[#174D35] block mt-1">
+                    <div className="p-3.5 rounded-2xl bg-agro-surface border border-agro-border">
+                      <span className="text-agro-muted block">Market Spread</span>
+                      <span className="font-bold text-lg text-agro-gold block mt-1">
                         ₹{comparison.spreadInr.toLocaleString('en-IN')}/qtl
                       </span>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs sm:text-sm text-[#26352D]/70">
+                  <p className="text-xs sm:text-sm text-agro-muted">
                     Log rates from nearby APMC mandis or e-NAM auction slips on the left to compare modal prices and official MSP deltas.
                   </p>
                 )}
@@ -466,27 +466,27 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                   {comparison.entriesWithSpread.map((entry) => (
                     <div
                       key={entry.id}
-                      className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="bg-agro-card rounded-2xl p-4 sm:p-5 border border-agro-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-1">
-                        <p className="text-xs text-[#72A85B] font-semibold">
+                        <p className="text-xs text-agro-gold font-semibold">
                           {entry.cropName} · {entry.stateOrDistrict} · {entry.date}
                         </p>
-                        <h3 className="font-bold text-base text-[#26352D]">{entry.marketName}</h3>
-                        <p className="text-xs text-[#26352D]/75 tabular-nums">
+                        <h3 className="font-bold text-base text-agro-text">{entry.marketName}</h3>
+                        <p className="text-xs text-agro-muted tabular-nums">
                           Range ₹{entry.minPriceInrPerQtl.toLocaleString('en-IN')} – ₹{entry.maxPriceInrPerQtl.toLocaleString('en-IN')}/qtl · {entry.sourceLabel}
                         </p>
                       </div>
 
                       <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
                         <div className="text-right tabular-nums">
-                          <span className="font-display text-lg font-bold text-[#174D35] block">
+                          <span className="font-display text-lg font-bold text-agro-gold block">
                             ₹{entry.modalPriceInrPerQtl.toLocaleString('en-IN')}/qtl
                           </span>
                           {entry.mspDeltaInr !== null && (
                             <span
                               className={`text-xs font-semibold ${
-                                entry.mspDeltaInr >= 0 ? 'text-[#174D35]' : 'text-amber-800'
+                                entry.mspDeltaInr >= 0 ? 'text-emerald-300' : 'text-amber-300'
                               }`}
                             >
                               {entry.mspDeltaInr >= 0 ? '+' : ''}₹{entry.mspDeltaInr} vs MSP
@@ -498,7 +498,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                             type="button"
                             onClick={() => startEditMandi(entry.id)}
                             aria-label={`Edit ${entry.marketName}`}
-                            className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] cursor-pointer"
+                            className="p-2 rounded-lg bg-agro-surface hover:bg-agro-hover text-agro-text hover:text-agro-gold border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -507,7 +507,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                             onClick={() => void handleDeleteMandi(entry.id, entry.marketName)}
                             aria-label={`Delete ${entry.marketName}`}
                             data-testid={`delete-mandi-${entry.id}`}
-                            className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-red-700 text-red-700 hover:text-white border border-[#E5E8DD] cursor-pointer"
+                            className="p-2 rounded-lg bg-agro-surface hover:bg-red-900 text-red-300 hover:text-white border border-agro-border transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -532,10 +532,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                   key={cat}
                   type="button"
                   onClick={() => setSchemeCategory(cat)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer ${
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                     schemeCategory === cat
-                      ? 'bg-[#174D35] text-white border-[#174D35]'
-                      : 'bg-white text-[#26352D] border-[#E5E8DD] hover:border-[#72A85B]'
+                      ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                      : 'bg-agro-card text-agro-text border-agro-border hover:border-agro-gold/60 hover:bg-agro-hover'
                   }`}
                 >
                   {cat}
@@ -547,28 +547,28 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
               {visibleSchemes.map((scheme) => (
                 <article
                   key={scheme.id}
-                  className="bg-white rounded-3xl p-6 border border-[#E5E8DD] flex flex-col justify-between gap-4"
+                  className="bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#26352D]/65">
-                      <span className="font-bold text-[#72A85B] uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-agro-muted">
+                      <span className="font-bold text-agro-gold uppercase tracking-wider">
                         {scheme.category}
                       </span>
                       <span className="tabular-nums">Verified: {scheme.lastVerifiedDate}</span>
                     </div>
-                    <h2 className="font-display text-xl font-bold text-[#26352D]">
+                    <h2 className="font-display text-xl font-bold text-agro-text">
                       {scheme.name}
                     </h2>
-                    <p className="text-xs font-semibold text-[#174D35]">{scheme.ministry}</p>
-                    <p className="text-xs sm:text-sm text-[#26352D]/85 leading-relaxed">
+                    <p className="text-xs font-semibold text-agro-gold">{scheme.ministry}</p>
+                    <p className="text-xs sm:text-sm text-agro-text/90 leading-relaxed">
                       {scheme.benefitSummary}
                     </p>
-                    <div className="pt-2 border-t border-[#E5E8DD] space-y-1 text-xs text-[#26352D]/80">
+                    <div className="pt-2 border-t border-agro-border space-y-1 text-xs text-agro-muted">
                       <p>
-                        <strong className="text-[#26352D]">Eligibility:</strong> {scheme.eligibility}
+                        <strong className="text-agro-text">Eligibility:</strong> {scheme.eligibility}
                       </p>
                       <p>
-                        <strong className="text-[#26352D]">Required Documents:</strong> {scheme.requiredDocuments}
+                        <strong className="text-agro-text">Required Documents:</strong> {scheme.requiredDocuments}
                       </p>
                     </div>
                   </div>
@@ -577,7 +577,7 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     href={scheme.officialPortalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-xs font-bold transition-colors self-start"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold transition-colors self-start"
                   >
                     <span>Official Portal ({scheme.officialPortalLabel})</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -593,19 +593,19 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
         {/* ============================================================ */}
         {activeTab === 'msp-portals' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-3xl border border-[#E5E8DD] overflow-x-auto">
-              <div className="p-5 sm:p-6 border-b border-[#E5E8DD] flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-agro-card rounded-3xl border border-agro-border overflow-x-auto">
+              <div className="p-5 sm:p-6 border-b border-agro-border flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-[#26352D]">
+                  <h2 className="font-display text-xl font-bold text-agro-text">
                     Official CACP Minimum Support Price (MSP) Reference Table
                   </h2>
-                  <p className="text-xs text-[#26352D]/70 mt-0.5">
+                  <p className="text-xs text-agro-muted mt-0.5">
                     Published statutory price floors for Fair Average Quality (FAQ) produce (Verified 2025-11-01).
                   </p>
                 </div>
               </div>
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-[#174D35] text-white">
+                <thead className="bg-agro-bg text-agro-gold border-b border-agro-border">
                   <tr>
                     <th className="p-3.5 font-bold">Commodity</th>
                     <th className="p-3.5 font-bold">Season</th>
@@ -616,14 +616,14 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                 </thead>
                 <tbody>
                   {OFFICIAL_MSP_BENCHMARKS.map((m) => (
-                    <tr key={m.id} className="border-t border-[#E5E8DD]">
-                      <td className="p-3.5 font-bold text-[#26352D]">{m.crop}</td>
-                      <td className="p-3.5">{m.season}</td>
-                      <td className="p-3.5 tabular-nums">{m.marketingSeason}</td>
-                      <td className="p-3.5 text-right font-bold text-[#174D35] tabular-nums">
+                    <tr key={m.id} className="border-t border-agro-border bg-agro-card even:bg-agro-surface">
+                      <td className="p-3.5 font-bold text-agro-text">{m.crop}</td>
+                      <td className="p-3.5 text-agro-muted">{m.season}</td>
+                      <td className="p-3.5 tabular-nums text-agro-muted">{m.marketingSeason}</td>
+                      <td className="p-3.5 text-right font-bold text-agro-gold tabular-nums">
                         ₹{m.mspInrPerQuintal.toLocaleString('en-IN')}
                       </td>
-                      <td className="p-3.5 text-[#26352D]/75">{m.varietyNote}</td>
+                      <td className="p-3.5 text-agro-muted">{m.varietyNote}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -634,20 +634,20 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
               {VERIFIED_MARKET_PORTALS.map((portal) => (
                 <article
                   key={portal.id}
-                  className="bg-white rounded-2xl p-5 border border-[#E5E8DD] flex flex-col justify-between gap-4"
+                  className="bg-agro-card rounded-2xl p-5 border border-agro-border flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-[#72A85B]">
+                    <p className="text-xs font-semibold text-agro-gold">
                       {portal.source} · {portal.publishedDate}
                     </p>
-                    <h3 className="font-display text-lg font-bold text-[#26352D]">{portal.title}</h3>
-                    <p className="text-xs text-[#26352D]/80 leading-relaxed">{portal.summary}</p>
+                    <h3 className="font-display text-lg font-bold text-agro-text">{portal.title}</h3>
+                    <p className="text-xs text-agro-muted leading-relaxed">{portal.summary}</p>
                   </div>
                   <a
                     href={portal.portalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#174D35] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-agro-gold hover:underline"
                   >
                     <span>Open Official Market Feed</span>
                     <ExternalLink className="w-3.5 h-3.5" />

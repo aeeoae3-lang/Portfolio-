@@ -83,23 +83,23 @@ export const FirestoreSyncModal: React.FC<FirestoreSyncModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Firebase Firestore Database Administration"
     >
-      <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-stone-200 overflow-hidden">
+      <div className="bg-agro-card text-agro-text rounded-3xl w-full max-w-xl shadow-2xl border border-agro-border overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 bg-[#174D35] text-white">
+        <div className="flex items-center justify-between px-6 py-4 bg-agro-bg border-b border-agro-border text-agro-text">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">
-              <Database className="w-5 h-5 text-[#D9A441]" />
+            <div className="w-9 h-9 rounded-xl bg-agro-surface border border-agro-border flex items-center justify-center">
+              <Database className="w-5 h-5 text-agro-gold" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold leading-tight">
+              <h2 className="text-base sm:text-lg font-bold leading-tight text-agro-text">
                 Firebase Firestore Administration
               </h2>
-              <p className="text-xs text-[#F5F3E8]/80">
+              <p className="text-xs text-agro-muted">
                 Primary cloud database &amp; owner catalog synchronization
               </p>
             </div>
@@ -107,7 +107,7 @@ export const FirestoreSyncModal: React.FC<FirestoreSyncModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-2 rounded-xl hover:bg-agro-hover text-agro-muted hover:text-agro-text transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -117,11 +117,11 @@ export const FirestoreSyncModal: React.FC<FirestoreSyncModalProps> = ({
         {/* Body */}
         <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
           {!isOwner ? (
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
-              <Lock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div className="text-xs sm:text-sm text-amber-900 space-y-1">
-                <p className="font-bold">Owner Authorization Required</p>
-                <p>
+            <div className="p-4 rounded-2xl bg-agro-gold/15 border border-agro-gold/45 flex items-start gap-3">
+              <Lock className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />
+              <div className="text-xs sm:text-sm text-agro-text space-y-1">
+                <p className="font-bold text-agro-gold">Owner Authorization Required</p>
+                <p className="text-agro-muted">
                   Only verified AgroVya owner accounts ({PRIMARY_OWNER_EMAIL} or {BUSINESS_CONTACT_EMAIL}) can synchronize or modify Firestore catalog records.
                 </p>
               </div>
@@ -129,28 +129,28 @@ export const FirestoreSyncModal: React.FC<FirestoreSyncModalProps> = ({
           ) : (
             <>
               {/* Project & Auth Metadata */}
-              <div className="p-4 rounded-2xl bg-[#F5F3E8] border border-[#E5E8DD] space-y-2.5">
+              <div className="p-4 rounded-2xl bg-agro-surface border border-agro-border space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#174D35]">
-                    <ShieldCheck className="w-4 h-4 text-[#72A85B]" />
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-agro-gold">
+                    <ShieldCheck className="w-4 h-4 text-agro-gold" />
                     Verified Owner Session
                   </span>
-                  <span className="text-xs font-mono text-[#26352D]/80 truncate">{userEmail}</span>
+                  <span className="text-xs font-mono text-agro-muted truncate">{userEmail}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 rounded-xl bg-white border border-[#E5E8DD]">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+                  <div className="p-2.5 rounded-xl bg-agro-card border border-agro-border">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-agro-muted block">
                       GCP / Firebase Project
                     </span>
-                    <span className="font-mono font-semibold text-stone-800 break-all">
+                    <span className="font-mono font-semibold text-agro-text break-all">
                       {projectId}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-[#E5E8DD]">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 block">
+                  <div className="p-2.5 rounded-xl bg-agro-card border border-agro-border">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-agro-muted block">
                       Firestore Database ID
                     </span>
-                    <span className="font-mono font-semibold text-stone-800 break-all">
+                    <span className="font-mono font-semibold text-agro-text break-all">
                       {databaseId}
                     </span>
                   </div>
@@ -159,35 +159,35 @@ export const FirestoreSyncModal: React.FC<FirestoreSyncModalProps> = ({
 
               {/* Live Catalog Counts */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
-                  <p className="text-xl font-extrabold text-emerald-900">{crops.length}</p>
-                  <p className="text-[11px] font-semibold text-emerald-700">Crops</p>
+                <div className="p-3 rounded-2xl bg-agro-surface border border-agro-border text-center">
+                  <p className="text-xl font-extrabold text-agro-gold">{crops.length}</p>
+                  <p className="text-[11px] font-semibold text-agro-muted">Crops</p>
                 </div>
-                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-center">
-                  <p className="text-xl font-extrabold text-amber-900">{pests.length}</p>
-                  <p className="text-[11px] font-semibold text-amber-700">Pests</p>
+                <div className="p-3 rounded-2xl bg-agro-surface border border-agro-border text-center">
+                  <p className="text-xl font-extrabold text-agro-gold">{pests.length}</p>
+                  <p className="text-[11px] font-semibold text-agro-muted">Pests</p>
                 </div>
-                <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-center">
-                  <p className="text-xl font-extrabold text-rose-900">{diseases.length}</p>
-                  <p className="text-[11px] font-semibold text-rose-700">Diseases</p>
+                <div className="p-3 rounded-2xl bg-agro-surface border border-agro-border text-center">
+                  <p className="text-xl font-extrabold text-agro-gold">{diseases.length}</p>
+                  <p className="text-[11px] font-semibold text-agro-muted">Diseases</p>
                 </div>
-                <div className="p-3 rounded-2xl bg-sky-50 border border-sky-200 text-center">
-                  <p className="text-xl font-extrabold text-sky-900">{tips.length}</p>
-                  <p className="text-[11px] font-semibold text-sky-700">Farming Tips</p>
+                <div className="p-3 rounded-2xl bg-agro-surface border border-agro-border text-center">
+                  <p className="text-xl font-extrabold text-agro-gold">{tips.length}</p>
+                  <p className="text-[11px] font-semibold text-agro-muted">Farming Tips</p>
                 </div>
               </div>
 
               {/* Status feedback */}
               {connectionState === 'ok' && (
-                <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900 flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div className="p-3.5 rounded-2xl bg-agro-surface border border-agro-gold/50 text-xs sm:text-sm text-agro-text flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-agro-gold shrink-0" />
                   <span>Firestore database connection verified and active.</span>
                 </div>
               )}
 
               {connectionState === 'degraded' && (
-                <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-2xl bg-agro-gold/15 border border-agro-gold/45 text-xs sm:text-sm text-agro-text flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
                   <span>
                     {isFirestoreQuotaExhausted()
                       ? 'Firestore daily free-tier read quota reached for this session; local server catalog and IndexedDB persistence remain active.'
@@ -197,16 +197,16 @@ export const FirestoreSyncModal: React.FC<FirestoreSyncModalProps> = ({
               )}
 
               {summary && (
-                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 space-y-1">
-                  <div className="flex items-center gap-2 font-bold text-emerald-800">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <div className="p-4 rounded-2xl bg-agro-surface border border-agro-gold/50 text-xs sm:text-sm text-agro-text space-y-1">
+                  <div className="flex items-center gap-2 font-bold text-agro-gold">
+                    <CheckCircle2 className="w-4 h-4 text-agro-gold" />
                     <span>
                       {summary.stoppedByQuota
                         ? 'Partial Firestore Sync Completed (Quota Cap Reached)'
                         : 'Firestore Catalog Sync Complete'}
                     </span>
                   </div>
-                  <p>
+                  <p className="text-agro-muted">
                     Upserted {summary.cropsSynced} crops, {summary.pestsSynced} pests,{' '}
                     {summary.diseasesSynced} diseases, and {summary.tipsSynced} farming guides to Firestore.
                   </p>
@@ -214,8 +214,8 @@ export const FirestoreSyncModal: React.FC<FirestoreSyncModalProps> = ({
               )}
 
               {errorMsg && (
-                <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-800 flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-2xl bg-red-950/60 border border-red-400/45 text-xs sm:text-sm text-red-100 flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
                   <span>{errorMsg}</span>
                 </div>
               )}
@@ -226,18 +226,18 @@ export const FirestoreSyncModal: React.FC<FirestoreSyncModalProps> = ({
                   type="button"
                   onClick={handleTestConnection}
                   disabled={isTesting || isSyncing}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-agro-surface hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  <RefreshCw className={`w-4 h-4 ${isTesting ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-4 h-4 text-agro-gold ${isTesting ? 'animate-spin' : ''}`} />
                   <span>{isTesting ? 'Checking Connection...' : 'Verify Firestore Health'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleSyncCatalog}
                   disabled={isSyncing || isTesting}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  <CloudUpload className="w-4 h-4 text-[#D9A441]" />
+                  <CloudUpload className="w-4 h-4" />
                   <span>{isSyncing ? 'Syncing to Firestore...' : 'Push Full Catalog to Firestore'}</span>
                 </button>
               </div>

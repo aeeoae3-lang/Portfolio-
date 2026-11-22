@@ -283,7 +283,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
   const renderRecordList = (items: FarmRecord[], emptyLabel: string) => {
     if (items.length === 0) {
       return (
-        <div className="bg-white rounded-2xl p-8 text-center border border-[#E5E8DD] text-sm text-[#26352D]/70">
+        <div className="bg-agro-card rounded-2xl p-8 text-center border border-agro-border text-sm text-agro-muted">
           {emptyLabel}
         </div>
       );
@@ -293,11 +293,11 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
         {items.map((rec) => (
           <div
             key={rec.id}
-            className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD] flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+            className="bg-agro-card rounded-2xl p-4 sm:p-5 border border-agro-border flex flex-col sm:flex-row sm:items-start justify-between gap-4"
           >
             <div className="space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#26352D]/65">
-                <span className="font-bold uppercase tracking-wider text-[#174D35]">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-agro-muted">
+                <span className="font-bold uppercase tracking-wider text-agro-gold">
                   {rec.recordType.replace('_', ' ')}
                 </span>
                 <span aria-hidden="true">·</span>
@@ -305,17 +305,17 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{rec.date}</span>
                 <span aria-hidden="true">·</span>
-                <span className="font-semibold text-[#26352D]">{rec.status}</span>
+                <span className="font-semibold text-agro-text">{rec.status}</span>
               </div>
-              <h3 className="text-base font-bold text-[#26352D]">{rec.title}</h3>
+              <h3 className="text-base font-bold text-agro-text">{rec.title}</h3>
               {rec.notes && (
-                <p className="text-xs sm:text-sm text-[#26352D]/80 leading-relaxed">{rec.notes}</p>
+                <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">{rec.notes}</p>
               )}
             </div>
 
             <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
               {rec.amountInr > 0 && (
-                <span className="font-display text-base font-bold text-[#174D35] tabular-nums">
+                <span className="font-display text-base font-bold text-agro-gold tabular-nums">
                   {rec.recordType === 'rotation'
                     ? `Score ${rec.amountInr}/100`
                     : `₹${rec.amountInr.toLocaleString('en-IN')}`}
@@ -327,7 +327,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                   onClick={() => startEditRecord(rec)}
                   aria-label={`Edit ${rec.title}`}
                   data-testid={`edit-farm-record-${rec.id}`}
-                  className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] transition-colors cursor-pointer"
+                  className="p-2 rounded-lg bg-agro-surface hover:bg-agro-hover text-agro-gold border border-agro-border transition-colors cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
@@ -336,7 +336,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                   onClick={() => void handleDeleteRecord(rec)}
                   aria-label={`Delete ${rec.title}`}
                   data-testid={`delete-farm-record-${rec.id}`}
-                  className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-red-700 text-red-700 hover:text-white border border-[#E5E8DD] transition-colors cursor-pointer"
+                  className="p-2 rounded-lg bg-agro-surface hover:bg-red-900 text-red-300 hover:text-white border border-agro-border transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -350,7 +350,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
 
   return (
     <section
-      className="py-8 sm:py-12 bg-[#F5F3E8] min-h-[78vh]"
+      className="py-8 sm:py-12 bg-agro-bg text-agro-text min-h-[78vh]"
       aria-labelledby="smart-farming-heading"
       data-testid="smart-farming-section"
     >
@@ -361,38 +361,38 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('dashboard')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] text-xs font-bold transition-colors cursor-pointer shrink-0"
+              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
               <span>Dashboard</span>
             </button>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B]">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 Farm Operations, Rotation &amp; Economics
               </p>
               <h1
                 id="smart-farming-heading"
-                className="font-display text-2xl sm:text-4xl font-bold text-[#26352D]"
+                className="font-display text-2xl sm:text-4xl font-bold text-agro-text"
               >
                 {t.ecosystemHeaders.smartFarmingTitle}
               </h1>
-              <p className="mt-1 text-xs sm:text-sm text-[#26352D]/75 max-w-2xl">
+              <p className="mt-1 text-xs sm:text-sm text-agro-muted max-w-2xl">
                 {t.ecosystemHeaders.smartFarmingSubtitle}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl px-4 py-2.5 border border-[#E5E8DD] text-xs flex items-center gap-4 shrink-0 tabular-nums">
+          <div className="bg-agro-card rounded-2xl px-4 py-2.5 border border-agro-border text-xs flex items-center gap-4 shrink-0 tabular-nums">
             <div>
-              <span className="text-[#26352D]/65 block">Total Expenses</span>
-              <span className="font-bold text-sm text-[#174D35]">
+              <span className="text-agro-muted block">Total Expenses</span>
+              <span className="font-bold text-sm text-agro-gold">
                 ₹{summary.totalExpenseInr.toLocaleString('en-IN')}
               </span>
             </div>
-            <div className="h-7 w-px bg-[#E5E8DD]" />
+            <div className="h-7 w-px bg-agro-border" />
             <div>
-              <span className="text-[#26352D]/65 block">Saved Records</span>
-              <span className="font-bold text-sm text-[#26352D]">
+              <span className="text-agro-muted block">Saved Records</span>
+              <span className="font-bold text-sm text-agro-text">
                 {farmRecords.filter((r) => r.recordType !== 'mandi_log').length}
               </span>
             </div>
@@ -428,8 +428,8 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                 data-testid={`smart-tab-${tab.id}`}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#174D35] text-white border-[#174D35]'
-                    : 'bg-white text-[#26352D] border-[#E5E8DD] hover:border-[#72A85B]'
+                    ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                    : 'bg-agro-card text-agro-text border-agro-border hover:bg-agro-hover hover:border-agro-gold/60'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -451,10 +451,10 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                   activeTab === 'diary' ? 'diary' : activeTab === 'expenses' ? 'expense' : 'calendar'
                 )
               }
-              className="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-[#E5E8DD] space-y-4"
+              className="lg:col-span-5 bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold text-[#26352D]">
+                <h2 className="font-display text-lg font-bold text-agro-text">
                   {editingId
                     ? 'Edit Farm Entry'
                     : activeTab === 'diary'
@@ -467,7 +467,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                   <button
                     type="button"
                     onClick={() => resetRecordForm()}
-                    className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
+                    className="text-xs font-bold text-agro-gold hover:underline cursor-pointer"
                   >
                     Cancel Edit
                   </button>
@@ -475,7 +475,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
               </div>
 
               <div>
-                <label htmlFor="sf-title" className="block text-xs font-bold text-[#26352D] mb-1">
+                <label htmlFor="sf-title" className="block text-xs font-bold text-agro-text mb-1">
                   {activeTab === 'expenses'
                     ? 'Expense Item / Input Name'
                     : activeTab === 'calendar'
@@ -496,13 +496,13 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                         ? 'e.g., CRI Stage Irrigation'
                         : 'e.g., Wheat Seed Sowing Plot B'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D] focus:outline-hidden focus:border-[#174D35] focus:bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="sf-crop" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="sf-crop" className="block text-xs font-bold text-agro-text mb-1">
                     Crop
                   </label>
                   <input
@@ -511,7 +511,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                     list="sf-crop-list"
                     value={cropName}
                     onChange={(e) => setCropName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D] focus:outline-hidden focus:border-[#174D35]"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   />
                   <datalist id="sf-crop-list">
                     {crops.slice(0, 80).map((c) => (
@@ -520,7 +520,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                   </datalist>
                 </div>
                 <div>
-                  <label htmlFor="sf-date" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="sf-date" className="block text-xs font-bold text-agro-text mb-1">
                     Date
                   </label>
                   <input
@@ -528,21 +528,21 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D] focus:outline-hidden focus:border-[#174D35]"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="sf-season" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="sf-season" className="block text-xs font-bold text-agro-text mb-1">
                     Season
                   </label>
                   <select
                     id="sf-season"
                     value={season}
                     onChange={(e) => setSeason(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D] focus:outline-hidden focus:border-[#174D35]"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   >
                     <option value="Kharif">Kharif</option>
                     <option value="Rabi">Rabi</option>
@@ -553,7 +553,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
 
                 {activeTab === 'expenses' ? (
                   <div>
-                    <label htmlFor="sf-amount" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="sf-amount" className="block text-xs font-bold text-agro-text mb-1">
                       Cost (₹ INR)
                     </label>
                     <input
@@ -564,19 +564,19 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                       value={amountInr}
                       onChange={(e) => setAmountInr(e.target.value)}
                       data-testid="smart-record-amount-input"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D] tabular-nums focus:outline-hidden focus:border-[#174D35]"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                 ) : (
                   <div>
-                    <label htmlFor="sf-status" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="sf-status" className="block text-xs font-bold text-agro-text mb-1">
                       Status
                     </label>
                     <select
                       id="sf-status"
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D] focus:outline-hidden focus:border-[#174D35]"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                     >
                       <option value="Planned">Planned</option>
                       <option value="In Progress">In Progress</option>
@@ -587,7 +587,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
               </div>
 
               <div>
-                <label htmlFor="sf-notes" className="block text-xs font-bold text-[#26352D] mb-1">
+                <label htmlFor="sf-notes" className="block text-xs font-bold text-agro-text mb-1">
                   Field Notes / Quantity Details
                 </label>
                 <textarea
@@ -596,7 +596,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Enter plot block, labour count, weather condition, or input brand..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D] focus:outline-hidden focus:border-[#174D35] resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold resize-none"
                 />
               </div>
 
@@ -604,7 +604,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                 type="submit"
                 disabled={saving}
                 data-testid="smart-record-save-btn"
-                className="w-full py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>{saving ? 'Saving...' : editingId ? 'Update Record' : 'Save Farm Record'}</span>
@@ -613,13 +613,13 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
 
             <div className="lg:col-span-7 space-y-4">
               {activeTab === 'expenses' && summary.byCrop.length > 0 && (
-                <div className="bg-white rounded-2xl p-5 border border-[#E5E8DD] space-y-3">
-                  <h3 className="text-sm font-bold text-[#174D35]">Expense Breakdown by Crop</h3>
+                <div className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-3">
+                  <h3 className="text-sm font-bold text-agro-gold">Expense Breakdown by Crop</h3>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {summary.byCrop.map((item) => (
-                      <div key={item.cropName} className="rounded-xl p-3 bg-[#F5F3E8] border border-[#E5E8DD]">
-                        <p className="text-xs text-[#26352D]/70 truncate">{item.cropName}</p>
-                        <p className="font-bold text-sm text-[#26352D] tabular-nums">
+                      <div key={item.cropName} className="rounded-xl p-3 bg-agro-surface border border-agro-border">
+                        <p className="text-xs text-agro-muted truncate">{item.cropName}</p>
+                        <p className="font-bold text-sm text-agro-text tabular-nums">
                           ₹{item.totalInr.toLocaleString('en-IN')}
                         </p>
                       </div>
@@ -647,14 +647,14 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
         {/* ============================================================ */}
         {activeTab === 'profit' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-4">
-              <h2 className="font-display text-xl font-bold text-[#26352D]">
+            <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+              <h2 className="font-display text-xl font-bold text-agro-text">
                 Seasonal Crop Profit &amp; Benefit-Cost Calculator
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label htmlFor="profit-crop" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="profit-crop" className="block text-xs font-bold text-agro-text mb-1">
                     Crop Name
                   </label>
                   <input
@@ -662,11 +662,11 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                     type="text"
                     value={profitCrop}
                     onChange={(e) => setProfitCrop(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="profit-area" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="profit-area" className="block text-xs font-bold text-agro-text mb-1">
                     Cultivated Area
                   </label>
                   <input
@@ -676,18 +676,18 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                     step="0.1"
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="profit-unit" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="profit-unit" className="block text-xs font-bold text-agro-text mb-1">
                     Unit
                   </label>
                   <select
                     id="profit-unit"
                     value={areaUnit}
                     onChange={(e) => setAreaUnit(e.target.value as 'acre' | 'hectare')}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   >
                     <option value="acre">Acres</option>
                     <option value="hectare">Hectares</option>
@@ -697,7 +697,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="profit-yield" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="profit-yield" className="block text-xs font-bold text-agro-text mb-1">
                     Expected Yield (Quintals / Acre)
                   </label>
                   <input
@@ -707,11 +707,11 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                     step="0.5"
                     value={yieldPerAcre}
                     onChange={(e) => setYieldPerAcre(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="profit-price" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="profit-price" className="block text-xs font-bold text-agro-text mb-1">
                     Expected Market Rate (₹ / Quintal)
                   </label>
                   <input
@@ -721,13 +721,13 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                     step="10"
                     value={pricePerQtl}
                     onChange={(e) => setPricePerQtl(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                    className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#E5E8DD]">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#174D35] mb-3">
+              <div className="pt-2 border-t border-agro-border">
+                <p className="text-xs font-bold uppercase tracking-wider text-agro-gold mb-3">
                   Total Input &amp; Cultivation Costs (₹ for entire plot)
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -740,7 +740,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                     { id: 'c-other', label: 'Harvest & Misc (₹)', val: otherCost, set: setOtherCost }
                   ].map((field) => (
                     <div key={field.id}>
-                      <label htmlFor={field.id} className="block text-xs font-semibold text-[#26352D]/80 mb-1">
+                      <label htmlFor={field.id} className="block text-xs font-semibold text-agro-muted mb-1">
                         {field.label}
                       </label>
                       <input
@@ -749,7 +749,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                         min={0}
                         value={field.val}
                         onChange={(e) => field.set(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                        className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                       />
                     </div>
                   ))}
@@ -757,46 +757,46 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-5" data-testid="profit-result-card">
+            <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-5" data-testid="profit-result-card">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#72A85B]">
+                <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
                   Projected Financial Outcome
                 </p>
                 <p
                   className={`mt-1 font-display text-3xl sm:text-4xl font-bold tabular-nums ${
-                    profitResult.profitable ? 'text-[#174D35]' : 'text-red-700'
+                    profitResult.profitable ? 'text-agro-gold' : 'text-red-300'
                   }`}
                 >
                   ₹{profitResult.netProfitInr.toLocaleString('en-IN')}
                 </p>
-                <p className="text-xs text-[#26352D]/70 mt-0.5">
+                <p className="text-xs text-agro-muted mt-0.5">
                   Net {profitResult.profitable ? 'Profit' : 'Loss'} · ROI {profitResult.roiPercent}% · BCR{' '}
                   {profitResult.benefitCostRatio}:1
                 </p>
               </div>
 
               <dl className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-[#F5F3E8] border border-[#E5E8DD]">
-                  <dt className="text-[#26352D]/65">Gross Revenue</dt>
-                  <dd className="font-bold text-sm text-[#26352D] mt-0.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-agro-surface border border-agro-border">
+                  <dt className="text-agro-muted">Gross Revenue</dt>
+                  <dd className="font-bold text-sm text-agro-text mt-0.5 tabular-nums">
                     ₹{profitResult.grossRevenueInr.toLocaleString('en-IN')}
                   </dd>
                 </div>
-                <div className="p-3 rounded-xl bg-[#F5F3E8] border border-[#E5E8DD]">
-                  <dt className="text-[#26352D]/65">Total Input Cost</dt>
-                  <dd className="font-bold text-sm text-[#26352D] mt-0.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-agro-surface border border-agro-border">
+                  <dt className="text-agro-muted">Total Input Cost</dt>
+                  <dd className="font-bold text-sm text-agro-text mt-0.5 tabular-nums">
                     ₹{profitResult.totalCostInr.toLocaleString('en-IN')}
                   </dd>
                 </div>
-                <div className="p-3 rounded-xl bg-[#F5F3E8] border border-[#E5E8DD]">
-                  <dt className="text-[#26352D]/65">Break-Even Yield</dt>
-                  <dd className="font-bold text-sm text-[#174D35] mt-0.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-agro-surface border border-agro-border">
+                  <dt className="text-agro-muted">Break-Even Yield</dt>
+                  <dd className="font-bold text-sm text-agro-gold mt-0.5 tabular-nums">
                     {profitResult.breakEvenYieldQuintals} qtl
                   </dd>
                 </div>
-                <div className="p-3 rounded-xl bg-[#F5F3E8] border border-[#E5E8DD]">
-                  <dt className="text-[#26352D]/65">Production Cost / qtl</dt>
-                  <dd className="font-bold text-sm text-[#26352D] mt-0.5 tabular-nums">
+                <div className="p-3 rounded-xl bg-agro-surface border border-agro-border">
+                  <dt className="text-agro-muted">Production Cost / qtl</dt>
+                  <dd className="font-bold text-sm text-agro-text mt-0.5 tabular-nums">
                     ₹{profitResult.costPerQuintalInr.toLocaleString('en-IN')}
                   </dd>
                 </div>
@@ -807,7 +807,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                 disabled={saving}
                 onClick={() => void handleSaveProfitPlan()}
                 data-testid="save-profit-plan-btn"
-                className="w-full py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-sm font-bold cursor-pointer transition-colors"
+                className="w-full py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-sm font-bold cursor-pointer transition-colors"
               >
                 Save Projection to Farm Records
               </button>
@@ -820,11 +820,11 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
         {/* ============================================================ */}
         {activeTab === 'rotation' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-4">
-              <h2 className="font-display text-xl font-bold text-[#26352D]">
+            <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+              <h2 className="font-display text-xl font-bold text-agro-text">
                 3-Season Botanical Crop Rotation Checker
               </h2>
-              <p className="text-xs text-[#26352D]/75">
+              <p className="text-xs text-agro-muted">
                 Evaluate botanical family diversity, biological nitrogen fixation, and root-zone alternation before finalizing annual sowing plans.
               </p>
 
@@ -834,14 +834,14 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                 { id: 'rot-zaid', label: '3. Zaid / Summer Catch Crop (Optional)', val: zaidCrop, set: setZaidCrop, allowEmpty: true }
               ].map((slot) => (
                 <div key={slot.id}>
-                  <label htmlFor={slot.id} className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor={slot.id} className="block text-xs font-bold text-agro-text mb-1">
                     {slot.label}
                   </label>
                   <select
                     id={slot.id}
                     value={slot.val}
                     onChange={(e) => slot.set(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   >
                     {slot.allowEmpty && <option value="">None (Fallow / Green Manure)</option>}
                     {ROTATION_CROP_PROFILES.map((p) => (
@@ -858,25 +858,25 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                 disabled={saving}
                 onClick={() => void handleSaveRotationPlan()}
                 data-testid="save-rotation-plan-btn"
-                className="w-full py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] text-white text-sm font-bold cursor-pointer transition-colors"
+                className="w-full py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-sm font-bold cursor-pointer transition-colors"
               >
                 Save Rotation Plan
               </button>
             </div>
 
-            <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-5" data-testid="rotation-evaluation-result">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5E8DD]">
+            <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-5" data-testid="rotation-evaluation-result">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-agro-border">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#72A85B]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
                     Agronomic Rotation Rating
                   </p>
-                  <h3 className="font-display text-2xl font-bold text-[#26352D]">
+                  <h3 className="font-display text-2xl font-bold text-agro-text">
                     {rotationEval.rating}
                   </h3>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-[#26352D]/65 block">Rotation Balance Index</span>
-                  <span className="font-display text-3xl font-bold text-[#174D35] tabular-nums">
+                  <span className="text-xs text-agro-muted block">Rotation Balance Index</span>
+                  <span className="font-display text-3xl font-bold text-agro-gold tabular-nums">
                     {rotationEval.score}/100
                   </span>
                 </div>
@@ -884,12 +884,12 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
 
               {rotationEval.benefits.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#174D35]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
                     Agronomic Advantages
                   </p>
                   {rotationEval.benefits.map((b, i) => (
-                    <div key={i} className="flex items-start gap-2 text-xs sm:text-sm text-[#26352D]/85">
-                      <CheckCircle2 className="w-4 h-4 text-[#72A85B] shrink-0 mt-0.5" />
+                    <div key={i} className="flex items-start gap-2 text-xs sm:text-sm text-agro-text/90">
+                      <CheckCircle2 className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
                       <span>{b}</span>
                     </div>
                   ))}
@@ -898,12 +898,12 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
 
               {rotationEval.warnings.length > 0 && (
                 <div className="space-y-2 pt-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#9a6b15]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
                     Pest &amp; Nutrient Cautions
                   </p>
                   {rotationEval.warnings.map((w, i) => (
-                    <div key={i} className="flex items-start gap-2 text-xs sm:text-sm text-[#26352D]/85">
-                      <AlertTriangle className="w-4 h-4 text-[#D9A441] shrink-0 mt-0.5" />
+                    <div key={i} className="flex items-start gap-2 text-xs sm:text-sm text-agro-text/90">
+                      <AlertTriangle className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
                       <span>{w}</span>
                     </div>
                   ))}
@@ -918,32 +918,32 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
         {/* ============================================================ */}
         {activeTab === 'varieties' && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl p-4 border border-[#E5E8DD] flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-agro-card rounded-2xl p-4 border border-agro-border flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {varietyCrops.map((vc) => (
                   <button
                     key={vc}
                     type="button"
                     onClick={() => setVarietyCropFilter(vc)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border transition-colors ${
                       varietyCropFilter === vc
-                        ? 'bg-[#174D35] text-white border-[#174D35]'
-                        : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD]'
+                        ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                        : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
                     }`}
                   >
                     {vc}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-[#26352D]/70">
+              <p className="text-xs text-agro-muted">
                 Select up to 3 varieties below to compare side by side
               </p>
             </div>
 
             {comparedVarieties.length > 0 && (
-              <div className="bg-white rounded-3xl border border-[#E5E8DD] overflow-x-auto">
+              <div className="bg-agro-card rounded-3xl border border-agro-border overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm">
-                  <thead className="bg-[#174D35] text-white">
+                  <thead className="bg-agro-bg text-agro-gold border-b border-agro-border">
                     <tr>
                       <th className="p-3.5 font-bold">Variety</th>
                       <th className="p-3.5 font-bold">Crop &amp; Season</th>
@@ -954,14 +954,14 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                   </thead>
                   <tbody>
                     {comparedVarieties.map((v) => (
-                      <tr key={v.id} className="border-t border-[#E5E8DD]">
-                        <td className="p-3.5 font-bold text-[#174D35]">{v.varietyName}</td>
-                        <td className="p-3.5">
+                      <tr key={v.id} className="border-t border-agro-border bg-agro-card even:bg-agro-surface">
+                        <td className="p-3.5 font-bold text-agro-gold">{v.varietyName}</td>
+                        <td className="p-3.5 text-agro-text">
                           {v.crop} · {v.season}
                         </td>
-                        <td className="p-3.5 tabular-nums">{v.maturityDays}</td>
-                        <td className="p-3.5 font-semibold tabular-nums">{v.potentialYieldQtlPerHa}</td>
-                        <td className="p-3.5 text-[#26352D]/85">
+                        <td className="p-3.5 tabular-nums text-agro-text">{v.maturityDays}</td>
+                        <td className="p-3.5 font-semibold tabular-nums text-agro-text">{v.potentialYieldQtlPerHa}</td>
+                        <td className="p-3.5 text-agro-muted">
                           {v.resistanceHighlights} — {v.keyTrait}
                         </td>
                       </tr>
@@ -977,30 +977,30 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                 return (
                   <div
                     key={v.id}
-                    className={`bg-white rounded-2xl p-5 border flex flex-col justify-between gap-4 ${
-                      selected ? 'border-[#174D35]' : 'border-[#E5E8DD]'
+                    className={`bg-agro-card rounded-2xl p-5 border flex flex-col justify-between gap-4 transition-colors ${
+                      selected ? 'border-agro-gold' : 'border-agro-border'
                     }`}
                   >
                     <div className="space-y-1.5">
-                      <p className="text-xs font-semibold text-[#72A85B]">
+                      <p className="text-xs font-semibold text-agro-gold">
                         {v.crop} · {v.season}
                       </p>
-                      <h3 className="font-bold text-base text-[#26352D]">{v.varietyName}</h3>
-                      <p className="text-xs text-[#26352D]/75">
-                        <strong>Maturity:</strong> {v.maturityDays}
+                      <h3 className="font-bold text-base text-agro-text">{v.varietyName}</h3>
+                      <p className="text-xs text-agro-muted">
+                        <strong className="text-agro-text">Maturity:</strong> {v.maturityDays}
                       </p>
-                      <p className="text-xs text-[#26352D]/75">
-                        <strong>Yield:</strong> {v.potentialYieldQtlPerHa}
+                      <p className="text-xs text-agro-muted">
+                        <strong className="text-agro-text">Yield:</strong> {v.potentialYieldQtlPerHa}
                       </p>
-                      <p className="text-xs text-[#26352D]/75">{v.suitableRegions}</p>
+                      <p className="text-xs text-agro-muted">{v.suitableRegions}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => toggleCompareVariety(v.id)}
                       className={`w-full py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
                         selected
-                          ? 'bg-[#174D35] text-white border-[#174D35]'
-                          : 'bg-[#F5F3E8] text-[#174D35] border-[#E5E8DD] hover:bg-[#174D35]/10'
+                          ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                          : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
                       }`}
                     >
                       {selected ? 'Selected for Comparison' : 'Compare Variety'}
@@ -1017,7 +1017,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
         {/* ============================================================ */}
         {activeTab === 'records' && (
           <div className="space-y-4">
-            <div className="bg-white rounded-2xl p-4 border border-[#E5E8DD] flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-agro-card rounded-2xl p-4 border border-agro-border flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
@@ -1033,17 +1033,17 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                     key={f.id}
                     type="button"
                     onClick={() => setRecordFilter(f.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border transition-colors ${
                       recordFilter === f.id
-                        ? 'bg-[#174D35] text-white border-[#174D35]'
-                        : 'bg-[#F5F3E8] text-[#26352D] border-[#E5E8DD]'
+                        ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                        : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
                     }`}
                   >
                     {f.label}
                   </button>
                 ))}
               </div>
-              <span className="text-xs font-semibold text-[#26352D]/70 tabular-nums">
+              <span className="text-xs font-semibold text-agro-muted tabular-nums">
                 {filteredRecords.length} record(s)
               </span>
             </div>

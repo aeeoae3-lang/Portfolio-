@@ -304,7 +304,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col bg-stone-950/95 select-none"
+      className="fixed inset-0 z-[70] flex flex-col bg-agro-bg/95 select-none"
       role="dialog"
       aria-modal="true"
       aria-label={`Fullscreen gallery for ${title}`}
@@ -318,36 +318,36 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
       }}
     >
       {/* Top Toolbar */}
-      <div className="relative z-20 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 bg-gradient-to-b from-black/80 to-transparent">
+      <div className="relative z-20 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 bg-gradient-to-b from-agro-bg via-agro-bg/80 to-transparent">
         <div className="min-w-0 flex items-center gap-2.5 flex-wrap">
           {badge && (
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-agro-gold text-agro-bg text-[11px] font-bold shrink-0">
               {badge}
             </span>
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-xl font-black text-white truncate">
+              <h2 className="text-base sm:text-xl font-black text-agro-text truncate">
                 {title}
               </h2>
               {hasMultiple && (
                 <span
                   data-testid="gallery-counter"
-                  className="px-2 py-0.5 rounded-md bg-white/15 text-emerald-200 text-xs font-bold tabular-nums shrink-0"
+                  className="px-2 py-0.5 rounded-md bg-agro-surface border border-agro-border text-agro-gold text-xs font-bold tabular-nums shrink-0"
                 >
                   {safeIndex + 1} / {slides.length}
                 </span>
               )}
             </div>
             {(activeSlide?.caption || subtitle) && (
-              <p className="text-xs sm:text-sm text-emerald-300 truncate flex items-center gap-1.5">
+              <p className="text-xs sm:text-sm text-agro-gold truncate flex items-center gap-1.5">
                 {activeSlide?.caption && (
-                  <span data-testid="gallery-caption" className="font-bold not-italic text-white">
+                  <span data-testid="gallery-caption" className="font-bold not-italic text-agro-text">
                     {activeSlide.caption}
                   </span>
                 )}
-                {activeSlide?.caption && subtitle && <span className="text-stone-500">·</span>}
-                {subtitle && <span className="italic font-serif">{subtitle}</span>}
+                {activeSlide?.caption && subtitle && <span className="text-agro-muted">·</span>}
+                {subtitle && <span className="italic font-serif text-agro-muted">{subtitle}</span>}
               </p>
             )}
           </div>
@@ -358,7 +358,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
             <button
               type="button"
               onClick={onOpenDetails}
-              className="px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-md cursor-pointer"
+              className="px-3 sm:px-3.5 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-md cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">View Crop Info</span>
@@ -368,7 +368,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 sm:px-3.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1.5 backdrop-blur-md border border-white/20 transition-colors cursor-pointer"
+            className="p-2 sm:px-3.5 sm:py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text text-xs font-bold flex items-center gap-1.5 backdrop-blur-md border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer"
             aria-label="Close zoomed photo"
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -406,7 +406,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
               handlePrev();
             }}
             aria-label="Previous photo"
-            className="absolute left-2 sm:left-5 z-20 p-2.5 sm:p-3 rounded-full bg-black/55 hover:bg-emerald-600 text-white border border-white/20 backdrop-blur-md shadow-xl transition-colors cursor-pointer"
+            className="absolute left-2 sm:left-5 z-20 p-2.5 sm:p-3 rounded-full bg-agro-card/90 hover:bg-agro-gold text-agro-text hover:text-agro-bg border border-agro-border backdrop-blur-md shadow-xl transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
@@ -435,7 +435,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
               handleNext();
             }}
             aria-label="Next photo"
-            className="absolute right-2 sm:right-5 z-20 p-2.5 sm:p-3 rounded-full bg-black/55 hover:bg-emerald-600 text-white border border-white/20 backdrop-blur-md shadow-xl transition-colors cursor-pointer"
+            className="absolute right-2 sm:right-5 z-20 p-2.5 sm:p-3 rounded-full bg-agro-card/90 hover:bg-agro-gold text-agro-text hover:text-agro-bg border border-agro-border backdrop-blur-md shadow-xl transition-colors cursor-pointer"
           >
             <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
           </button>
@@ -443,9 +443,9 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
       </div>
 
       {/* Bottom Controls, Caption Notes & Thumbnail Strip */}
-      <div className="relative z-20 px-4 py-3 sm:py-4 bg-gradient-to-t from-black/90 via-black/75 to-transparent flex flex-col items-center gap-2.5">
+      <div className="relative z-20 px-4 py-3 sm:py-4 bg-gradient-to-t from-agro-bg via-agro-bg/85 to-transparent flex flex-col items-center gap-2.5">
         {activeSlide?.notes && (
-          <p className="text-xs sm:text-sm text-stone-200 text-center max-w-2xl px-3">
+          <p className="text-xs sm:text-sm text-agro-text text-center max-w-2xl px-3">
             {activeSlide.notes}
           </p>
         )}
@@ -467,8 +467,8 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
                   aria-selected={isCurrent}
                   className={`relative w-12 h-10 sm:w-14 sm:h-11 rounded-lg overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
                     isCurrent
-                      ? 'border-emerald-400 ring-2 ring-emerald-400/40 scale-105'
-                      : 'border-white/20 opacity-60 hover:opacity-100'
+                      ? 'border-agro-gold ring-2 ring-agro-gold/40 scale-105'
+                      : 'border-agro-border opacity-60 hover:opacity-100'
                   }`}
                 >
                   <img
@@ -486,19 +486,19 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-          <div className="inline-flex items-center gap-1.5 bg-stone-900/90 border border-white/15 rounded-2xl p-1.5 shadow-xl backdrop-blur-md">
+          <div className="inline-flex items-center gap-1.5 bg-agro-card/95 border border-agro-border rounded-2xl p-1.5 shadow-xl backdrop-blur-md">
             <button
               type="button"
               onClick={handleZoomOut}
               disabled={scale <= MIN_ZOOM}
               aria-label="Zoom out"
-              className="p-2 rounded-xl text-white hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-agro-text hover:bg-agro-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <ZoomOut className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             <span
-              className="px-3 text-xs sm:text-sm font-bold text-emerald-300 tabular-nums min-w-[60px] text-center"
+              className="px-3 text-xs sm:text-sm font-bold text-agro-gold tabular-nums min-w-[60px] text-center"
               data-testid="zoom-percentage"
             >
               {Math.round(scale * 100)}%
@@ -509,27 +509,27 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
               onClick={handleZoomIn}
               disabled={scale >= MAX_ZOOM}
               aria-label="Zoom in"
-              className="p-2 rounded-xl text-white hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-agro-text hover:bg-agro-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <ZoomIn className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
-            <div className="w-px h-5 bg-white/15 mx-0.5" />
+            <div className="w-px h-5 bg-agro-border mx-0.5" />
 
             <button
               type="button"
               onClick={resetZoom}
               disabled={scale === 1 && offset.x === 0 && offset.y === 0}
               aria-label="Reset zoom"
-              className="px-2.5 py-2 rounded-xl text-xs font-bold text-stone-200 hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
+              className="px-2.5 py-2 rounded-xl text-xs font-bold text-agro-text hover:bg-agro-hover disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 transition-colors cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 text-agro-gold" />
               <span>Reset</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-stone-400">
-            <Maximize2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-agro-muted">
+            <Maximize2 className="w-3.5 h-3.5 text-agro-gold shrink-0" />
             <span>
               {hasMultiple
                 ? 'Swipe or use arrows to browse · Pinch, scroll, or double-tap to zoom'

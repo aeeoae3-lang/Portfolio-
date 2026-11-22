@@ -1,26 +1,67 @@
 @import "tailwindcss";
 
+:root {
+  --agrovya-bg-primary: #0B3024;
+  --agrovya-bg-secondary: #123D2E;
+  --agrovya-bg-card: #164532;
+  --agrovya-bg-hover: #1C533D;
+  --agrovya-accent-gold: #D9A441;
+  --agrovya-accent-gold-hover: #C89434;
+  --agrovya-text-primary: #F4F1E8;
+  --agrovya-text-secondary: #C5D1DB;
+  --agrovya-border: #285640;
+}
+
 @theme {
   --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
   --font-display: "Fraunces", "Noto Sans Devanagari", Georgia, serif;
-  --color-forest: #174D35;
-  --color-cream: #F5F3E8;
+
+  /* Centralized Agrovya Design Tokens */
+  --color-agro-bg: var(--agrovya-bg-primary);
+  --color-agro-surface: var(--agrovya-bg-secondary);
+  --color-agro-card: var(--agrovya-bg-card);
+  --color-agro-hover: var(--agrovya-bg-hover);
+  --color-agro-gold: var(--agrovya-accent-gold);
+  --color-agro-gold-hover: var(--agrovya-accent-gold-hover);
+  --color-agro-text: var(--agrovya-text-primary);
+  --color-agro-muted: var(--agrovya-text-secondary);
+  --color-agro-border: var(--agrovya-border);
+
+  /* Legacy aliases mapped to unified palette */
+  --color-forest: var(--agrovya-bg-card);
+  --color-cream: var(--agrovya-bg-primary);
   --color-leaf: #72A85B;
-  --color-gold: #D9A441;
-  --color-charcoal: #26352D;
-  --color-subtle-border: #E5E8DD;
+  --color-gold: var(--agrovya-accent-gold);
+  --color-charcoal: var(--agrovya-text-primary);
+  --color-subtle-border: var(--agrovya-border);
 }
 
 @layer base {
   html, body {
-    background-color: #F5F3E8;
-    color: #26352D;
+    background-color: var(--agrovya-bg-primary);
+    color: var(--agrovya-text-primary);
+    color-scheme: dark;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
   .font-display {
     font-family: var(--font-display);
+  }
+
+  select option {
+    background-color: var(--agrovya-bg-secondary);
+    color: var(--agrovya-text-primary);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--agrovya-accent-gold);
+    outline-offset: 2px;
   }
 }
 

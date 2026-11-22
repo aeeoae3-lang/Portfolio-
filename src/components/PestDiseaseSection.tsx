@@ -51,31 +51,31 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
   });
 
   return (
-    <section className="py-10 sm:py-14 bg-[#F5F3E8] border-t border-[#E5E8DD]">
+    <section className="py-10 sm:py-14 bg-agro-bg text-agro-text border-t border-agro-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header with Tabs */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B] mb-1.5">
-              Crop Protection & Pathology
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1.5">
+              Crop Protection &amp; Pathology
             </p>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#26352D] tracking-tight">
-              Pest Guide & Disease Information
+            <h2 className="font-display text-2xl sm:text-4xl font-bold text-agro-text tracking-tight">
+              Pest Guide &amp; Disease Information
             </h2>
-            <p className="mt-2 text-sm sm:text-base text-[#26352D]/75 max-w-2xl">
+            <p className="mt-2 text-sm sm:text-base text-agro-muted max-w-2xl">
               Scientific identification, biological remedies, and chemical controls to protect harvests from devastating biotic stresses.
             </p>
           </div>
 
           {/* Tab Selector */}
-          <div className="flex items-center gap-2 p-1.5 bg-white border border-[#E5E8DD] rounded-2xl self-start md:self-auto">
+          <div className="flex items-center gap-2 p-1.5 bg-agro-surface border border-agro-border rounded-2xl self-start md:self-auto">
             <button
               onClick={() => setActiveTab('pests')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'pests'
-                  ? 'bg-[#174D35] text-white shadow-xs'
-                  : 'text-[#26352D]/75 hover:text-[#174D35]'
+                  ? 'bg-agro-gold text-agro-bg shadow-xs'
+                  : 'text-agro-muted hover:text-agro-text'
               }`}
             >
               <Bug className="w-4 h-4" />
@@ -85,8 +85,8 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
               onClick={() => setActiveTab('diseases')}
               className={`flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 activeTab === 'diseases'
-                  ? 'bg-[#174D35] text-white shadow-xs'
-                  : 'text-[#26352D]/75 hover:text-[#174D35]'
+                  ? 'bg-agro-gold text-agro-bg shadow-xs'
+                  : 'text-agro-muted hover:text-agro-text'
               }`}
             >
               <ShieldAlert className="w-4 h-4" />
@@ -96,32 +96,32 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
         </div>
 
         {/* Filters and Search Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-8 bg-white p-4 rounded-2xl border border-[#E5E8DD]">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-8 bg-agro-card p-4 rounded-2xl border border-agro-border">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#72A85B]" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-agro-gold" />
             <input
               type="text"
               value={filterQuery}
               onChange={(e) => setFilterQuery(e.target.value)}
               placeholder={`Filter ${activeTab} by name, crop (e.g. Rice, Wheat)...`}
-              className="w-full pl-10 pr-4 py-2 bg-[#F5F3E8]/70 rounded-xl border border-[#E5E8DD] text-xs sm:text-sm text-[#26352D] placeholder-[#26352D]/45 focus:outline-hidden focus:border-[#174D35]"
+              className="w-full pl-10 pr-4 py-2 bg-agro-surface rounded-xl border border-agro-border text-xs sm:text-sm text-agro-text placeholder:text-agro-muted/65 focus:outline-hidden focus:border-agro-gold"
             />
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
             {activeTab === 'pests' ? (
               <>
-                <span className="text-xs font-semibold text-stone-500 flex items-center gap-1 shrink-0">
-                  <Filter className="w-3.5 h-3.5" /> Severity:
+                <span className="text-xs font-semibold text-agro-muted flex items-center gap-1 shrink-0">
+                  <Filter className="w-3.5 h-3.5 text-agro-gold" /> Severity:
                 </span>
                 {(['All', 'High', 'Moderate', 'Low'] as const).map(sev => (
                   <button
                     key={sev}
                     onClick={() => setSeverityFilter(sev)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border ${
                       severityFilter === sev
-                        ? 'bg-red-600 text-white shadow-xs'
-                        : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
+                        ? 'bg-agro-gold text-agro-bg border-agro-gold shadow-xs'
+                        : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
                     }`}
                   >
                     {sev}
@@ -130,17 +130,17 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
               </>
             ) : (
               <>
-                <span className="text-xs font-semibold text-stone-500 flex items-center gap-1 shrink-0">
-                  <Filter className="w-3.5 h-3.5" /> Pathogen:
+                <span className="text-xs font-semibold text-agro-muted flex items-center gap-1 shrink-0">
+                  <Filter className="w-3.5 h-3.5 text-agro-gold" /> Pathogen:
                 </span>
                 {(['All', 'Fungal', 'Bacterial', 'Viral'] as const).map(pathogen => (
                   <button
                     key={pathogen}
                     onClick={() => setPathogenFilter(pathogen)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer border ${
                       pathogenFilter === pathogen
-                        ? 'bg-purple-600 text-white shadow-xs'
-                        : 'bg-white text-stone-700 border border-stone-200 hover:bg-stone-100'
+                        ? 'bg-agro-gold text-agro-bg border-agro-gold shadow-xs'
+                        : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
                     }`}
                   >
                     {pathogen}
@@ -153,7 +153,7 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
             {isOwner && (
               <button
                 onClick={activeTab === 'pests' ? onAddPest : onAddDisease}
-                className="ml-auto shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+                className="ml-auto shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add {activeTab === 'pests' ? 'Pest' : 'Disease'}</span>
@@ -168,27 +168,27 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
             {filteredPests.map(pest => (
               <div
                 key={pest.id}
-                className="group bg-white rounded-3xl border-2 border-stone-200 hover:border-red-300 p-6 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
+                className="group bg-agro-card rounded-3xl border border-agro-border hover:border-agro-gold/60 p-6 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-4 mb-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-agro-surface border border-agro-border text-agro-gold flex items-center justify-center shrink-0">
                         <Bug className="w-6 h-6" />
                       </div>
                       <div>
-                        <h3 className="text-xl font-bold text-stone-900">{pest.name}</h3>
-                        <p className="text-xs italic font-serif text-stone-500">{pest.scientificName}</p>
+                        <h3 className="text-xl font-bold text-agro-text">{pest.name}</h3>
+                        <p className="text-xs italic font-serif text-agro-gold/90">{pest.scientificName}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
                         pest.severity === 'High'
-                          ? 'bg-red-100 text-red-800'
+                          ? 'bg-red-950/70 text-red-200 border-red-400/40'
                           : pest.severity === 'Moderate'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-agro-gold/20 text-agro-gold border-agro-gold/40'
+                          : 'bg-agro-surface text-agro-text border-agro-border'
                       }`}>
                         {pest.severity} Threat
                       </span>
@@ -197,14 +197,14 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
                         <div className="flex items-center gap-1 ml-2">
                           <button
                             onClick={() => onEditPest(pest)}
-                            className="p-1.5 text-stone-400 hover:text-emerald-700 hover:bg-stone-100 rounded-lg"
+                            className="p-1.5 text-agro-muted hover:text-agro-gold hover:bg-agro-hover rounded-lg cursor-pointer"
                             title="Edit Pest"
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => onDeletePest(pest)}
-                            className="p-1.5 text-stone-400 hover:text-red-700 hover:bg-stone-100 rounded-lg"
+                            className="p-1.5 text-agro-muted hover:text-red-300 hover:bg-red-950/60 rounded-lg cursor-pointer"
                             title="Delete Pest"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -216,7 +216,7 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
 
                   {/* Optional Uploaded Photo */}
                   {pest.imageUrl && (
-                    <div className="mb-4 rounded-2xl overflow-hidden border border-stone-200 h-44 bg-stone-100">
+                    <div className="mb-4 rounded-2xl overflow-hidden border border-agro-border h-44 bg-agro-surface">
                       <img
                         src={pest.imageUrl}
                         alt={pest.name}
@@ -228,32 +228,32 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
 
                   {/* Affected Crops Chips */}
                   <div className="flex flex-wrap items-center gap-1.5 mb-4">
-                    <span className="text-xs font-semibold text-stone-400 mr-1">Vulnerable Crops:</span>
+                    <span className="text-xs font-semibold text-agro-muted mr-1">Vulnerable Crops:</span>
                     {pest.affectedCrops.map((c, i) => (
-                      <span key={i} className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-xs font-medium">
+                      <span key={i} className="px-2 py-0.5 rounded-md bg-agro-surface border border-agro-border text-agro-text text-xs font-medium">
                         {c}
                       </span>
                     ))}
                   </div>
 
                   {/* Symptoms */}
-                  <div className="mb-3 p-3.5 bg-red-50/50 rounded-2xl border border-red-100">
-                    <h4 className="text-xs font-bold text-red-900 uppercase tracking-wide flex items-center gap-1 mb-1">
-                      <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
+                  <div className="mb-3 p-3.5 bg-agro-surface rounded-2xl border border-red-400/35">
+                    <h4 className="text-xs font-bold text-red-200 uppercase tracking-wide flex items-center gap-1 mb-1">
+                      <AlertTriangle className="w-3.5 h-3.5 text-red-300" />
                       Field Symptoms
                     </h4>
-                    <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">{pest.symptoms}</p>
+                    <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">{pest.symptoms}</p>
                   </div>
 
                   {/* Prevention & Control */}
-                  <div className="p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-100">
-                    <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wide flex items-center gap-1 mb-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-                      Control & Bio-Remediation
+                  <div className="p-3.5 bg-agro-surface rounded-2xl border border-agro-border">
+                    <h4 className="text-xs font-bold text-agro-gold uppercase tracking-wide flex items-center gap-1 mb-1">
+                      <ShieldCheck className="w-3.5 h-3.5 text-agro-gold" />
+                      Control &amp; Bio-Remediation
                     </h4>
-                    <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">{pest.controlMethod}</p>
-                    <p className="text-xs text-stone-500 mt-2">
-                      <strong className="text-stone-700">Prevention:</strong> {pest.prevention}
+                    <p className="text-xs sm:text-sm text-agro-text/95 leading-relaxed">{pest.controlMethod}</p>
+                    <p className="text-xs text-agro-muted mt-2">
+                      <strong className="text-agro-text">Prevention:</strong> {pest.prevention}
                     </p>
                   </div>
                 </div>
@@ -268,22 +268,22 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
             {filteredDiseases.map(disease => (
               <div
                 key={disease.id}
-                className="group bg-white rounded-3xl border-2 border-stone-200 hover:border-purple-300 p-6 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
+                className="group bg-agro-card rounded-3xl border border-agro-border hover:border-agro-gold/60 p-6 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-4 mb-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-agro-surface border border-agro-border text-agro-gold flex items-center justify-center shrink-0">
                         <ShieldAlert className="w-6 h-6" />
                       </div>
                       <div>
-                        <h3 className="text-xl font-bold text-stone-900">{disease.name}</h3>
-                        <p className="text-xs italic font-serif text-stone-500">{disease.causalOrganism}</p>
+                        <h3 className="text-xl font-bold text-agro-text">{disease.name}</h3>
+                        <p className="text-xs italic font-serif text-agro-gold/90">{disease.causalOrganism}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">
+                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-agro-surface border border-agro-border text-agro-gold">
                         {disease.pathogenType}
                       </span>
 
@@ -291,14 +291,14 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
                         <div className="flex items-center gap-1 ml-2">
                           <button
                             onClick={() => onEditDisease(disease)}
-                            className="p-1.5 text-stone-400 hover:text-emerald-700 hover:bg-stone-100 rounded-lg"
+                            className="p-1.5 text-agro-muted hover:text-agro-gold hover:bg-agro-hover rounded-lg cursor-pointer"
                             title="Edit Disease"
                           >
                             <Edit3 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => onDeleteDisease(disease)}
-                            className="p-1.5 text-stone-400 hover:text-red-700 hover:bg-stone-100 rounded-lg"
+                            className="p-1.5 text-agro-muted hover:text-red-300 hover:bg-red-950/60 rounded-lg cursor-pointer"
                             title="Delete Disease"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -310,7 +310,7 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
 
                   {/* Optional Uploaded Photo */}
                   {disease.imageUrl && (
-                    <div className="mb-4 rounded-2xl overflow-hidden border border-stone-200 h-44 bg-stone-100">
+                    <div className="mb-4 rounded-2xl overflow-hidden border border-agro-border h-44 bg-agro-surface">
                       <img
                         src={disease.imageUrl}
                         alt={disease.name}
@@ -322,32 +322,32 @@ export const PestDiseaseSection: React.FC<PestDiseaseSectionProps> = ({
 
                   {/* Affected Crops Chips */}
                   <div className="flex flex-wrap items-center gap-1.5 mb-4">
-                    <span className="text-xs font-semibold text-stone-400 mr-1">Host Crops:</span>
+                    <span className="text-xs font-semibold text-agro-muted mr-1">Host Crops:</span>
                     {disease.affectedCrops.map((c, i) => (
-                      <span key={i} className="px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-xs font-medium">
+                      <span key={i} className="px-2 py-0.5 rounded-md bg-agro-surface border border-agro-border text-agro-text text-xs font-medium">
                         {c}
                       </span>
                     ))}
                   </div>
 
                   {/* Symptoms */}
-                  <div className="mb-3 p-3.5 bg-purple-50/50 rounded-2xl border border-purple-100">
-                    <h4 className="text-xs font-bold text-purple-900 uppercase tracking-wide flex items-center gap-1 mb-1">
-                      <AlertTriangle className="w-3.5 h-3.5 text-purple-600" />
+                  <div className="mb-3 p-3.5 bg-agro-surface rounded-2xl border border-agro-gold/35">
+                    <h4 className="text-xs font-bold text-agro-gold uppercase tracking-wide flex items-center gap-1 mb-1">
+                      <AlertTriangle className="w-3.5 h-3.5 text-agro-gold" />
                       Disease Symptoms
                     </h4>
-                    <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">{disease.symptoms}</p>
+                    <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">{disease.symptoms}</p>
                   </div>
 
                   {/* Treatment & Prevention */}
-                  <div className="p-3.5 bg-emerald-50/50 rounded-2xl border border-emerald-100">
-                    <h4 className="text-xs font-bold text-emerald-900 uppercase tracking-wide flex items-center gap-1 mb-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                  <div className="p-3.5 bg-agro-surface rounded-2xl border border-agro-border">
+                    <h4 className="text-xs font-bold text-agro-gold uppercase tracking-wide flex items-center gap-1 mb-1">
+                      <ShieldCheck className="w-3.5 h-3.5 text-agro-gold" />
                       Fungicide / Bactericide Treatment
                     </h4>
-                    <p className="text-xs sm:text-sm text-stone-700 leading-relaxed">{disease.treatment}</p>
-                    <p className="text-xs text-stone-500 mt-2">
-                      <strong className="text-stone-700">Preventative Culture:</strong> {disease.prevention}
+                    <p className="text-xs sm:text-sm text-agro-text/95 leading-relaxed">{disease.treatment}</p>
+                    <p className="text-xs text-agro-muted mt-2">
+                      <strong className="text-agro-text">Preventative Culture:</strong> {disease.prevention}
                     </p>
                   </div>
                 </div>

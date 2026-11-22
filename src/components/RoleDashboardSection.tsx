@@ -1,9 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
+  AlertTriangle,
   ArrowRight,
-  BookOpenText,
+  Bell,
+  BookOpen,
   Calculator,
   Calendar,
+  CheckCircle2,
+  CloudRain,
   CloudSun,
   Compass,
   FileSpreadsheet,
@@ -14,13 +19,11 @@ import {
   Microscope,
   NotebookPen,
   RefreshCw,
-  ShieldCheck,
-  Sprout,
   Store,
   Tractor,
   TrendingUp,
-  Trophy,
-  Wheat
+  Wheat,
+  Wind
 } from 'lucide-react';
 import type {
   Crop,
@@ -47,6 +50,12 @@ import {
   VERIFIED_RESEARCH_PAPERS
 } from '../data/studentResearchData';
 import { SEASONAL_CALENDARS } from '../data/agroContent';
+import {
+  buildCropCategoryDistribution,
+  buildDashboardNotifications,
+  buildRecentActivitiesFeed,
+  getTimeAwareGreeting
+} from '../utils/dashboardAnalytics';
 
 interface RoleDashboardSectionProps {
   language: AppLanguage;
@@ -92,9 +101,15 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
   const [weatherSnapshot, setWeatherSnapshot] = useState<AgroWeatherSnapshot | null>(null);
   const [weatherLoading, setWeatherLoading] = useState<boolean>(true);
   const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(0);
+  const [farmerChartMode, setFarmerChartMode] = useState<'expenses' | 'msp'>('expenses');
 
   useEffect(() => {
-    if (userProfile?.role === 'student' || userProfile?.role === 'researcher' || userProfile?.role === 'farmer') {
+    if (
+      userProfile?.role === 'student' ||
+      userProfile?.role === 'researcher' ||
+      userProfile?.role === 'farmer'
+    ) {
       setActivePersona(userProfile.role);
     }
   }, [userProfile?.role]);
@@ -103,7 +118,10 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
     setWeatherLoading(true);
     setWeatherError(null);
     fetchAgroWeather(PRESET_AGRO_LOCATIONS[0])
-      .then((snap) => setWeatherSnapshot(snap))
+      .then((snap) => {
+        setWeatherSnapshot(snap);
+        setSelectedDayIdx(0);
+      })
       .catch((err) => setWeatherError(err instanceof Error ? err.message : 'Weather unavailable'))
       .finally(() => setWeatherLoading(false));
   };
@@ -145,8 +163,46 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
     [studentRecords]
   );
 
-  const spotlightCrops = useMemo(() => crops.slice(0, 4), [crops]);
+  const cropDistribution = useMemo(() => buildCropCategoryDistribution(crops, 6), [crops]);
+
+  const recentActivities = useMemo(
+    () => buildRecentActivitiesFeed(farmRecords, soilReports, studentRecords, researchNotes, 6),
+    [farmRecords, soilReports, studentRecords, researchNotes]
+  );
+
+  const notifications = useMemo(
+    () =>
+      buildDashboardNotifications({
+        weatherSnapshot,
+        farmSummary,
+        soilReports,
+        latestScheme: VERIFIED_GOVT_SCHEMES[0] ?? null,
+        cropCount: crops.length
+      }),
+    [weatherSnapshot, farmSummary, soilReports, crops.length]
+  );
+
+  const spotlightCrops = useMemo(() => {
+    const bookmarkedIds = new Set(userProfile?.bookmarkedCrops || []);
+    const bookmarked = crops.filter((c) => bookmarkedIds.has(c.id));
+    if (bookmarked.length >= 4) return bookmarked.slice(0, 4);
+    const remaining = crops.filter((c) => !bookmarkedIds.has(c.id));
+    return [...bookmarked, ...remaining].slice(0, 4);
+  }, [crops, userProfile?.bookmarkedCrops]);
+
   const weatherCond = weatherSnapshot ? describeWeatherCode(weatherSnapshot.weatherCode) : null;
+  const greeting = getTimeAwareGreeting(new Date().getHours(), language);
+  const displayName = user?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || 'Grower';
+  const todayFormatted = useMemo(
+    () =>
+      new Intl.DateTimeFormat(language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-IN', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      }).format(new Date()),
+    [language]
+  );
 
   const handlePersonaSelect = (persona: DashboardPersona) => {
     setActivePersona(persona);
@@ -155,34 +211,125 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
     }
   };
 
+  // Weather chart geometry calculation
+  const weatherChart = useMemo(() => {
+    const daily = weatherSnapshot?.daily ?? [];
+    if (daily.length === 0) return null;
+    const maxT = Math.max(...daily.map((d) => d.tempMax), 35);
+    const minT = Math.min(...daily.map((d) => d.tempMin), 12);
+    const tempSpan = Math.max(8, maxT - minT);
+    const maxRain = Math.max(...daily.map((d) => d.precipitationMm), 10);
+
+    const width = 480;
+    const height = 160;
+    const padX = 36;
+    const padY = 22;
+    const innerW = width - padX * 2;
+    const innerH = height - padY * 2;
+
+    const points = daily.map((d, idx) => {
+      const x = daily.length === 1 ? width / 2 : padX + (idx / (daily.length - 1)) * innerW;
+      const yMax = padY + (1 - (d.tempMax - minT) / tempSpan) * (innerH * 0.72);
+      const yMin = padY + (1 - (d.tempMin - minT) / tempSpan) * (innerH * 0.72) + 10;
+      const rainBarH = Math.max(2, (d.precipitationMm / maxRain) * (innerH * 0.42));
+      return {
+        ...d,
+        x: Math.round(x),
+        yMax: Math.round(yMax),
+        yMin: Math.round(yMin),
+        rainBarH: Math.round(rainBarH),
+        shortDay: new Date(d.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' })
+      };
+    });
+
+    const maxPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.yMax}`).join(' ');
+    const minPath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.yMin}`).join(' ');
+
+    return { width, height, padY, innerH, points, maxPath, minPath };
+  }, [weatherSnapshot]);
+
+  const maxExpenseCrop = useMemo(
+    () => Math.max(...farmSummary.byCrop.map((c) => c.totalInr), 1),
+    [farmSummary.byCrop]
+  );
+
+  const mspChartItems = useMemo(() => OFFICIAL_MSP_BENCHMARKS.slice(0, 5), []);
+  const maxMsp = useMemo(
+    () => Math.max(...mspChartItems.map((m) => m.mspInrPerQuintal), 1),
+    [mspChartItems]
+  );
+
+  const quickActions: { label: string; section: SectionType; icon: React.ComponentType<{ className?: string }> }[] =
+    activePersona === 'student'
+      ? [
+          { label: 'Student Corner Table', section: 'student', icon: GraduationCap },
+          { label: 'Crop Library', section: 'crops', icon: Wheat },
+          { label: 'Quizzes & Practicals', section: 'student-research', icon: BookOpen },
+          { label: 'Soil Health Lab', section: 'soil-health', icon: FlaskConical },
+          { label: 'Agrovya AI Study', section: 'ai-assistant', icon: Layers }
+        ]
+      : activePersona === 'researcher'
+        ? [
+            { label: 'Research Hub', section: 'student-research', icon: Microscope },
+            { label: 'Soil Chemistry', section: 'soil-health', icon: FlaskConical },
+            { label: 'Botanical Taxonomy', section: 'student', icon: FileSpreadsheet },
+            { label: 'Crop Intelligence', section: 'crop-intelligence', icon: Compass },
+            { label: 'Crop Library', section: 'crops', icon: Wheat }
+          ]
+        : [
+            { label: 'Log Farm Diary', section: 'smart-farming', icon: NotebookPen },
+            { label: 'Analyze Soil Health', section: 'soil-health', icon: FlaskConical },
+            { label: 'Calculator Hub', section: 'calculators', icon: Calculator },
+            { label: 'Crop Intelligence AI', section: 'crop-intelligence', icon: Compass },
+            { label: 'Mandi & Schemes', section: 'marketplace', icon: Store },
+            { label: 'Crop Library', section: 'crops', icon: Wheat }
+          ];
+
   return (
     <section
-      className="py-8 sm:py-12 bg-[#F5F3E8] min-h-[78vh]"
+      className="py-8 sm:py-10 bg-agro-bg text-agro-text min-h-[82vh]"
       aria-labelledby="role-dashboard-heading"
       data-testid="role-dashboard-section"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        {/* Top Command Header + Role Switcher */}
-        <div className="bg-white rounded-3xl p-5 sm:p-7 border border-[#E5E8DD] flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B]">
-              {user
-                ? `${user.displayName || user.email} · ${isOwner ? t.auth.ownerRole : activePersona}`
-                : 'Agrovya Unified Command Center'}
-            </p>
+        {/* 1. Personalized Welcome Header + Live Microclimate + Role Switcher */}
+        <div
+          className="bg-agro-card rounded-3xl p-5 sm:p-7 border border-agro-border shadow-xl shadow-black/20 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+          data-testid="dashboard-welcome-banner"
+        >
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-agro-muted">
+              <span className="text-agro-gold font-semibold uppercase tracking-[0.14em] whitespace-nowrap">
+                {todayFormatted}
+              </span>
+              <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
+                <span aria-hidden="true" className="text-agro-border">·</span>
+                <span>{isOwner ? `${t.auth.ownerRole} Workspace` : `${activePersona.charAt(0).toUpperCase() + activePersona.slice(1)} Workspace`}</span>
+              </span>
+              {weatherSnapshot && (
+                <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
+                  <span aria-hidden="true" className="text-agro-border">·</span>
+                  <span className="text-agro-text tabular-nums">
+                    {weatherSnapshot.locationName.split('—')[0].trim()} {weatherSnapshot.temperatureC}°C
+                  </span>
+                </span>
+              )}
+            </div>
+
             <h1
               id="role-dashboard-heading"
-              className="font-display text-2xl sm:text-4xl font-bold text-[#26352D] tracking-tight mt-1"
+              className="font-display text-2xl sm:text-4xl font-bold text-agro-text tracking-tight text-balance"
             >
-              {t.ecosystemHeaders.dashboardTitle}
+              {greeting}, {displayName}
             </h1>
-            <p className="mt-1.5 text-xs sm:text-sm text-[#26352D]/75 max-w-2xl leading-relaxed">
+
+            <p className="text-xs sm:text-sm text-agro-muted max-w-2xl leading-relaxed">
               {t.ecosystemHeaders.dashboardSubtitle}
             </p>
           </div>
 
           <div
-            className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[#F5F3E8] rounded-2xl border border-[#E5E8DD] self-start lg:self-auto"
+            className="grid grid-cols-3 sm:inline-flex items-center gap-1 sm:gap-1.5 p-1.5 bg-agro-bg rounded-2xl border border-agro-border w-full sm:w-auto self-start lg:self-auto shrink-0"
             role="tablist"
             aria-label="Dashboard Role View"
           >
@@ -203,13 +350,13 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                   aria-selected={active}
                   onClick={() => handlePersonaSelect(tab.id)}
                   data-testid={`dashboard-role-tab-${tab.id}`}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
                     active
-                      ? 'bg-[#174D35] text-white shadow-2xs'
-                      : 'text-[#26352D] hover:bg-white'
+                      ? 'bg-agro-gold text-agro-bg font-bold shadow-sm'
+                      : 'text-agro-muted hover:text-agro-text hover:bg-agro-hover'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -217,685 +364,938 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
           </div>
         </div>
 
-        {/* ============================================================ */}
-        {/* FARMER DASHBOARD                                             */}
-        {/* ============================================================ */}
+        {/* 2. Role-Adaptive Summary KPI Cards */}
         {activePersona === 'farmer' && (
-          <div className="space-y-6" data-testid="farmer-dashboard-panel">
-            {/* KPI Summary Row */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Recorded Farm Expenses</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#174D35] tabular-nums">
-                  ₹{farmSummary.totalExpenseInr.toLocaleString('en-IN')}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  Across {farmSummary.byCrop.length || 0} tracked crop accounts
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Farm Diary Logs</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#26352D] tabular-nums">
-                  {farmSummary.totalDiaryEntries}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  {farmSummary.totalRotations} rotation plans saved
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Crop Activity Tasks</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#26352D] tabular-nums">
-                  {farmSummary.pendingTasks}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  Pending of {farmSummary.totalCalendarTasks} scheduled tasks
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Saved Soil Reports</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#174D35] tabular-nums">
-                  {soilReports.length}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  pH, EC &amp; NPK plot history
-                </p>
-              </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="farmer-dashboard-panel">
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border transition-colors duration-200 hover:border-agro-gold/60">
+              <p className="text-xs font-medium text-agro-muted">Recorded Farm Expenses</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-gold tabular-nums">
+                ₹{farmSummary.totalExpenseInr.toLocaleString('en-IN')}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85 tabular-nums">
+                {farmSummary.byCrop.length} active crop accounts
+              </p>
             </div>
-
-            {/* Primary Shortcuts Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigate('calculators')}
-                className="bg-white hover:border-[#174D35] border border-[#E5E8DD] rounded-2xl p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div>
-                  <Calculator className="w-5 h-5 text-[#174D35] mb-1.5" />
-                  <p className="text-sm font-bold text-[#26352D]">Calculator Hub</p>
-                  <p className="text-xs text-[#26352D]/65">Seed, NPK &amp; water math</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#174D35] shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('smart-farming')}
-                className="bg-white hover:border-[#174D35] border border-[#E5E8DD] rounded-2xl p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div>
-                  <NotebookPen className="w-5 h-5 text-[#174D35] mb-1.5" />
-                  <p className="text-sm font-bold text-[#26352D]">Smart Farming Hub</p>
-                  <p className="text-xs text-[#26352D]/65">Diary, Profit &amp; Rotation</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#174D35] shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('soil-health')}
-                className="bg-white hover:border-[#174D35] border border-[#E5E8DD] rounded-2xl p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div>
-                  <FlaskConical className="w-5 h-5 text-[#174D35] mb-1.5" />
-                  <p className="text-sm font-bold text-[#26352D]">Soil Health Hub</p>
-                  <p className="text-xs text-[#26352D]/65">Soil test analyzer &amp; SHC</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#174D35] shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('crop-intelligence')}
-                className="bg-white hover:border-[#174D35] border border-[#E5E8DD] rounded-2xl p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-3"
-              >
-                <div>
-                  <Sprout className="w-5 h-5 text-[#174D35] mb-1.5" />
-                  <p className="text-sm font-bold text-[#26352D]">Crop Intelligence</p>
-                  <p className="text-xs text-[#26352D]/65">Disease, pest &amp; weed AI</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#174D35] shrink-0" />
-              </button>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border transition-colors duration-200 hover:border-agro-gold/60">
+              <p className="text-xs font-medium text-agro-muted">Farm Diary Logs</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {farmSummary.totalDiaryEntries}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85 tabular-nums">
+                {farmSummary.totalRotations} rotation plans saved
+              </p>
             </div>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border transition-colors duration-200 hover:border-agro-gold/60">
+              <p className="text-xs font-medium text-agro-muted">Pending Crop Tasks</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {farmSummary.pendingTasks}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85 tabular-nums">
+                of {farmSummary.totalCalendarTasks} scheduled activities
+              </p>
+            </div>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border transition-colors duration-200 hover:border-agro-gold/60">
+              <p className="text-xs font-medium text-agro-muted">Soil Health Reports</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {soilReports.length}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85">
+                pH, EC &amp; NPK plot records
+              </p>
+            </div>
+          </div>
+        )}
 
-            {/* Weather + Farm Diary & Crop Calendar */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Weather Information Card */}
-              <div className="lg:col-span-5 bg-[#174D35] text-white rounded-3xl p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <CloudSun className="w-5 h-5 text-[#D9A441]" />
-                    <h2 className="font-display text-lg font-bold">Weather Advisory</h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={loadQuickWeather}
-                    aria-label="Refresh dashboard weather"
-                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-                  >
-                    <RefreshCw className={`w-4 h-4 ${weatherLoading ? 'animate-spin' : ''}`} />
-                  </button>
-                </div>
+        {activePersona === 'student' && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="student-dashboard-panel">
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+              <p className="text-xs font-medium text-agro-muted">Average Quiz Score</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-gold tabular-nums">
+                {quizAttempts.length > 0 ? `${averageQuizPct}%` : '0%'}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85 tabular-nums">
+                {quizAttempts.length} quiz attempts logged
+              </p>
+            </div>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+              <p className="text-xs font-medium text-agro-muted">Practical &amp; Lab Logs</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {studentNotesAndPracticals.length}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85">Fieldwork &amp; notes recorded</p>
+            </div>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+              <p className="text-xs font-medium text-agro-muted">Bookmarked Crops</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {userProfile?.bookmarkedCrops?.length || 0}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85 tabular-nums">
+                from {crops.length} verified species
+              </p>
+            </div>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+              <p className="text-xs font-medium text-agro-muted">ICAR Study Modules</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {AGRICULTURE_STUDY_NOTES.length}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85">Core B.Sc. (Agri) briefs</p>
+            </div>
+          </div>
+        )}
 
-                {weatherSnapshot ? (
-                  <>
-                    <div className="flex items-end justify-between">
-                      <div>
-                        <p className="text-xs text-[#F5F3E8]/80">{weatherSnapshot.locationName}</p>
-                        <p className="font-display text-4xl font-bold mt-1 tabular-nums">
-                          {weatherSnapshot.temperatureC}°C
-                        </p>
-                        <p className="text-sm font-semibold text-[#D9A441] mt-0.5">
-                          {weatherCond?.label}
-                        </p>
-                      </div>
-                      <div className="text-right text-xs text-[#F5F3E8]/85 space-y-1 tabular-nums">
-                        <p>Humidity: {weatherSnapshot.humidityPct}%</p>
-                        <p>Wind: {weatherSnapshot.windSpeedKmh} km/h</p>
-                        <p>Rain: {weatherSnapshot.precipitationMm} mm</p>
-                      </div>
-                    </div>
-                    <p className="text-xs bg-white/10 rounded-xl px-3 py-2 text-[#F5F3E8]">
-                      {weatherCond?.spraySuitable && weatherSnapshot.windSpeedKmh <= 15
-                        ? 'Calm conditions suitable for foliar spray operations.'
-                        : 'Monitor wind speed & rainfall before spraying crop protection products.'}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-xs text-[#F5F3E8]/80">
-                    {weatherError || 'Loading live agricultural weather...'}
-                  </p>
+        {activePersona === 'researcher' && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="researcher-dashboard-panel">
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+              <p className="text-xs font-medium text-agro-muted">Saved Research Notes</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-gold tabular-nums">
+                {researchNotes.length}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85 tabular-nums">
+                {researchNotes.filter((n) => n.status === 'review').length} under peer review
+              </p>
+            </div>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+              <p className="text-xs font-medium text-agro-muted">Institutional Briefs</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {VERIFIED_RESEARCH_PAPERS.length}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85">ICAR, IRRI &amp; CICR digests</p>
+            </div>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+              <p className="text-xs font-medium text-agro-muted">Indexed Crop Species</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {crops.length}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85">12 agronomic categories</p>
+            </div>
+            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+              <p className="text-xs font-medium text-agro-muted">Lab Soil Datasets</p>
+              <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
+                {soilReports.length}
+              </p>
+              <p className="mt-1.5 text-xs text-agro-muted/85">Plot chemistry histories</p>
+            </div>
+          </div>
+        )}
+
+        {/* 3. Quick Actions Strip for Frequently Used Features */}
+        <div
+          className="bg-agro-card rounded-2xl px-4 py-3.5 border border-agro-border flex flex-wrap items-center justify-between gap-3"
+          data-testid="dashboard-quick-actions"
+        >
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-agro-gold shrink-0">
+            Quick Actions
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {quickActions.map((act) => {
+              const Icon = act.icon;
+              return (
+                <button
+                  key={act.section}
+                  type="button"
+                  onClick={() => onNavigate(act.section)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 text-xs font-semibold text-agro-text transition-colors duration-200 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Icon className="w-3.5 h-3.5 text-agro-gold" />
+                  <span>{act.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4. Responsive Visual Analytics & Charts Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch" data-testid="dashboard-analytics-row">
+          {/* Analytics Chart 1: 5-Day Live Weather & Rainfall Forecast */}
+          <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-agro-gold">
+                  Live Field Meteorology
+                </p>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-agro-text mt-0.5">
+                  5-Day Microclimate &amp; Precipitation Outlook
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {weatherSnapshot && (
+                  <span className="text-xs font-medium text-agro-muted">
+                    {weatherSnapshot.locationName.split('—')[0].trim()} · {weatherCond?.label}
+                  </span>
                 )}
-
                 <button
                   type="button"
-                  onClick={() => onNavigate('weather')}
-                  className="w-full py-2.5 rounded-xl bg-[#D9A441] hover:bg-[#c89434] text-[#174D35] text-xs font-bold cursor-pointer transition-colors"
+                  onClick={loadQuickWeather}
+                  aria-label="Refresh dashboard weather"
+                  className="p-2 rounded-xl bg-agro-surface hover:bg-agro-hover border border-agro-border text-agro-gold transition-colors cursor-pointer"
                 >
-                  Open Full 5-Day Weather &amp; GPS Location Search
+                  <RefreshCw className={`w-4 h-4 ${weatherLoading ? 'animate-spin' : ''}`} />
                 </button>
-              </div>
-
-              {/* Farm Diary & Crop Activity Calendar */}
-              <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-xl font-bold text-[#26352D]">
-                      Farm Diary &amp; Crop Activity Calendar
-                    </h2>
-                    <p className="text-xs text-[#26352D]/65">
-                      Recent field logs alongside Kharif &amp; Rabi seasonal checklists
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('smart-farming')}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
-                  >
-                    <span>Manage Records</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Recent Diary Logs */}
-                  <div className="space-y-2.5">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#174D35] flex items-center gap-1.5">
-                      <NotebookPen className="w-3.5 h-3.5" />
-                      <span>Recent Farm Diary</span>
-                    </h3>
-                    {diaryEntries.length === 0 ? (
-                      <div className="rounded-2xl p-4 bg-[#F5F3E8] border border-[#E5E8DD] text-xs text-[#26352D]/75 space-y-2">
-                        <p>No farm diary logs recorded yet.</p>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('smart-farming')}
-                          className="font-bold text-[#174D35] hover:underline cursor-pointer"
-                        >
-                          Log your first field operation →
-                        </button>
-                      </div>
-                    ) : (
-                      diaryEntries.map((entry) => (
-                        <div
-                          key={entry.id}
-                          className="rounded-xl p-3 bg-[#F5F3E8]/70 border border-[#E5E8DD] text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2 font-bold text-[#26352D]">
-                            <span className="truncate">{entry.title}</span>
-                            <span className="text-[#26352D]/60 shrink-0 tabular-nums">{entry.date}</span>
-                          </div>
-                          <p className="text-[#174D35] font-semibold mt-0.5">{entry.cropName || 'General Plot'}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  {/* Scheduled Tasks or Seasonal Calendar */}
-                  <div className="space-y-2.5">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#174D35] flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" />
-                      <span>Upcoming Crop Calendar</span>
-                    </h3>
-                    {calendarTasks.length > 0 ? (
-                      calendarTasks.map((task) => (
-                        <div
-                          key={task.id}
-                          className="rounded-xl p-3 bg-[#F5F3E8]/70 border border-[#E5E8DD] text-xs flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-bold text-[#26352D] truncate">{task.title}</p>
-                            <p className="text-[#26352D]/65">
-                              {task.cropName} · {task.status}
-                            </p>
-                          </div>
-                          <span className="text-[#174D35] font-semibold shrink-0 tabular-nums">{task.date}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="rounded-2xl p-4 bg-[#F5F3E8] border border-[#E5E8DD] text-xs space-y-1.5">
-                        <p className="font-bold text-[#174D35]">{SEASONAL_CALENDARS[0].season}</p>
-                        <p className="text-[#26352D]/75">{SEASONAL_CALENDARS[0].window}</p>
-                        <p className="text-[#26352D]/85">{SEASONAL_CALENDARS[0].fieldChecklist[0]}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
               </div>
             </div>
 
-            {/* Mandi Price Updates & Verified Govt Scheme Highlights */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Store className="w-5 h-5 text-[#174D35]" />
-                    <h2 className="font-display text-lg font-bold text-[#26352D]">
-                      Mandi Rate &amp; Official MSP Feed
+            {weatherSnapshot && weatherChart ? (
+              <>
+                {/* Current Metric Strip */}
+                <div className="grid grid-cols-3 gap-3 text-xs sm:text-sm pb-4 border-b border-agro-border tabular-nums">
+                  <div className="flex items-center gap-2.5">
+                    <CloudSun className="w-4 h-4 text-agro-gold shrink-0" />
+                    <div>
+                      <p className="text-agro-muted text-xs">Temp / Humidity</p>
+                      <p className="font-bold text-agro-text">
+                        {weatherSnapshot.temperatureC}°C · {weatherSnapshot.humidityPct}%
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Wind className="w-4 h-4 text-agro-gold shrink-0" />
+                    <div>
+                      <p className="text-agro-muted text-xs">Wind Speed</p>
+                      <p className="font-bold text-agro-text">{weatherSnapshot.windSpeedKmh} km/h</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <CloudRain className="w-4 h-4 text-agro-gold shrink-0" />
+                    <div>
+                      <p className="text-agro-muted text-xs">Precipitation</p>
+                      <p className="font-bold text-agro-text">{weatherSnapshot.precipitationMm} mm</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Responsive Interactive SVG Forecast Chart */}
+                <div className="w-full">
+                  <svg
+                    viewBox={`0 0 ${weatherChart.width} ${weatherChart.height}`}
+                    className="w-full h-40 overflow-visible"
+                    role="img"
+                    aria-label="5-day temperature and rainfall chart"
+                  >
+                    {/* Subtle horizontal guide lines */}
+                    {[0.25, 0.5, 0.75].map((ratio, i) => (
+                      <line
+                        key={i}
+                        x1="20"
+                        x2={weatherChart.width - 20}
+                        y1={weatherChart.padY + ratio * weatherChart.innerH}
+                        y2={weatherChart.padY + ratio * weatherChart.innerH}
+                        stroke="var(--agrovya-border)"
+                        strokeDasharray="4 4"
+                        strokeWidth="1"
+                      />
+                    ))}
+
+                    {/* Daily Rainfall Bars */}
+                    {weatherChart.points.map((pt, idx) => (
+                      <rect
+                        key={`rain-${pt.date}`}
+                        x={pt.x - 10}
+                        y={weatherChart.height - 26 - pt.rainBarH}
+                        width="20"
+                        rx="4"
+                        height={pt.rainBarH}
+                        fill={idx === selectedDayIdx ? 'var(--agrovya-accent-gold)' : 'var(--agrovya-border)'}
+                        className="transition-all duration-200 cursor-pointer"
+                        onClick={() => setSelectedDayIdx(idx)}
+                      />
+                    ))}
+
+                    {/* Min Temperature Dashed Muted Line */}
+                    <path
+                      d={weatherChart.minPath}
+                      fill="none"
+                      stroke="var(--agrovya-text-secondary)"
+                      strokeWidth="2"
+                      strokeDasharray="4 3"
+                    />
+
+                    {/* Max Temperature Warm Gold Curve */}
+                    <path
+                      d={weatherChart.maxPath}
+                      fill="none"
+                      stroke="var(--agrovya-accent-gold)"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+
+                    {/* Interactive Point Nodes */}
+                    {weatherChart.points.map((pt, idx) => {
+                      const isActive = idx === selectedDayIdx;
+                      return (
+                        <g
+                          key={pt.date}
+                          className="cursor-pointer"
+                          onMouseEnter={() => setSelectedDayIdx(idx)}
+                          onClick={() => setSelectedDayIdx(idx)}
+                        >
+                          <circle
+                            cx={pt.x}
+                            cy={pt.yMax}
+                            r={isActive ? 5.5 : 3.5}
+                            fill={isActive ? 'var(--agrovya-text-primary)' : 'var(--agrovya-accent-gold)'}
+                            stroke="var(--agrovya-bg-card)"
+                            strokeWidth="2"
+                          />
+                          <text
+                            x={pt.x}
+                            y={pt.yMax - 10}
+                            textAnchor="middle"
+                            fill="var(--agrovya-text-primary)"
+                            className="text-[10px] font-bold tabular-nums"
+                          >
+                            {pt.tempMax}°
+                          </text>
+                          <text
+                            x={pt.x}
+                            y={weatherChart.height - 6}
+                            textAnchor="middle"
+                            fill={isActive ? 'var(--agrovya-accent-gold)' : 'var(--agrovya-text-secondary)'}
+                            className="text-[10px] font-semibold"
+                          >
+                            {pt.shortDay}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+
+                  {/* Selected Day Detail Readout */}
+                  {weatherChart.points[selectedDayIdx] && (
+                    <div className="mt-2 pt-3 border-t border-agro-border flex flex-wrap items-center justify-between gap-2 text-xs text-agro-muted tabular-nums">
+                      <span>
+                        <strong className="text-agro-text">
+                          {weatherChart.points[selectedDayIdx].shortDay} ({weatherChart.points[selectedDayIdx].date})
+                        </strong>
+                        {' · '}High {weatherChart.points[selectedDayIdx].tempMax}°C / Low{' '}
+                        {weatherChart.points[selectedDayIdx].tempMin}°C
+                        {' · '}Rain {weatherChart.points[selectedDayIdx].precipitationMm} mm
+                        {' · '}Wind {weatherChart.points[selectedDayIdx].windMaxKmh} km/h
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('weather')}
+                        className="font-semibold text-agro-gold hover:underline cursor-pointer"
+                      >
+                        Full Weather Forecast →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="py-10 text-center text-xs text-agro-muted">
+                {weatherError || 'Loading live agricultural telemetry...'}
+              </div>
+            )}
+          </div>
+
+          {/* Analytics Chart 2: Crop Expenses / CACP MSP Benchmarks / Botanical Category Analytics */}
+          <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between space-y-4">
+            {activePersona === 'farmer' ? (
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-agro-gold">
+                      Financial &amp; Market Analytics
+                    </p>
+                    <h2 className="font-display text-lg sm:text-xl font-bold text-agro-text mt-0.5">
+                      {farmerChartMode === 'expenses'
+                        ? 'Expense Share by Crop'
+                        : 'Official MSP Benchmarks'}
                     </h2>
                   </div>
+
+                  <div className="inline-flex items-center p-1 bg-agro-bg rounded-xl border border-agro-border text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setFarmerChartMode('expenses')}
+                      className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                        farmerChartMode === 'expenses'
+                          ? 'bg-agro-gold text-agro-bg font-bold'
+                          : 'text-agro-muted hover:text-agro-text'
+                      }`}
+                    >
+                      Expenses
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFarmerChartMode('msp')}
+                      className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                        farmerChartMode === 'msp'
+                          ? 'bg-agro-gold text-agro-bg font-bold'
+                          : 'text-agro-muted hover:text-agro-text'
+                      }`}
+                    >
+                      MSP Rates
+                    </button>
+                  </div>
+                </div>
+
+                {farmerChartMode === 'expenses' ? (
+                  farmSummary.byCrop.length > 0 ? (
+                    <div className="space-y-3.5 flex-1">
+                      {farmSummary.byCrop.slice(0, 5).map((item) => {
+                        const pct = Math.max(8, Math.round((item.totalInr / maxExpenseCrop) * 100));
+                        return (
+                          <div key={item.cropName} className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
+                              <span className="text-agro-text">{item.cropName}</span>
+                              <span className="text-agro-gold">
+                                ₹{item.totalInr.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                            <div className="h-2 rounded-full bg-agro-bg overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-agro-gold transition-all duration-300"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl p-5 bg-agro-surface border border-agro-border space-y-3 my-auto">
+                      <TrendingUp className="w-6 h-6 text-agro-gold" />
+                      <p className="text-sm font-semibold text-agro-text">
+                        No crop expenses logged yet
+                      </p>
+                      <p className="text-xs text-agro-muted leading-relaxed">
+                        Record seed, fertilizer, or labor expenses in Smart Farming to visualize plot-level spending or switch to MSP Rates above.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('smart-farming')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold cursor-pointer"
+                      >
+                        <span>Log First Expense</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )
+                ) : (
+                  <div className="space-y-3 flex-1">
+                    {mspChartItems.map((msp) => {
+                      const pct = Math.max(12, Math.round((msp.mspInrPerQuintal / maxMsp) * 100));
+                      return (
+                        <div key={msp.id} className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
+                            <span className="text-agro-text">{msp.crop}</span>
+                            <span className="text-agro-gold">
+                              ₹{msp.mspInrPerQuintal.toLocaleString('en-IN')}/qtl
+                            </span>
+                          </div>
+                          <div className="h-2 rounded-full bg-agro-bg overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-agro-gold transition-all duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="pt-3 border-t border-agro-border flex items-center justify-between text-xs">
+                  <span className="text-agro-muted">CACP Verified KMS 2024–25</span>
                   <button
                     type="button"
                     onClick={() => onNavigate('marketplace')}
-                    className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
+                    className="font-semibold text-agro-gold hover:underline cursor-pointer"
                   >
                     Open Marketplace →
                   </button>
                 </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-agro-gold">
+                    Crop Archive Analytics
+                  </p>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-agro-text mt-0.5">
+                    Species Breakdown by Category
+                  </h2>
+                </div>
 
-                {mandiEntries.length > 0 ? (
-                  <div className="space-y-2">
-                    {mandiEntries.slice(0, 3).map((m) => (
-                      <div
-                        key={m.id}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-xs"
-                      >
-                        <div>
-                          <p className="font-bold text-[#26352D]">
-                            {m.cropName} · {m.marketName}
-                          </p>
-                          <p className="text-[#26352D]/65">
-                            {m.stateOrDistrict} · Logged {m.date}
-                          </p>
-                        </div>
-                        <p className="font-bold text-[#174D35] tabular-nums shrink-0">
-                          ₹{m.modalPriceInrPerQtl.toLocaleString('en-IN')}/qtl
+                <div className="space-y-3 flex-1">
+                  {cropDistribution.map((slice) => (
+                    <div key={slice.category} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
+                        <span className="text-agro-text truncate pr-2">{slice.category}</span>
+                        <span className="text-agro-gold shrink-0">
+                          {slice.count} crops ({slice.sharePct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-agro-bg overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-agro-gold"
+                          style={{ width: `${Math.max(10, slice.sharePct * 2)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-3 border-t border-agro-border flex items-center justify-between text-xs">
+                  <span className="text-agro-muted">{crops.length} verified database species</span>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('crops')}
+                    className="font-semibold text-agro-gold hover:underline cursor-pointer"
+                  >
+                    Browse Crop Library →
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* 5. Notifications & Updates + Recent Activities Feed */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Notifications & Important Updates */}
+          <div
+            className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4"
+            data-testid="dashboard-notifications-panel"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Bell className="w-5 h-5 text-agro-gold" />
+                <h2 className="font-display text-lg font-bold text-agro-text">
+                  Notifications &amp; Updates
+                </h2>
+              </div>
+              <span className="text-xs font-medium text-agro-muted tabular-nums">
+                {notifications.length} active
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {notifications.map((notif) => {
+                const isWarn = notif.severity === 'warning' || notif.severity === 'caution';
+                return (
+                  <div
+                    key={notif.id}
+                    className="rounded-2xl p-4 bg-agro-surface border border-agro-border space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {isWarn ? (
+                          <AlertTriangle className="w-4 h-4 text-agro-gold shrink-0" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4 text-agro-gold shrink-0" />
+                        )}
+                        <p className="text-xs sm:text-sm font-bold text-agro-text">
+                          {notif.title}
                         </p>
                       </div>
-                    ))}
+                    </div>
+                    <p className="text-xs text-agro-muted leading-relaxed">{notif.message}</p>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(notif.targetSection)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-agro-gold hover:underline cursor-pointer pt-0.5"
+                    >
+                      <span>{notif.actionLabel}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
                   </div>
-                ) : (
-                  <div className="space-y-2">
-                    <p className="text-xs text-[#26352D]/70">
-                      Official CACP MSP benchmarks (log your local APMC rates in Agri Marketplace to track spreads):
-                    </p>
-                    {OFFICIAL_MSP_BENCHMARKS.slice(0, 3).map((msp) => (
-                      <div
-                        key={msp.id}
-                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-xs"
-                      >
-                        <div>
-                          <p className="font-bold text-[#26352D]">{msp.crop}</p>
-                          <p className="text-[#26352D]/65">
-                            {msp.marketingSeason} · Verified {msp.lastVerifiedDate}
-                          </p>
-                        </div>
-                        <p className="font-bold text-[#174D35] tabular-nums shrink-0">
-                          ₹{msp.mspInrPerQuintal.toLocaleString('en-IN')}/qtl
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Recent Activities Timeline */}
+          <div
+            className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4"
+            data-testid="dashboard-recent-activities"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Activity className="w-5 h-5 text-agro-gold" />
+                <h2 className="font-display text-lg font-bold text-agro-text">
+                  Recent Farming &amp; Research Activities
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigate(
+                    activePersona === 'farmer' ? 'smart-farming' : 'student-research'
+                  )
+                }
+                className="text-xs font-semibold text-agro-gold hover:underline cursor-pointer"
+              >
+                Manage All Logs →
+              </button>
+            </div>
+
+            {recentActivities.length === 0 ? (
+              <div className="rounded-2xl p-6 bg-agro-surface border border-agro-border text-center space-y-3">
+                <p className="text-sm font-semibold text-agro-text">
+                  No personal activities recorded yet
+                </p>
+                <p className="text-xs text-agro-muted max-w-md mx-auto leading-relaxed">
+                  {user
+                    ? 'Your saved Farm Diary logs, Soil Health plot reports, Crop Calendar actions, and Research Notes will appear here.'
+                    : 'Sign in with Google or open Smart Farming / Soil Health to start logging field operations and lab reports.'}
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('smart-farming')}
+                    className="px-4 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold cursor-pointer"
+                  >
+                    Log Farm Activity
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('soil-health')}
+                    className="px-4 py-2 rounded-xl bg-agro-card hover:bg-agro-hover border border-agro-border text-agro-text text-xs font-semibold cursor-pointer"
+                  >
+                    Add Soil Test
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-agro-border">
+                {recentActivities.map((act) => (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => onNavigate(act.targetSection)}
+                    className="w-full py-3.5 first:pt-1 last:pb-1 text-left flex items-center justify-between gap-4 hover:bg-agro-hover/60 px-2 -mx-2 rounded-xl transition-colors cursor-pointer group"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-agro-gold">
+                        {act.categoryLabel}
+                        {act.date ? ` · ${act.date}` : ''}
+                      </p>
+                      <p className="text-sm font-semibold text-agro-text truncate mt-0.5">
+                        {act.title}
+                      </p>
+                      <p className="text-xs text-agro-muted truncate mt-0.5">{act.detail}</p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-agro-muted group-hover:text-agro-gold group-hover:translate-x-0.5 transition-all shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 6. Role-Specific Crop Records, Calendar & Management Shortcuts */}
+        {activePersona === 'farmer' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Farm Diary & Crop Calendar Summary */}
+            <div className="lg:col-span-6 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-agro-gold" />
+                  <h2 className="font-display text-lg font-bold text-agro-text">
+                    Crop Calendar &amp; Diary
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('smart-farming')}
+                  className="text-xs font-semibold text-agro-gold hover:underline cursor-pointer"
+                >
+                  Open Smart Farming →
+                </button>
               </div>
 
-              <div className="lg:col-span-6 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Landmark className="w-5 h-5 text-[#174D35]" />
-                    <h2 className="font-display text-lg font-bold text-[#26352D]">
-                      Verified Government Schemes
-                    </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-agro-muted">
+                    Recent Diary Logs
+                  </h3>
+                  {diaryEntries.length === 0 ? (
+                    <div className="rounded-xl p-3.5 bg-agro-surface border border-agro-border text-xs text-agro-muted">
+                      No diary entries saved yet. Log field sprays, irrigation, or sowing dates.
+                    </div>
+                  ) : (
+                    diaryEntries.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="rounded-xl p-3 bg-agro-surface border border-agro-border text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2 font-semibold text-agro-text">
+                          <span className="truncate">{entry.title}</span>
+                          <span className="text-agro-muted shrink-0 tabular-nums">{entry.date}</span>
+                        </div>
+                        <p className="text-agro-gold mt-0.5">{entry.cropName || 'General Plot'}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-agro-muted">
+                    Seasonal Action Guide
+                  </h3>
+                  {calendarTasks.length > 0 ? (
+                    calendarTasks.map((task) => (
+                      <div
+                        key={task.id}
+                        className="rounded-xl p-3 bg-agro-surface border border-agro-border text-xs flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-agro-text truncate">{task.title}</p>
+                          <p className="text-agro-muted">
+                            {task.cropName} · {task.status}
+                          </p>
+                        </div>
+                        <span className="text-agro-gold font-semibold shrink-0 tabular-nums">
+                          {task.date}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="rounded-xl p-3.5 bg-agro-surface border border-agro-border text-xs space-y-1.5">
+                      <p className="font-bold text-agro-gold">{SEASONAL_CALENDARS[0].season}</p>
+                      <p className="text-agro-muted">{SEASONAL_CALENDARS[0].window}</p>
+                      <p className="text-agro-text/90 leading-relaxed">
+                        {SEASONAL_CALENDARS[0].fieldChecklist[0]}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Crop Records & Verified Govt Scheme Highlights */}
+            <div className="lg:col-span-6 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Wheat className="w-5 h-5 text-agro-gold" />
+                  <h2 className="font-display text-lg font-bold text-agro-text">
+                    Crop Records &amp; Mandi Feed
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('crops')}
+                  className="text-xs font-semibold text-agro-gold hover:underline cursor-pointer"
+                >
+                  View Crop Library →
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {spotlightCrops.map((crop) => (
+                  <button
+                    key={crop.id}
+                    type="button"
+                    onClick={() => onSelectCrop(crop)}
+                    className="text-left rounded-xl p-3 bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer flex items-center justify-between gap-2 group"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-agro-text truncate">
+                        {crop.commonName}
+                      </p>
+                      <p className="text-xs italic font-serif text-agro-muted truncate">
+                        {crop.scientificName}
+                      </p>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-agro-gold shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                ))}
+              </div>
+
+              {mandiEntries.length > 0 ? (
+                <div className="pt-3 border-t border-agro-border space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-agro-muted">
+                    Recent Farmer-Logged Mandi Rates
+                  </p>
+                  {mandiEntries.slice(0, 2).map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between text-xs text-agro-text/90 tabular-nums"
+                    >
+                      <span>
+                        {m.cropName} · {m.marketName}
+                      </span>
+                      <span className="font-bold text-agro-gold">
+                        ₹{m.modalPriceInrPerQtl.toLocaleString('en-IN')}/qtl
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="pt-3 border-t border-agro-border flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-agro-muted">
+                    <Landmark className="w-4 h-4 text-agro-gold shrink-0" />
+                    <span>
+                      {VERIFIED_GOVT_SCHEMES[0]?.shortName}: Active Government Farmer Support
+                    </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => onNavigate('marketplace')}
-                    className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
+                    className="font-semibold text-agro-gold hover:underline shrink-0 cursor-pointer"
                   >
-                    All {VERIFIED_GOVT_SCHEMES.length} Schemes →
+                    {VERIFIED_GOVT_SCHEMES.length} Schemes →
                   </button>
                 </div>
+              )}
+            </div>
+          </div>
+        )}
 
-                <div className="space-y-2.5">
-                  {VERIFIED_GOVT_SCHEMES.slice(0, 3).map((scheme) => (
-                    <div
-                      key={scheme.id}
-                      className="rounded-xl p-3 bg-[#F5F3E8]/70 border border-[#E5E8DD] text-xs space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-bold text-[#26352D]">{scheme.shortName}</p>
-                        <span className="text-[11px] text-[#26352D]/65 tabular-nums">
-                          Verified {scheme.lastVerifiedDate}
-                        </span>
-                      </div>
-                      <p className="text-[#26352D]/80 line-clamp-2">{scheme.benefitSummary}</p>
+        {activePersona === 'student' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-agro-text">
+                  Featured Agriculture Study Notes
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('student-research')}
+                  className="text-xs font-semibold text-agro-gold hover:underline cursor-pointer"
+                >
+                  Open Study Hub →
+                </button>
+              </div>
+              <div className="space-y-3">
+                {AGRICULTURE_STUDY_NOTES.slice(0, 3).map((note) => (
+                  <div
+                    key={note.id}
+                    className="rounded-2xl p-4 bg-agro-surface border border-agro-border space-y-1"
+                  >
+                    <p className="text-xs font-semibold text-agro-gold">
+                      {note.subject} · {note.level}
+                    </p>
+                    <p className="text-sm font-bold text-agro-text">{note.title}</p>
+                    <p className="text-xs text-agro-muted">{note.examFormulaOrTakeaway}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-agro-text">
+                  Botanical Crop Records
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('student')}
+                  className="text-xs font-semibold text-agro-gold hover:underline cursor-pointer"
+                >
+                  13-Col Table →
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {spotlightCrops.map((crop) => (
+                  <button
+                    key={crop.id}
+                    type="button"
+                    onClick={() => onSelectCrop(crop)}
+                    className="w-full text-left rounded-xl p-3 bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer flex items-center justify-between gap-2 group"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-agro-text truncate">{crop.commonName}</p>
+                      <p className="text-xs italic font-serif text-agro-muted truncate">
+                        {crop.scientificName} · {crop.family}
+                      </p>
                     </div>
-                  ))}
-                </div>
+                    <ArrowRight className="w-4 h-4 text-agro-gold shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                ))}
               </div>
             </div>
           </div>
         )}
 
-        {/* ============================================================ */}
-        {/* STUDENT DASHBOARD                                            */}
-        {/* ============================================================ */}
-        {activePersona === 'student' && (
-          <div className="space-y-6" data-testid="student-dashboard-panel">
-            {/* Learning Progress KPI Row */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Average Quiz Score</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#174D35] tabular-nums">
-                  {quizAttempts.length > 0 ? `${averageQuizPct}%` : '0%'}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  {quizAttempts.length} agronomy quiz attempts
-                </p>
+        {activePersona === 'researcher' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-agro-text">
+                  Institutional Research Library
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('student-research')}
+                  className="text-xs font-semibold text-agro-gold hover:underline cursor-pointer"
+                >
+                  Open Research Hub →
+                </button>
               </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Practical &amp; Study Logs</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#26352D] tabular-nums">
-                  {studentNotesAndPracticals.length}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  Saved lab practicals &amp; notes
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Bookmarked Study Crops</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#26352D] tabular-nums">
-                  {userProfile?.bookmarkedCrops?.length || 0}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  From {crops.length} verified crops
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Core Study Modules</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#174D35] tabular-nums">
-                  {AGRICULTURE_STUDY_NOTES.length}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  ICAR B.Sc. (Agri) unit briefs
-                </p>
+              <div className="space-y-3">
+                {VERIFIED_RESEARCH_PAPERS.map((paper) => (
+                  <div
+                    key={paper.id}
+                    className="rounded-2xl p-4 bg-agro-surface border border-agro-border space-y-1.5"
+                  >
+                    <p className="text-xs font-semibold text-agro-gold">
+                      {paper.journalOrBody} · {paper.publishedYear}
+                    </p>
+                    <h3 className="text-sm font-bold text-agro-text">{paper.title}</h3>
+                    <p className="text-xs text-agro-muted leading-relaxed">{paper.summary}</p>
+                    <a
+                      href={paper.doiOrUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-agro-gold hover:underline"
+                    >
+                      <span>Visit Source Publication</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </a>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Student Shortcuts */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigate('student')}
-                className="bg-white hover:border-[#174D35] border border-[#E5E8DD] rounded-2xl p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-2"
-              >
-                <div>
-                  <GraduationCap className="w-5 h-5 text-[#174D35] mb-1.5" />
-                  <p className="text-sm font-bold text-[#26352D]">Student Corner</p>
-                  <p className="text-xs text-[#26352D]/65">13-col Botanical table</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#174D35] shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('crops')}
-                className="bg-white hover:border-[#174D35] border border-[#E5E8DD] rounded-2xl p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-2"
-              >
-                <div>
-                  <Wheat className="w-5 h-5 text-[#174D35] mb-1.5" />
-                  <p className="text-sm font-bold text-[#26352D]">Crop Database</p>
-                  <p className="text-xs text-[#26352D]/65">12 Botanical categories</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#174D35] shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('student-research')}
-                className="bg-white hover:border-[#174D35] border border-[#E5E8DD] rounded-2xl p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-2"
-              >
-                <div>
-                  <Trophy className="w-5 h-5 text-[#174D35] mb-1.5" />
-                  <p className="text-sm font-bold text-[#26352D]">Quiz &amp; Practicals</p>
-                  <p className="text-xs text-[#26352D]/65">ICAR notes &amp; lab logs</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#174D35] shrink-0" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('glossary')}
-                className="bg-white hover:border-[#174D35] border border-[#E5E8DD] rounded-2xl p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-2"
-              >
-                <div>
-                  <BookOpenText className="w-5 h-5 text-[#174D35] mb-1.5" />
-                  <p className="text-sm font-bold text-[#26352D]">Glossary &amp; Keys</p>
-                  <p className="text-xs text-[#26352D]/65">Agronomy definitions</p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#174D35] shrink-0" />
-              </button>
-            </div>
+            <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-agro-text">
+                  My Research Notes
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('student-research')}
+                  className="px-3 py-1.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold cursor-pointer"
+                >
+                  Add / Edit Notes
+                </button>
+              </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Agriculture Notes & Practicals Preview */}
-              <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-bold text-[#26352D]">
-                    Featured Agriculture Notes &amp; Practical Records
-                  </h2>
+              {researchNotes.length === 0 ? (
+                <div className="rounded-2xl p-4 bg-agro-surface border border-agro-border text-xs text-agro-muted space-y-2">
+                  <p>No research hypotheses or literature notes saved yet.</p>
                   <button
                     type="button"
                     onClick={() => onNavigate('student-research')}
-                    className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
+                    className="font-semibold text-agro-gold hover:underline cursor-pointer"
                   >
-                    Open Study Hub →
+                    Create first research note →
                   </button>
                 </div>
-                <div className="space-y-3">
-                  {AGRICULTURE_STUDY_NOTES.slice(0, 3).map((note) => (
+              ) : (
+                <div className="space-y-2.5">
+                  {researchNotes.slice(0, 4).map((note) => (
                     <div
                       key={note.id}
-                      className="rounded-2xl p-4 bg-[#F5F3E8]/75 border border-[#E5E8DD] space-y-1"
+                      className="rounded-xl p-3 bg-agro-surface border border-agro-border text-xs space-y-1"
                     >
-                      <p className="text-xs font-semibold text-[#72A85B]">
-                        {note.subject} · {note.level}
-                      </p>
-                      <p className="text-sm font-bold text-[#26352D]">{note.title}</p>
-                      <p className="text-xs text-[#26352D]/80">{note.examFormulaOrTakeaway}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Crop Database Quick Study Cards */}
-              <div className="lg:col-span-5 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-4">
-                <h2 className="font-display text-lg font-bold text-[#26352D]">
-                  Quick Botanical Reference
-                </h2>
-                <div className="space-y-2.5">
-                  {spotlightCrops.map((crop) => (
-                    <button
-                      key={crop.id}
-                      type="button"
-                      onClick={() => onSelectCrop(crop)}
-                      className="w-full text-left rounded-xl p-3 bg-[#F5F3E8]/75 hover:bg-[#174D35] hover:text-white border border-[#E5E8DD] transition-colors cursor-pointer flex items-center justify-between gap-2 group"
-                    >
-                      <div>
-                        <p className="text-sm font-bold">{crop.commonName}</p>
-                        <p className="text-xs italic font-serif opacity-75">
-                          {crop.scientificName} · {crop.family}
-                        </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-agro-text truncate">{note.title}</span>
+                        <span className="text-agro-gold font-semibold capitalize shrink-0">
+                          {note.status}
+                        </span>
                       </div>
-                      <ArrowRight className="w-4 h-4 shrink-0 opacity-70 group-hover:translate-x-0.5 transition-transform" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ============================================================ */}
-        {/* RESEARCH DASHBOARD                                           */}
-        {/* ============================================================ */}
-        {activePersona === 'researcher' && (
-          <div className="space-y-6" data-testid="researcher-dashboard-panel">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Saved Research Notes</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#174D35] tabular-nums">
-                  {researchNotes.length}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">
-                  {researchNotes.filter((n) => n.status === 'review').length} under review
-                </p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Curated Research Briefs</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#26352D] tabular-nums">
-                  {VERIFIED_RESEARCH_PAPERS.length}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">ICAR, IRRI &amp; CICR digests</p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Indexed Crop Species</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#26352D] tabular-nums">
-                  {crops.length}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">12 agronomic categories</p>
-              </div>
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E5E8DD]">
-                <p className="text-xs font-semibold text-[#26352D]/65">Lab Soil Datasets</p>
-                <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[#174D35] tabular-nums">
-                  {soilReports.length}
-                </p>
-                <p className="mt-1 text-xs text-[#26352D]/65">Saved plot pH/EC/NPK logs</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Research Library & Updates */}
-              <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-bold text-[#26352D]">
-                    Agricultural Research Library &amp; Institutional Updates
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('student-research')}
-                    className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
-                  >
-                    Open Research Hub →
-                  </button>
-                </div>
-                <div className="space-y-3">
-                  {VERIFIED_RESEARCH_PAPERS.map((paper) => (
-                    <div
-                      key={paper.id}
-                      className="rounded-2xl p-4 bg-[#F5F3E8]/75 border border-[#E5E8DD] space-y-1.5"
-                    >
-                      <p className="text-xs font-semibold text-[#72A85B]">
-                        {paper.journalOrBody} · {paper.publishedYear}
-                      </p>
-                      <h3 className="text-sm font-bold text-[#26352D]">{paper.title}</h3>
-                      <p className="text-xs text-[#26352D]/80 leading-relaxed">{paper.summary}</p>
-                      <a
-                        href={paper.doiOrUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-bold text-[#174D35] hover:underline"
-                      >
-                        <span>Visit Source Publication</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </a>
+                      <p className="text-agro-muted line-clamp-2">{note.hypothesisOrSummary}</p>
                     </div>
                   ))}
                 </div>
-              </div>
-
-              {/* Personal Research Notes & Scientific Tools */}
-              <div className="lg:col-span-5 space-y-5">
-                <div className="bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-display text-lg font-bold text-[#26352D]">
-                      My Research Notes
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('student-research')}
-                      className="px-3 py-1.5 rounded-xl bg-[#174D35] text-white text-xs font-bold cursor-pointer"
-                    >
-                      Add / Edit Notes
-                    </button>
-                  </div>
-
-                  {researchNotes.length === 0 ? (
-                    <div className="rounded-2xl p-4 bg-[#F5F3E8] border border-[#E5E8DD] text-xs text-[#26352D]/75 space-y-2">
-                      <p>No research hypotheses or literature notes saved yet.</p>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('student-research')}
-                        className="font-bold text-[#174D35] hover:underline cursor-pointer"
-                      >
-                        Create first research note →
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {researchNotes.slice(0, 4).map((note) => (
-                        <div
-                          key={note.id}
-                          className="rounded-xl p-3 bg-[#F5F3E8]/75 border border-[#E5E8DD] text-xs space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-[#26352D] truncate">{note.title}</span>
-                            <span className="text-[#174D35] font-semibold capitalize shrink-0">
-                              {note.status}
-                            </span>
-                          </div>
-                          <p className="text-[#26352D]/75 line-clamp-2">{note.hypothesisOrSummary}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-3">
-                  <h2 className="font-display text-lg font-bold text-[#26352D]">
-                    Scientific Resource Shortcuts
-                  </h2>
-                  <div className="grid grid-cols-1 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('student')}
-                      className="px-4 py-2.5 rounded-xl bg-[#F5F3E8] hover:bg-[#174D35] hover:text-white text-left text-xs font-bold text-[#26352D] border border-[#E5E8DD] transition-colors cursor-pointer flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        <FileSpreadsheet className="w-4 h-4" />
-                        <span>Botanical Taxonomy Matrix (Student Corner)</span>
-                      </span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('soil-health')}
-                      className="px-4 py-2.5 rounded-xl bg-[#F5F3E8] hover:bg-[#174D35] hover:text-white text-left text-xs font-bold text-[#26352D] border border-[#E5E8DD] transition-colors cursor-pointer flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        <FlaskConical className="w-4 h-4" />
-                        <span>Soil Health Chemistry &amp; ICAR Thresholds</span>
-                      </span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('crop-intelligence')}
-                      className="px-4 py-2.5 rounded-xl bg-[#F5F3E8] hover:bg-[#174D35] hover:text-white text-left text-xs font-bold text-[#26352D] border border-[#E5E8DD] transition-colors cursor-pointer flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Compass className="w-4 h-4" />
-                        <span>6-Mode Crop Intelligence Screening</span>
-                      </span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('ai-assistant')}
-                      className="px-4 py-2.5 rounded-xl bg-[#F5F3E8] hover:bg-[#174D35] hover:text-white text-left text-xs font-bold text-[#26352D] border border-[#E5E8DD] transition-colors cursor-pointer flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Layers className="w-4 h-4" />
-                        <span>Agrovya AI Research &amp; Terminology Assistant</span>
-                      </span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+              )}
             </div>
           </div>
         )}

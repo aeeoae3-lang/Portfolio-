@@ -59,6 +59,10 @@ export interface Crop {
   seedImageUrl?: string;
   floweringImageUrl?: string;
   matureImageUrl?: string;
+  seedName?: string;
+  seedCaption?: string;
+  floweringCaption?: string;
+  matureCaption?: string;
   season?: string;
   soilType?: string;
   waterRequirement?: string;
@@ -332,4 +336,92 @@ export interface ResearchNote {
   updatedAt: string;
 }
 
+export type HorticultureCategory = 'Fruit Crops' | 'Vegetable Crops';
 
+export type HorticultureVegetableSubgroup =
+  | 'Solanaceous vegetables'
+  | 'Cole crops'
+  | 'Root crops'
+  | 'Bulb crops'
+  | 'Cucurbitaceous vegetables'
+  | 'Leguminous vegetables'
+  | 'Leafy vegetables'
+  | 'Other vegetables';
+
+export type HorticultureImageKey =
+  | 'fruits_orchard'
+  | 'citrus_berries'
+  | 'vegetables_harvest'
+  | 'cucurbits_roots';
+
+export interface HorticultureCropSections {
+  cropIntroduction: string;
+  botanicalName: string;
+  family: string;
+  origin: string;
+  economicImportance: string;
+  climateRequirements: string;
+  soilRequirements: string;
+  improvedVarietiesAndHybrids: string;
+  landPreparation: string;
+  propagationMethod: string;
+  seedRateOrPlantingMaterial: string;
+  sowingOrPlantingSeason: string;
+  spacing: string;
+  manuresAndFertilizers: string;
+  irrigationManagement: string;
+  interculturalOperations: string;
+  weedManagement: string;
+  majorPestsAndDiseases: string;
+  harvestingAndMaturity: string;
+  expectedYield: string;
+  postHarvestManagement: string;
+  storage: string;
+  usesAndNutritionalImportance: string;
+}
+
+export type CropGrowthStageKey = 'seed' | 'flowering' | 'mature';
+
+export interface CropGrowthStageEntry {
+  stageKey: CropGrowthStageKey;
+  stageNumber: 1 | 2 | 3;
+  emoji: '🌱' | '🌼' | '🌾';
+  stageTitle: 'Seed Stage' | 'Flowering Stage' | 'Mature Crop Stage';
+  imageUrl: string;
+  seedName?: string;
+  caption: string;
+}
+
+export interface HorticultureStageSet {
+  seed: {
+    imageUrl: string;
+    seedName: string;
+    caption: string;
+  };
+  flowering: {
+    imageUrl: string;
+    caption: string;
+  };
+  mature: {
+    imageUrl: string;
+    caption: string;
+  };
+}
+
+export interface HorticultureCropProfile {
+  id: string;
+  commonName: string;
+  localNames: string;
+  primaryCategory: HorticultureCategory;
+  secondaryCategories?: HorticultureCategory[];
+  vegetableSubgroup?: HorticultureVegetableSubgroup;
+  linkedCropId?: string;
+  imageKey: HorticultureImageKey;
+  directImageUrl?: string;
+  stages?: HorticultureStageSet;
+  climateSummary: string;
+  seasonSummary: string;
+  maharashtraNotes: string;
+  sources: string[];
+  sections: HorticultureCropSections;
+}

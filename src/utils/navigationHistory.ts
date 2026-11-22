@@ -9,6 +9,7 @@ export interface NavigationSnapshot {
   vegetableSubcategory: string;
   showSavedOnly: boolean;
   cropId: string | null;
+  horticultureCropId: string | null;
   zoomCropId: string | null;
   zoomIndex: number;
   scrollY: number;
@@ -73,6 +74,10 @@ export function createNavigationSnapshot(
       : 'All';
   const showSavedOnly = section === 'crops' && Boolean(partial.showSavedOnly);
   const cropId = typeof partial.cropId === 'string' && partial.cropId.trim() ? partial.cropId.trim() : null;
+  const horticultureCropId =
+    section === 'crops' && typeof partial.horticultureCropId === 'string' && partial.horticultureCropId.trim()
+      ? partial.horticultureCropId.trim()
+      : null;
   const zoomCropId =
     typeof partial.zoomCropId === 'string' && partial.zoomCropId.trim() ? partial.zoomCropId.trim() : null;
   const zoomIndex =
@@ -92,6 +97,7 @@ export function createNavigationSnapshot(
     vegetableSubcategory,
     showSavedOnly,
     cropId,
+    horticultureCropId,
     zoomCropId,
     zoomIndex,
     scrollY
@@ -119,6 +125,7 @@ export function buildNavigationUrl(
   params.delete('subcategory');
   params.delete('saved');
   params.delete('crop');
+  params.delete('hcrop');
   params.delete('zoom');
 
   if (snapshot.section !== 'home') {
@@ -133,6 +140,9 @@ export function buildNavigationUrl(
     }
     if (snapshot.showSavedOnly) {
       params.set('saved', '1');
+    }
+    if (snapshot.horticultureCropId) {
+      params.set('hcrop', snapshot.horticultureCropId);
     }
   }
   if (snapshot.cropId) {
@@ -168,12 +178,13 @@ export function parseNavigationFromLocation(
   const rawSubcategory = params.get('subcategory');
   const rawSaved = params.get('saved');
   const rawCrop = params.get('crop');
+  const rawHorticultureCrop = params.get('hcrop');
   const rawZoom = params.get('zoom');
   const rawZoomIdx = params.get('zoomIdx');
 
   const inferredSection: SectionType = rawSection
     ? normalizeNavSection(rawSection)
-    : rawCategory || rawSaved === '1'
+    : rawCategory || rawSaved === '1' || rawHorticultureCrop
       ? 'crops'
       : 'home';
 
@@ -185,6 +196,7 @@ export function parseNavigationFromLocation(
     vegetableSubcategory: rawSubcategory || 'All',
     showSavedOnly: rawSaved === '1',
     cropId: rawCrop,
+    horticultureCropId: rawHorticultureCrop,
     zoomCropId: rawZoom,
     zoomIndex: Number.isFinite(parsedZoomIdx) && parsedZoomIdx >= 0 ? parsedZoomIdx : 0,
     scrollY: 0
@@ -201,6 +213,7 @@ export function areNavigationSnapshotsEqual(
     a.vegetableSubcategory === b.vegetableSubcategory &&
     a.showSavedOnly === b.showSavedOnly &&
     a.cropId === b.cropId &&
+    a.horticultureCropId === b.horticultureCropId &&
     a.zoomCropId === b.zoomCropId &&
     a.zoomIndex === b.zoomIndex
   );

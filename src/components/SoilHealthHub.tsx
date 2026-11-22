@@ -139,7 +139,7 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
 
   return (
     <section
-      className="py-8 sm:py-12 bg-[#F5F3E8] min-h-[78vh]"
+      className="py-8 sm:py-12 bg-agro-bg text-agro-text min-h-[78vh]"
       aria-labelledby="soil-health-heading"
       data-testid="soil-health-section"
     >
@@ -150,22 +150,22 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('dashboard')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] text-xs font-bold transition-colors cursor-pointer shrink-0"
+              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
               <span>Dashboard</span>
             </button>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#72A85B]">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 ICAR Soil Health Card Standards
               </p>
               <h1
                 id="soil-health-heading"
-                className="font-display text-2xl sm:text-4xl font-bold text-[#26352D]"
+                className="font-display text-2xl sm:text-4xl font-bold text-agro-text"
               >
                 {t.ecosystemHeaders.soilHealthTitle}
               </h1>
-              <p className="mt-1 text-xs sm:text-sm text-[#26352D]/75 max-w-2xl">
+              <p className="mt-1 text-xs sm:text-sm text-agro-muted max-w-2xl">
                 {t.ecosystemHeaders.soilHealthSubtitle}
               </p>
             </div>
@@ -194,8 +194,8 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                 data-testid={`soil-tab-${tab.id}`}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#174D35] text-white border-[#174D35]'
-                    : 'bg-white text-[#26352D] border-[#E5E8DD] hover:border-[#72A85B]'
+                    ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                    : 'bg-agro-card text-agro-text border-agro-border hover:bg-agro-hover hover:border-agro-gold/60'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -214,17 +214,17 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
               {/* Form */}
               <form
                 onSubmit={(e) => void handleSaveReport(e)}
-                className="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-[#E5E8DD] space-y-4"
+                className="lg:col-span-5 bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-bold text-[#26352D]">
+                  <h2 className="font-display text-lg font-bold text-agro-text">
                     {editingId ? 'Edit Soil Test Report' : 'Log Lab Soil Test Values'}
                   </h2>
                   {editingId && (
                     <button
                       type="button"
                       onClick={resetForm}
-                      className="text-xs font-bold text-[#174D35] hover:underline cursor-pointer"
+                      className="text-xs font-bold text-agro-gold hover:underline cursor-pointer"
                     >
                       Cancel Edit
                     </button>
@@ -232,7 +232,7 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="soil-plot-name" className="block text-xs font-bold text-[#26352D] mb-1">
+                  <label htmlFor="soil-plot-name" className="block text-xs font-bold text-agro-text mb-1">
                     Plot Name / Survey No.
                   </label>
                   <input
@@ -242,13 +242,13 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                     value={plotName}
                     onChange={(e) => setPlotName(e.target.value)}
                     data-testid="soil-plot-input"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm text-[#26352D]"
+                    className="w-full px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="soil-date" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="soil-date" className="block text-xs font-bold text-agro-text mb-1">
                       Sample Date
                     </label>
                     <input
@@ -256,18 +256,18 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                       type="date"
                       value={sampleDate}
                       onChange={(e) => setSampleDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                   <div>
-                    <label htmlFor="soil-type-select" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="soil-type-select" className="block text-xs font-bold text-agro-text mb-1">
                       Soil Type
                     </label>
                     <select
                       id="soil-type-select"
                       value={soilType}
                       onChange={(e) => setSoilType(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text focus:outline-hidden focus:border-agro-gold"
                     >
                       {INDIAN_SOIL_TYPES.map((st) => (
                         <option key={st.name} value={st.name}>
@@ -280,7 +280,7 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
-                    <label htmlFor="soil-ph" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="soil-ph" className="block text-xs font-bold text-agro-text mb-1">
                       Soil pH (0-14)
                     </label>
                     <input
@@ -292,11 +292,11 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                       value={ph}
                       onChange={(e) => setPh(e.target.value)}
                       data-testid="soil-ph-input"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                   <div>
-                    <label htmlFor="soil-ec" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="soil-ec" className="block text-xs font-bold text-agro-text mb-1">
                       EC (dS/m)
                     </label>
                     <input
@@ -307,11 +307,11 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                       step="0.05"
                       value={ec}
                       onChange={(e) => setEc(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                   <div>
-                    <label htmlFor="soil-oc" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="soil-oc" className="block text-xs font-bold text-agro-text mb-1">
                       Org. Carbon (%)
                     </label>
                     <input
@@ -322,11 +322,11 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                       step="0.02"
                       value={organicCarbonPct}
                       onChange={(e) => setOrganicCarbonPct(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                   <div>
-                    <label htmlFor="soil-n" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="soil-n" className="block text-xs font-bold text-agro-text mb-1">
                       Avail. N (kg/ha)
                     </label>
                     <input
@@ -336,11 +336,11 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                       value={nitrogenKgHa}
                       onChange={(e) => setNitrogenKgHa(e.target.value)}
                       data-testid="soil-n-input"
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                   <div>
-                    <label htmlFor="soil-p" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="soil-p" className="block text-xs font-bold text-agro-text mb-1">
                       Avail. P (kg/ha)
                     </label>
                     <input
@@ -349,11 +349,11 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                       min={0}
                       value={phosphorusKgHa}
                       onChange={(e) => setPhosphorusKgHa(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                   <div>
-                    <label htmlFor="soil-k" className="block text-xs font-bold text-[#26352D] mb-1">
+                    <label htmlFor="soil-k" className="block text-xs font-bold text-agro-text mb-1">
                       Avail. K (kg/ha)
                     </label>
                     <input
@@ -362,7 +362,7 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                       min={0}
                       value={potassiumKgHa}
                       onChange={(e) => setPotassiumKgHa(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F5F3E8]/70 border border-[#E5E8DD] text-sm tabular-nums"
+                      className="w-full px-3 py-2 rounded-xl bg-agro-surface border border-agro-border text-sm text-agro-text tabular-nums focus:outline-hidden focus:border-agro-gold"
                     />
                   </div>
                 </div>
@@ -371,7 +371,7 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                   type="submit"
                   disabled={saving}
                   data-testid="soil-save-report-btn"
-                  className="w-full py-3 rounded-xl bg-[#174D35] hover:bg-[#103826] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="w-full py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{saving ? 'Saving...' : editingId ? 'Update Soil Report' : 'Save Soil Test Report'}</span>
@@ -379,19 +379,19 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
               </form>
 
               {/* Live ICAR Soil Evaluation Panel */}
-              <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-5" data-testid="soil-live-analysis">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5E8DD]">
+              <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-5" data-testid="soil-live-analysis">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-agro-border">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#72A85B]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
                       ICAR Soil Status Classification
                     </p>
-                    <h2 className="font-display text-2xl font-bold text-[#26352D]">
+                    <h2 className="font-display text-2xl font-bold text-agro-text">
                       {liveAnalysis.phStatus} · {liveAnalysis.ecStatus}
                     </h2>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs text-[#26352D]/65 block">Soil Fertility Index</span>
-                    <span className="font-display text-3xl font-bold text-[#174D35] tabular-nums">
+                    <span className="text-xs text-agro-muted block">Soil Fertility Index</span>
+                    <span className="font-display text-3xl font-bold text-agro-gold tabular-nums">
                       {liveAnalysis.healthIndexScore}/100
                     </span>
                   </div>
@@ -404,27 +404,27 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                     { label: 'Potassium (K)', rating: liveAnalysis.potassiumStatus, val: `${potassiumKgHa} kg/ha` },
                     { label: 'Org. Carbon', rating: liveAnalysis.organicCarbonStatus, val: `${organicCarbonPct}%` }
                   ].map((item) => (
-                    <div key={item.label} className="p-3 rounded-xl bg-[#F5F3E8] border border-[#E5E8DD]">
-                      <p className="text-[#26352D]/65">{item.label}</p>
-                      <p className="font-bold text-sm text-[#174D35] mt-0.5">{item.rating}</p>
-                      <p className="text-[11px] text-[#26352D]/70 tabular-nums">{item.val}</p>
+                    <div key={item.label} className="p-3 rounded-xl bg-agro-surface border border-agro-border">
+                      <p className="text-agro-muted">{item.label}</p>
+                      <p className="font-bold text-sm text-agro-gold mt-0.5">{item.rating}</p>
+                      <p className="text-[11px] text-agro-muted tabular-nums">{item.val}</p>
                     </div>
                   ))}
                 </div>
 
                 <div className="space-y-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#174D35]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-agro-gold">
                     Soil Improvement Recommendations
                   </h3>
                   {liveAnalysis.recommendations.map((rec, idx) => (
                     <div
                       key={idx}
-                      className="flex items-start gap-2.5 text-xs sm:text-sm text-[#26352D]/85 leading-relaxed"
+                      className="flex items-start gap-2.5 text-xs sm:text-sm text-agro-text/90 leading-relaxed"
                     >
                       {liveAnalysis.healthIndexScore >= 75 ? (
-                        <CheckCircle2 className="w-4 h-4 text-[#72A85B] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
                       ) : (
-                        <AlertTriangle className="w-4 h-4 text-[#D9A441] shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
                       )}
                       <span>{rec}</span>
                     </div>
@@ -435,11 +435,11 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
 
             {/* Saved Soil Reports List */}
             <div className="space-y-3">
-              <h2 className="font-display text-xl font-bold text-[#26352D]">
+              <h2 className="font-display text-xl font-bold text-agro-text">
                 Saved Soil Test Reports ({soilReports.length})
               </h2>
               {soilReports.length === 0 ? (
-                <div className="bg-white rounded-2xl p-8 text-center border border-[#E5E8DD] text-sm text-[#26352D]/70">
+                <div className="bg-agro-card rounded-2xl p-8 text-center border border-agro-border text-sm text-agro-muted">
                   No soil test reports saved yet. Enter your Soil Health Card readings above and save plot records.
                 </div>
               ) : (
@@ -447,21 +447,21 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                   {soilReports.map((rep) => (
                     <article
                       key={rep.id}
-                      className="bg-white rounded-2xl p-5 border border-[#E5E8DD] space-y-3"
+                      className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-xs text-[#72A85B] font-semibold">
+                          <p className="text-xs text-agro-gold font-semibold">
                             {rep.soilType} · Sampled {rep.sampleDate}
                           </p>
-                          <h3 className="font-bold text-base text-[#26352D]">{rep.plotName}</h3>
+                          <h3 className="font-bold text-base text-agro-text">{rep.plotName}</h3>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => startEditReport(rep)}
                             aria-label={`Edit ${rep.plotName}`}
-                            className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-[#174D35] text-[#174D35] hover:text-white border border-[#E5E8DD] cursor-pointer"
+                            className="p-2 rounded-lg bg-agro-surface hover:bg-agro-hover text-agro-text hover:text-agro-gold border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -470,7 +470,7 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                             onClick={() => void handleDeleteReport(rep)}
                             aria-label={`Delete ${rep.plotName}`}
                             data-testid={`delete-soil-report-${rep.id}`}
-                            className="p-2 rounded-lg bg-[#F5F3E8] hover:bg-red-700 text-red-700 hover:text-white border border-[#E5E8DD] cursor-pointer"
+                            className="p-2 rounded-lg bg-agro-surface hover:bg-red-900 text-red-300 hover:text-white border border-agro-border transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -478,34 +478,34 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                       </div>
 
                       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs tabular-nums">
-                        <div className="p-2 rounded-lg bg-[#F5F3E8]">
-                          <span className="text-[#26352D]/60 block">pH</span>
-                          <strong>{rep.ph}</strong>
+                        <div className="p-2 rounded-lg bg-agro-surface border border-agro-border/60">
+                          <span className="text-agro-muted block">pH</span>
+                          <strong className="text-agro-text">{rep.ph}</strong>
                         </div>
-                        <div className="p-2 rounded-lg bg-[#F5F3E8]">
-                          <span className="text-[#26352D]/60 block">EC</span>
-                          <strong>{rep.ec}</strong>
+                        <div className="p-2 rounded-lg bg-agro-surface border border-agro-border/60">
+                          <span className="text-agro-muted block">EC</span>
+                          <strong className="text-agro-text">{rep.ec}</strong>
                         </div>
-                        <div className="p-2 rounded-lg bg-[#F5F3E8]">
-                          <span className="text-[#26352D]/60 block">OC%</span>
-                          <strong>{rep.organicCarbonPct}%</strong>
+                        <div className="p-2 rounded-lg bg-agro-surface border border-agro-border/60">
+                          <span className="text-agro-muted block">OC%</span>
+                          <strong className="text-agro-text">{rep.organicCarbonPct}%</strong>
                         </div>
-                        <div className="p-2 rounded-lg bg-[#F5F3E8]">
-                          <span className="text-[#26352D]/60 block">N</span>
-                          <strong>{rep.nitrogenKgHa}</strong>
+                        <div className="p-2 rounded-lg bg-agro-surface border border-agro-border/60">
+                          <span className="text-agro-muted block">N</span>
+                          <strong className="text-agro-text">{rep.nitrogenKgHa}</strong>
                         </div>
-                        <div className="p-2 rounded-lg bg-[#F5F3E8]">
-                          <span className="text-[#26352D]/60 block">P</span>
-                          <strong>{rep.phosphorusKgHa}</strong>
+                        <div className="p-2 rounded-lg bg-agro-surface border border-agro-border/60">
+                          <span className="text-agro-muted block">P</span>
+                          <strong className="text-agro-text">{rep.phosphorusKgHa}</strong>
                         </div>
-                        <div className="p-2 rounded-lg bg-[#F5F3E8]">
-                          <span className="text-[#26352D]/60 block">K</span>
-                          <strong>{rep.potassiumKgHa}</strong>
+                        <div className="p-2 rounded-lg bg-agro-surface border border-agro-border/60">
+                          <span className="text-agro-muted block">K</span>
+                          <strong className="text-agro-text">{rep.potassiumKgHa}</strong>
                         </div>
                       </div>
 
                       {rep.recommendationsSummary && (
-                        <p className="text-xs text-[#26352D]/80 leading-relaxed pt-2 border-t border-[#E5E8DD]">
+                        <p className="text-xs text-agro-muted leading-relaxed pt-2 border-t border-agro-border">
                           {rep.recommendationsSummary}
                         </p>
                       )}
@@ -522,40 +522,40 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
         {/* ============================================================ */}
         {activeTab === 'chemistry' && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <article className="bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-3">
-              <h2 className="font-display text-xl font-bold text-[#174D35]">Soil Reaction (pH)</h2>
-              <p className="text-xs sm:text-sm text-[#26352D]/80 leading-relaxed">
+            <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
+              <h2 className="font-display text-xl font-bold text-agro-gold">Soil Reaction (pH)</h2>
+              <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
                 pH governs microbial activity and mineral solubility. Optimal availability of N, P, K, Ca, Mg, and S occurs between pH 6.5 and 7.5.
               </p>
-              <ul className="space-y-1.5 text-xs text-[#26352D]/85 tabular-nums">
-                <li><strong>&lt; 5.5:</strong> Strongly Acidic — Aluminium toxicity risk; reclaim with Lime.</li>
-                <li><strong>6.5 – 7.5:</strong> Neutral — Best balance for pulses, cereals &amp; oilseeds.</li>
-                <li><strong>&gt; 8.5:</strong> Sodic / Alkaline — Iron &amp; Zinc lock-up; reclaim with Gypsum.</li>
+              <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
+                <li><strong className="text-agro-gold">&lt; 5.5:</strong> Strongly Acidic — Aluminium toxicity risk; reclaim with Lime.</li>
+                <li><strong className="text-agro-gold">6.5 – 7.5:</strong> Neutral — Best balance for pulses, cereals &amp; oilseeds.</li>
+                <li><strong className="text-agro-gold">&gt; 8.5:</strong> Sodic / Alkaline — Iron &amp; Zinc lock-up; reclaim with Gypsum.</li>
               </ul>
             </article>
 
-            <article className="bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-3">
-              <h2 className="font-display text-xl font-bold text-[#174D35]">Electrical Conductivity (EC)</h2>
-              <p className="text-xs sm:text-sm text-[#26352D]/80 leading-relaxed">
+            <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
+              <h2 className="font-display text-xl font-bold text-agro-gold">Electrical Conductivity (EC)</h2>
+              <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
                 Measures dissolved soluble salts in the root zone (dS/m). Excess salinity restricts osmotic water uptake even in moist fields.
               </p>
-              <ul className="space-y-1.5 text-xs text-[#26352D]/85 tabular-nums">
-                <li><strong>&lt; 1.0 dS/m:</strong> Normal (safe for all crops including pulses).</li>
-                <li><strong>1.0 – 2.0 dS/m:</strong> Slight hazard for sensitive seedlings.</li>
-                <li><strong>&gt; 4.0 dS/m:</strong> Saline soil requiring leaching &amp; salt-tolerant crops.</li>
+              <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
+                <li><strong className="text-agro-gold">&lt; 1.0 dS/m:</strong> Normal (safe for all crops including pulses).</li>
+                <li><strong className="text-agro-gold">1.0 – 2.0 dS/m:</strong> Slight hazard for sensitive seedlings.</li>
+                <li><strong className="text-agro-gold">&gt; 4.0 dS/m:</strong> Saline soil requiring leaching &amp; salt-tolerant crops.</li>
               </ul>
             </article>
 
-            <article className="bg-white rounded-3xl p-6 border border-[#E5E8DD] space-y-3">
-              <h2 className="font-display text-xl font-bold text-[#174D35]">Primary NPK Benchmarks</h2>
-              <p className="text-xs sm:text-sm text-[#26352D]/80 leading-relaxed">
+            <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
+              <h2 className="font-display text-xl font-bold text-agro-gold">Primary NPK Benchmarks</h2>
+              <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
                 Standard ICAR laboratory rating limits used across Indian Soil Testing Laboratories (kg/ha).
               </p>
-              <ul className="space-y-1.5 text-xs text-[#26352D]/85 tabular-nums">
-                <li><strong>Nitrogen (N):</strong> Low &lt; 280 · Medium 280–560 · High &gt; 560</li>
-                <li><strong>Phosphorus (P):</strong> Low &lt; 10 · Medium 10–25 · High &gt; 25</li>
-                <li><strong>Potassium (K):</strong> Low &lt; 110 · Medium 110–280 · High &gt; 280</li>
-                <li><strong>Organic Carbon:</strong> Low &lt; 0.50% · Med 0.50–0.75% · High &gt; 0.75%</li>
+              <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
+                <li><strong className="text-agro-gold">Nitrogen (N):</strong> Low &lt; 280 · Medium 280–560 · High &gt; 560</li>
+                <li><strong className="text-agro-gold">Phosphorus (P):</strong> Low &lt; 10 · Medium 10–25 · High &gt; 25</li>
+                <li><strong className="text-agro-gold">Potassium (K):</strong> Low &lt; 110 · Medium 110–280 · High &gt; 280</li>
+                <li><strong className="text-agro-gold">Organic Carbon:</strong> Low &lt; 0.50% · Med 0.50–0.75% · High &gt; 0.75%</li>
               </ul>
             </article>
           </div>
@@ -565,25 +565,25 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
         {/* TAB 3: SOIL HEALTH CARD 12 PARAMETERS                        */}
         {/* ============================================================ */}
         {activeTab === 'shc' && (
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E5E8DD] space-y-6">
+          <div className="bg-agro-card rounded-3xl p-6 sm:p-8 border border-agro-border space-y-6">
             <div>
-              <h2 className="font-display text-2xl font-bold text-[#26352D]">
+              <h2 className="font-display text-2xl font-bold text-agro-text">
                 National Soil Health Card — 12 Standard Parameters
               </h2>
-              <p className="text-xs sm:text-sm text-[#26352D]/75 mt-1">
+              <p className="text-xs sm:text-sm text-agro-muted mt-1">
                 Collect representative 15 cm V-shaped soil cores from 6–8 points per plot, shade-dry, and submit to your nearest KVK or State Soil Testing Lab every 2 years.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {SOIL_HEALTH_CARD_PARAMS.map((group) => (
-                <div key={group.group} className="rounded-2xl p-4 bg-[#F5F3E8] border border-[#E5E8DD] space-y-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#174D35]">
+                <div key={group.group} className="rounded-2xl p-4 bg-agro-surface border border-agro-border space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-agro-gold">
                     {group.group}
                   </h3>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-[#26352D]">
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-agro-text">
                     {group.items.map((item) => (
                       <li key={item} className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#72A85B] shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-agro-gold shrink-0" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -602,19 +602,19 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
             {INDIAN_SOIL_TYPES.map((soil) => (
               <article
                 key={soil.name}
-                className="bg-white rounded-2xl p-5 sm:p-6 border border-[#E5E8DD] space-y-2.5"
+                className="bg-agro-card rounded-2xl p-5 sm:p-6 border border-agro-border space-y-2.5"
               >
-                <p className="text-xs font-semibold text-[#72A85B]">pH Range: {soil.typicalPhRange}</p>
-                <h2 className="font-display text-lg font-bold text-[#26352D]">{soil.name}</h2>
-                <p className="text-xs text-[#26352D]/70">
-                  <strong className="text-[#26352D]">Regions:</strong> {soil.regions}
+                <p className="text-xs font-semibold text-agro-gold">pH Range: {soil.typicalPhRange}</p>
+                <h2 className="font-display text-lg font-bold text-agro-text">{soil.name}</h2>
+                <p className="text-xs text-agro-muted">
+                  <strong className="text-agro-text">Regions:</strong> {soil.regions}
                 </p>
-                <p className="text-xs text-[#26352D]/80 leading-relaxed">{soil.textureAndRetention}</p>
-                <p className="text-xs text-[#26352D]/80">
-                  <strong className="text-[#174D35]">Key Crops:</strong> {soil.majorCrops}
+                <p className="text-xs text-agro-muted leading-relaxed">{soil.textureAndRetention}</p>
+                <p className="text-xs text-agro-muted">
+                  <strong className="text-agro-gold">Key Crops:</strong> {soil.majorCrops}
                 </p>
-                <p className="text-xs text-[#26352D]/85 pt-2 border-t border-[#E5E8DD]">
-                  <strong className="text-[#174D35]">Management:</strong> {soil.managementTip}
+                <p className="text-xs text-agro-text/90 pt-2 border-t border-agro-border">
+                  <strong className="text-agro-gold">Management:</strong> {soil.managementTip}
                 </p>
               </article>
             ))}

@@ -1,9 +1,15 @@
 import React from 'react';
-import { X, ArrowLeft, Sparkles, Droplets, Sun, Sprout, Clock, Layers, Edit3, Trash2, Tag, ZoomIn, ShieldCheck, Camera, Bookmark } from 'lucide-react';
-import { Crop, CropPhoto } from '../types';
+import { X, ArrowLeft, Sparkles, Droplets, Sun, Sprout, Clock, Layers, Edit3, Trash2, Tag, ZoomIn, ShieldCheck, Camera, Bookmark, BookOpen } from 'lucide-react';
+import { Crop, CropPhoto, HorticultureCropProfile } from '../types';
 import { resolveCropCategory, resolveVegetableSubcategory } from '../utils/cropCategories';
+import { findHorticultureProfileForLibraryCrop } from '../utils/horticultureCatalog';
+import {
+  getLibraryFruitOrVegGrowthStages,
+  isFruitOrVegetableCategory
+} from '../utils/horticultureStages';
 import { resolveStudentCropRow } from '../utils/studentAgronomy';
 import { CropGallerySection } from './CropGallerySection';
+import { HorticultureGrowthStagesSection } from './HorticultureGrowthStagesSection';
 
 interface CropDetailModalProps {
   crop: Crop | null;
@@ -24,6 +30,7 @@ interface CropDetailModalProps {
   onUpdatePhoto: (crop: Crop, photo: CropPhoto) => Promise<void> | void;
   onDeletePhoto: (crop: Crop, photo: CropPhoto) => Promise<void> | void;
   onRequestSignIn?: () => void;
+  onOpenHorticultureGuide?: (profile: HorticultureCropProfile) => void;
 }
 
 const FALLBACK_STAGE_IMAGE = '/assets/stages/wheat_harvesting_stage_1794561240623.jpg';
@@ -43,14 +50,22 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   onAddPhotos,
   onUpdatePhoto,
   onDeletePhoto,
-  onRequestSignIn
+  onRequestSignIn,
+  onOpenHorticultureGuide
 }) => {
   if (!crop) return null;
 
   const category = resolveCropCategory(crop);
+  const isFruitOrVeg = isFruitOrVegetableCategory(category);
   const vegetableSubcategory = category === 'Vegetables' ? resolveVegetableSubcategory(crop) : null;
+  const horticultureProfile = findHorticultureProfileForLibraryCrop(crop);
   const resolvedAgronomy = resolveStudentCropRow(crop, 1);
-  const heroImageUrl = galleryPhotos[0]?.imageUrl || crop.matureImageUrl || crop.imageUrl;
+  const fruitVegStages = isFruitOrVeg ? getLibraryFruitOrVegGrowthStages(crop) : null;
+  const heroImageUrl =
+    fruitVegStages?.[2]?.imageUrl ||
+    galleryPhotos[0]?.imageUrl ||
+    crop.matureImageUrl ||
+    crop.imageUrl;
 
   const stageSlots = [
     {
@@ -88,30 +103,30 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-xs overflow-y-auto">
       <div
-        className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-stone-200 overflow-hidden my-auto"
+        className="w-full max-w-3xl bg-agro-card text-agro-text rounded-3xl shadow-2xl border border-agro-border overflow-hidden my-auto"
         role="dialog"
         aria-modal="true"
         aria-labelledby="crop-modal-title"
         data-testid="crop-detail-modal"
       >
         {/* Top Modal Back Navigation Bar */}
-        <div className="px-4 sm:px-6 py-2.5 bg-white border-b border-stone-200 flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-2.5 bg-agro-surface border-b border-agro-border flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}
             data-testid="crop-detail-back-btn"
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 text-emerald-700 shrink-0" />
+            <ArrowLeft className="w-4 h-4 text-agro-gold shrink-0" />
             <span>{backLabel || 'Back'}</span>
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-muted hover:text-agro-text border border-agro-border transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -119,7 +134,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
         </div>
 
         {/* Header Media */}
-        <div className="relative h-56 sm:h-72 w-full bg-stone-900 group">
+        <div className="relative h-56 sm:h-72 w-full bg-agro-bg group">
           <button
             type="button"
             onClick={() => onZoom?.(crop, 0)}
@@ -134,10 +149,10 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 (e.target as HTMLImageElement).src = FALLBACK_STAGE_IMAGE;
               }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-agro-bg via-agro-bg/35 to-transparent" />
 
             {/* Tap to zoom badge */}
-            <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 group-hover:bg-emerald-600/95 text-white text-xs font-bold border border-white/20 transition-colors">
+            <span className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-agro-bg/80 group-hover:bg-agro-gold text-agro-text group-hover:text-agro-bg text-xs font-bold border border-agro-border transition-colors">
               <ZoomIn className="w-3.5 h-3.5" />
               <span>
                 {galleryPhotos.length > 1
@@ -147,32 +162,32 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
             </span>
 
             {/* Badges and Names */}
-            <div className="absolute bottom-6 left-6 right-6 text-white">
+            <div className="absolute bottom-6 left-6 right-6 text-agro-text">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 {crop.featured && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500 text-white text-xs font-bold shadow-md">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-agro-gold text-agro-bg text-xs font-bold shadow-md">
                     <Sparkles className="w-3.5 h-3.5" />
                     Primary Featured Crop
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-md">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-agro-surface/90 border border-agro-border text-agro-gold text-xs font-bold shadow-md">
                   <Tag className="w-3.5 h-3.5" />
                   {category}
                 </span>
                 {vegetableSubcategory && (
-                  <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-950 text-xs font-bold shadow-md">
+                  <span className="px-3 py-1 rounded-full bg-agro-card/90 border border-agro-border text-agro-text text-xs font-bold shadow-md">
                     {vegetableSubcategory}
                   </span>
                 )}
-                <span className="px-3 py-1 rounded-full bg-white/25 text-white text-xs font-semibold">
+                <span className="px-3 py-1 rounded-full bg-agro-bg/75 border border-agro-border text-agro-muted text-xs font-semibold">
                   {crop.family}
                 </span>
               </div>
 
-              <h2 id="crop-modal-title" className="text-3xl sm:text-4xl font-black tracking-tight">
+              <h2 id="crop-modal-title" className="text-3xl sm:text-4xl font-black tracking-tight text-agro-text">
                 {crop.commonName}
               </h2>
-              <p className="text-base sm:text-lg italic font-serif text-emerald-200 mt-0.5">
+              <p className="text-base sm:text-lg italic font-serif text-agro-gold mt-0.5">
                 {crop.scientificName}
               </p>
             </div>
@@ -181,81 +196,95 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
 
         {/* Modal Body */}
         <div className="p-5 sm:p-8 space-y-6 max-h-[64vh] overflow-y-auto">
-          {/* 3 Dedicated Crop Stage Photo Sections: Seed Photo, Flowering Stage Photo, Mature Crop Photo */}
-          <section aria-labelledby="crop-stage-photos-heading" data-testid="crop-stage-photos-section" className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3
-                id="crop-stage-photos-heading"
-                className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5"
-              >
-                <Camera className="w-4 h-4 text-emerald-700" />
-                <span>Crop Stage Photos (Seed · Flowering · Mature)</span>
-              </h3>
-              {isOwner && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onEdit?.(crop);
-                  }}
-                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 underline cursor-pointer"
+          {/* Fruits & Vegetables: strictly 3 chronological Crop Growth Stages (Seed + Seed Name, Flowering, Mature Crop) */}
+          {fruitVegStages ? (
+            <HorticultureGrowthStagesSection
+              cropName={crop.commonName}
+              stages={fruitVegStages}
+              compact
+              canEdit={isOwner}
+              onEditStages={() => {
+                onClose();
+                onEdit?.(crop);
+              }}
+              onZoomStage={(idx) => handleOpenStagePhoto(fruitVegStages[idx]?.imageUrl || '')}
+            />
+          ) : (
+            <section aria-labelledby="crop-stage-photos-heading" data-testid="crop-stage-photos-section" className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3
+                  id="crop-stage-photos-heading"
+                  className="text-xs font-bold uppercase tracking-wider text-agro-gold flex items-center gap-1.5"
                 >
-                  Edit Stage Photos
-                </button>
-              )}
-            </div>
+                  <Camera className="w-4 h-4 text-agro-gold" />
+                  <span>Crop Stage Photos (Seed · Flowering · Mature)</span>
+                </h3>
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onEdit?.(crop);
+                    }}
+                    className="text-xs font-bold text-agro-gold hover:underline cursor-pointer"
+                  >
+                    Edit Stage Photos
+                  </button>
+                )}
+              </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {stageSlots.map((slot) => (
-                <div
-                  key={slot.key}
-                  data-testid={`stage-photo-${slot.key}`}
-                  className="rounded-2xl border border-stone-200 bg-stone-50 overflow-hidden flex flex-col"
-                >
-                  <div className="px-3 py-2 bg-emerald-50/70 border-b border-emerald-100 text-xs font-bold text-emerald-950">
-                    {slot.label}
-                  </div>
-                  {slot.imageUrl ? (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenStagePhoto(slot.imageUrl)}
-                      aria-label={`View ${slot.label} for ${crop.commonName}`}
-                      className="relative aspect-[4/3] w-full bg-stone-200 group overflow-hidden cursor-zoom-in focus:outline-hidden"
-                    >
-                      <img
-                        src={slot.imageUrl}
-                        alt={`${crop.commonName} — ${slot.label}`}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = FALLBACK_STAGE_IMAGE;
-                        }}
-                      />
-                      <span className="absolute bottom-2 right-2 p-1.5 rounded-lg bg-black/55 text-white opacity-85 group-hover:bg-emerald-600 transition-colors">
-                        <ZoomIn className="w-3.5 h-3.5" />
-                      </span>
-                    </button>
-                  ) : (
-                    <div className="aspect-[4/3] w-full flex flex-col items-center justify-center p-4 text-center text-stone-400">
-                      <Camera className="w-6 h-6 mb-1.5 opacity-60" />
-                      <span className="text-xs font-medium text-stone-500">{slot.emptyHint}</span>
-                      {isOwner && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onClose();
-                            onEdit?.(crop);
-                          }}
-                          className="mt-2 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
-                        >
-                          Upload Photo
-                        </button>
-                      )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {stageSlots.map((slot) => (
+                  <div
+                    key={slot.key}
+                    data-testid={`stage-photo-${slot.key}`}
+                    className="rounded-2xl border border-agro-border bg-agro-surface overflow-hidden flex flex-col"
+                  >
+                    <div className="px-3 py-2 bg-agro-bg/70 border-b border-agro-border text-xs font-bold text-agro-gold">
+                      {slot.label}
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
+                    {slot.imageUrl ? (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenStagePhoto(slot.imageUrl)}
+                        aria-label={`View ${slot.label} for ${crop.commonName}`}
+                        className="relative aspect-[4/3] w-full bg-agro-bg group overflow-hidden cursor-zoom-in focus:outline-hidden"
+                      >
+                        <img
+                          src={slot.imageUrl}
+                          alt={`${crop.commonName} — ${slot.label}`}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = FALLBACK_STAGE_IMAGE;
+                          }}
+                        />
+                        <span className="absolute bottom-2 right-2 p-1.5 rounded-lg bg-agro-bg/85 text-agro-gold opacity-90 group-hover:bg-agro-gold group-hover:text-agro-bg transition-colors">
+                          <ZoomIn className="w-3.5 h-3.5" />
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="aspect-[4/3] w-full flex flex-col items-center justify-center p-4 text-center text-agro-muted">
+                        <Camera className="w-6 h-6 mb-1.5 opacity-60" />
+                        <span className="text-xs font-medium text-agro-muted">{slot.emptyHint}</span>
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClose();
+                              onEdit?.(crop);
+                            }}
+                            className="mt-2 px-2.5 py-1 rounded-lg bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-[11px] font-bold cursor-pointer"
+                          >
+                            Upload Photo
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Multiple Photos Gallery (Strictly isolated to this crop) */}
           <CropGallerySection
@@ -271,192 +300,204 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
           />
 
           {/* Morphological Physical Traits */}
-          <div className="pt-2 border-t border-stone-100">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-3 flex items-center gap-1.5">
+          <div className="pt-2 border-t border-agro-border">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-agro-gold mb-3 flex items-center gap-1.5">
               <Layers className="w-4 h-4" />
               Morphological & Physical Specifications
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-3.5 bg-stone-50 rounded-2xl border border-stone-200">
-                <span className="text-xs font-bold text-stone-500 block mb-1">Colour</span>
-                <span className="text-sm font-semibold text-stone-900 leading-snug">{crop.colour}</span>
+              <div className="p-3.5 bg-agro-surface rounded-2xl border border-agro-border">
+                <span className="text-xs font-bold text-agro-gold block mb-1">Colour</span>
+                <span className="text-sm font-semibold text-agro-text leading-snug">{crop.colour}</span>
               </div>
-              <div className="p-3.5 bg-stone-50 rounded-2xl border border-stone-200">
-                <span className="text-xs font-bold text-stone-500 block mb-1">Shape</span>
-                <span className="text-sm font-semibold text-stone-900 leading-snug">{crop.shape}</span>
+              <div className="p-3.5 bg-agro-surface rounded-2xl border border-agro-border">
+                <span className="text-xs font-bold text-agro-gold block mb-1">Shape</span>
+                <span className="text-sm font-semibold text-agro-text leading-snug">{crop.shape}</span>
               </div>
-              <div className="p-3.5 bg-stone-50 rounded-2xl border border-stone-200">
-                <span className="text-xs font-bold text-stone-500 block mb-1">Grain / Seed Size</span>
-                <span className="text-sm font-semibold text-stone-900 leading-snug">{crop.size}</span>
+              <div className="p-3.5 bg-agro-surface rounded-2xl border border-agro-border">
+                <span className="text-xs font-bold text-agro-gold block mb-1">Grain / Seed Size</span>
+                <span className="text-sm font-semibold text-agro-text leading-snug">{crop.size}</span>
               </div>
             </div>
           </div>
 
           {/* Detailed Agronomic Description */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-agro-gold mb-2">
               Comprehensive Agronomic Overview
             </h3>
-            <p className="text-sm sm:text-base text-stone-700 leading-relaxed bg-emerald-50/40 p-4 rounded-2xl border border-emerald-100">
+            <p className="text-sm sm:text-base text-agro-text/95 leading-relaxed bg-agro-surface p-4 rounded-2xl border border-agro-border">
               {crop.description}
             </p>
           </div>
 
           {/* Cultivation, Agronomic Practices & Culinary/Economic Uses */}
           <div className="space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-agro-gold">
               Cultivation, Agronomic Requirements &amp; Harvest Guide
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
               {crop.origin && (
-                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                  <span className="font-bold text-stone-800 block">Origin</span>
-                  <span className="text-stone-600">{crop.origin}</span>
+                <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-gold block">Origin</span>
+                  <span className="text-agro-text">{crop.origin}</span>
                 </div>
               )}
 
               {crop.climate && (
-                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                  <span className="font-bold text-stone-800 block">Climate</span>
-                  <span className="text-stone-600">{crop.climate}</span>
+                <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-gold block">Climate</span>
+                  <span className="text-agro-text">{crop.climate}</span>
                 </div>
               )}
 
-              <div className="flex items-start gap-3 p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <Sun className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <Sun className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-stone-800 block">Sowing Season</span>
-                  <span className="text-stone-600">{crop.season || 'Standard growing window'}</span>
+                  <span className="font-bold text-agro-gold block">Sowing Season</span>
+                  <span className="text-agro-text">{crop.season || 'Standard growing window'}</span>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <Sprout className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <Sprout className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-stone-800 block">Soil Requirements</span>
-                  <span className="text-stone-600">{crop.soilType || 'Loamy fertile soil'}</span>
+                  <span className="font-bold text-agro-gold block">Soil Requirements</span>
+                  <span className="text-agro-text">{crop.soilType || 'Loamy fertile soil'}</span>
                 </div>
               </div>
 
               {crop.landPreparation && (
-                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                  <span className="font-bold text-stone-800 block">Land Preparation</span>
-                  <span className="text-stone-600">{crop.landPreparation}</span>
+                <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-gold block">Land Preparation</span>
+                  <span className="text-agro-text">{crop.landPreparation}</span>
                 </div>
               )}
 
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <span className="font-bold text-stone-800 block">Seed Rate / Planting Material</span>
-                <span className="text-stone-600">{resolvedAgronomy.seedRate}</span>
+              <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <span className="font-bold text-agro-gold block">Seed Rate / Planting Material</span>
+                <span className="text-agro-text">{resolvedAgronomy.seedRate}</span>
               </div>
 
               {crop.seedTreatment && (
-                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                  <span className="font-bold text-stone-800 block">Seed Treatment</span>
-                  <span className="text-stone-600">{crop.seedTreatment}</span>
+                <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-gold block">Seed Treatment</span>
+                  <span className="text-agro-text">{crop.seedTreatment}</span>
                 </div>
               )}
 
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <span className="font-bold text-stone-800 block">Recommended Spacing</span>
-                <span className="text-stone-600">{resolvedAgronomy.spacing}</span>
+              <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <span className="font-bold text-agro-gold block">Recommended Spacing</span>
+                <span className="text-agro-text">{resolvedAgronomy.spacing}</span>
               </div>
 
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <span className="font-bold text-stone-800 block">Sowing Time</span>
-                <span className="text-stone-600">{resolvedAgronomy.sowingTime}</span>
+              <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <span className="font-bold text-agro-gold block">Sowing Time</span>
+                <span className="text-agro-text">{resolvedAgronomy.sowingTime}</span>
               </div>
 
               {crop.sowingMethod && (
-                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                  <span className="font-bold text-stone-800 block">Sowing / Planting Method</span>
-                  <span className="text-stone-600">{crop.sowingMethod}</span>
+                <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-gold block">Sowing / Planting Method</span>
+                  <span className="text-agro-text">{crop.sowingMethod}</span>
                 </div>
               )}
 
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <span className="font-bold text-stone-800 block">Fertilizer Requirements</span>
-                <span className="text-stone-600">{resolvedAgronomy.fertilizerRecommendation}</span>
+              <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <span className="font-bold text-agro-gold block">Fertilizer Requirements</span>
+                <span className="text-agro-text">{resolvedAgronomy.fertilizerRecommendation}</span>
               </div>
 
-              <div className="flex items-start gap-3 p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <Droplets className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <Droplets className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-stone-800 block">Irrigation &amp; Water Requirement</span>
-                  <span className="text-stone-600">{resolvedAgronomy.irrigation}</span>
+                  <span className="font-bold text-agro-gold block">Irrigation &amp; Water Requirement</span>
+                  <span className="text-agro-text">{resolvedAgronomy.irrigation}</span>
                 </div>
               </div>
 
               {crop.weedManagement && (
-                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                  <span className="font-bold text-stone-800 block">Weed Management</span>
-                  <span className="text-stone-600">{crop.weedManagement}</span>
+                <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-gold block">Weed Management</span>
+                  <span className="text-agro-text">{crop.weedManagement}</span>
                 </div>
               )}
 
               {crop.majorPests && (
-                <div className="p-3 bg-amber-50/50 rounded-xl border border-amber-100">
-                  <span className="font-bold text-amber-950 block">Major Pests</span>
-                  <span className="text-stone-700">{crop.majorPests}</span>
+                <div className="p-3 bg-agro-gold/15 rounded-xl border border-agro-gold/40">
+                  <span className="font-bold text-agro-gold block">Major Pests</span>
+                  <span className="text-agro-text">{crop.majorPests}</span>
                 </div>
               )}
 
               {crop.majorDiseases && (
-                <div className="p-3 bg-rose-50/40 rounded-xl border border-rose-100">
-                  <span className="font-bold text-rose-950 block">Major Diseases</span>
-                  <span className="text-stone-700">{crop.majorDiseases}</span>
+                <div className="p-3 bg-red-950/50 rounded-xl border border-red-400/40">
+                  <span className="font-bold text-red-200 block">Major Diseases</span>
+                  <span className="text-red-100">{crop.majorDiseases}</span>
                 </div>
               )}
 
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <span className="font-bold text-stone-800 block">Harvesting</span>
-                <span className="text-stone-600">{resolvedAgronomy.harvesting}</span>
+              <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <span className="font-bold text-agro-gold block">Harvesting</span>
+                <span className="text-agro-text">{resolvedAgronomy.harvesting}</span>
               </div>
 
               {crop.yield && (
-                <div className="p-3 bg-stone-50 rounded-xl border border-stone-100">
-                  <span className="font-bold text-stone-800 block">Expected Yield</span>
-                  <span className="text-stone-600">{crop.yield}</span>
+                <div className="p-3 bg-agro-surface rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-gold block">Expected Yield</span>
+                  <span className="text-agro-text">{crop.yield}</span>
                 </div>
               )}
 
-              <div className="flex items-start gap-3 p-3 bg-stone-50 rounded-xl border border-stone-100">
-                <Clock className="w-5 h-5 text-stone-600 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 p-3 bg-agro-surface rounded-xl border border-agro-border">
+                <Clock className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-bold text-stone-800 block">Growth Duration</span>
-                  <span className="text-stone-600">{crop.growthDuration || '100-140 days'}</span>
+                  <span className="font-bold text-agro-gold block">Growth Duration</span>
+                  <span className="text-agro-text">{crop.growthDuration || '100-140 days'}</span>
                 </div>
               </div>
             </div>
 
             {crop.importantVarieties && (
-              <div className="p-4 bg-amber-50/40 rounded-2xl border border-amber-100 text-xs sm:text-sm">
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-900 block mb-1">
+              <div className="p-4 bg-agro-gold/15 rounded-2xl border border-agro-gold/40 text-xs sm:text-sm">
+                <span className="text-xs font-bold uppercase tracking-wider text-agro-gold block mb-1">
                   Important Improved &amp; Regional Varieties
                 </span>
-                <p className="text-stone-700 leading-relaxed font-medium">{crop.importantVarieties}</p>
+                <p className="text-agro-text leading-relaxed font-medium">{crop.importantVarieties}</p>
               </div>
             )}
 
             {crop.uses && (
-              <div className="p-4 bg-emerald-50/50 rounded-2xl border border-emerald-100 text-xs sm:text-sm">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block mb-1">
+              <div className="p-4 bg-agro-surface rounded-2xl border border-agro-border text-xs sm:text-sm">
+                <span className="text-xs font-bold uppercase tracking-wider text-agro-gold block mb-1">
                   Culinary, Industrial &amp; Medicinal Uses
                 </span>
-                <p className="text-stone-700 leading-relaxed">{crop.uses}</p>
+                <p className="text-agro-text leading-relaxed">{crop.uses}</p>
               </div>
             )}
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 sm:p-6 bg-stone-50 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-stone-500">
-            Botanical family: <strong className="text-stone-800">{crop.family}</strong>
+        <div className="p-4 sm:p-6 bg-agro-surface border-t border-agro-border flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-agro-muted">
+            Botanical family: <strong className="text-agro-text">{crop.family}</strong>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {horticultureProfile && onOpenHorticultureGuide && (
+              <button
+                type="button"
+                onClick={() => onOpenHorticultureGuide(horticultureProfile)}
+                data-testid="modal-open-horticulture-btn"
+                className="px-3.5 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-gold border border-agro-gold/60 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span>Open 23-Section Crop Guide</span>
+              </button>
+            )}
+
             {onToggleBookmark && (
               <button
                 type="button"
@@ -465,11 +506,11 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 data-testid="modal-bookmark-btn"
                 className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   isBookmarked
-                    ? 'bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700'
-                    : 'bg-white text-stone-700 border-stone-300 hover:text-emerald-700 hover:border-emerald-300'
+                    ? 'bg-agro-gold text-agro-bg border-agro-gold hover:bg-agro-gold-hover'
+                    : 'bg-agro-card text-agro-text border-agro-border hover:bg-agro-hover hover:border-agro-gold/60'
                 }`}
               >
-                <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
+                <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : 'text-agro-gold'}`} />
                 <span>{isBookmarked ? 'Saved' : 'Save Crop'}</span>
               </button>
             )}
@@ -481,9 +522,9 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                     onClose();
                     onEdit?.(crop);
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-stone-300 text-stone-700 hover:text-emerald-700 hover:border-emerald-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-agro-card border border-agro-border text-agro-text hover:bg-agro-hover hover:border-agro-gold/60 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
+                  <Edit3 className="w-3.5 h-3.5 text-agro-gold" />
                   Edit Crop
                 </button>
                 <button
@@ -491,7 +532,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                     onClose();
                     onDelete?.(crop);
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-agro-card hover:bg-red-900 text-red-300 hover:text-white border border-agro-border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete
@@ -503,9 +544,9 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={onRequestSignIn}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-agro-gold" />
                   <span>Owner Sign-In</span>
                 </button>
               )
@@ -513,7 +554,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
 
             <button
               onClick={onClose}
-              className="px-5 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold transition-colors cursor-pointer"
             >
               Close
             </button>

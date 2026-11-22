@@ -23,7 +23,7 @@ test('getTranslations returns complete copy for English, Hindi, and Marathi', ()
   const mr = getTranslations('mr');
 
   assert.equal(en.hero.headline, 'Grow Knowledge. Grow Agriculture.');
-  assert.equal(en.explore.heading, 'Explore Agrovya');
+  assert.equal(en.explore.heading, 'Explore Agrovya Ecosystem');
   assert.equal(en.discover.heading, 'Discover Top Crops');
   assert.equal(en.footer.tagline, 'Where Agriculture Meets Innovation.');
 
