@@ -56,6 +56,7 @@ import {
   buildRecentActivitiesFeed,
   getTimeAwareGreeting
 } from '../utils/dashboardAnalytics';
+import { BrandLogo } from './BrandLogo';
 
 interface RoleDashboardSectionProps {
   language: AppLanguage;
@@ -299,6 +300,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
         >
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-agro-muted">
+              <BrandLogo size="sm" alt="AgroVya official brand logo" />
               <span className="text-agro-gold font-semibold uppercase tracking-[0.14em] whitespace-nowrap">
                 {todayFormatted}
               </span>

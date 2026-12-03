@@ -54,6 +54,7 @@ import {
 import { PestDiseaseSection } from './PestDiseaseSection';
 import { FarmingTipsSection } from './FarmingTipsSection';
 import { StudentCornerTable } from './StudentCornerTable';
+import { BrandLogo } from './BrandLogo';
 
 const FALLBACK_CROP_IMG =
   'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=900&q=80';
@@ -206,9 +207,12 @@ export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1">
-              Live Field Meteorology &amp; Farming Weather Alerts
-            </p>
+            <div className="inline-flex items-center gap-2 mb-1.5">
+              <BrandLogo size="sm" alt="AgroVya official brand logo" />
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
+                AgroVya · Live Field Meteorology &amp; Farming Weather Alerts
+              </p>
+            </div>
             <HeadingTag
               id="weather-heading"
               className={`font-display font-bold text-agro-text tracking-tight ${
@@ -748,9 +752,12 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1">
-              Practical Field Operations
-            </p>
+            <div className="inline-flex items-center gap-2 mb-1.5">
+              <BrandLogo size="sm" alt="AgroVya official brand logo" />
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
+                AgroVya · Practical Field Operations
+              </p>
+            </div>
             <h1 id="farmer-corner-heading" className="font-display text-3xl sm:text-4xl font-bold text-agro-text">
               Farmer Corner
             </h1>
@@ -1111,9 +1118,12 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-agro-border pb-5">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1">
-              Agricultural Knowledge Center
-            </p>
+            <div className="inline-flex items-center gap-2 mb-1.5">
+              <BrandLogo size="sm" alt="AgroVya official brand logo" />
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
+                AgroVya · Agricultural Knowledge Center
+              </p>
+            </div>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-agro-text">
               Knowledge Hub
             </h1>

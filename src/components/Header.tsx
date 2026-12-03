@@ -16,6 +16,7 @@ import {
 import { SectionType, UserProfile, UserRole } from '../types';
 import { AppLanguage, SUPPORTED_LANGUAGES, getTranslations } from '../utils/i18n';
 import { UnifiedModulesGrid } from './UnifiedModulesGrid';
+import { BrandLogo } from './BrandLogo';
 
 interface HeaderProps {
   currentSection: SectionType;
@@ -80,15 +81,14 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden rounded-xl"
+            data-testid="header-brand-btn"
+            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden rounded-xl"
           >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-agro-bg ring-1 ring-agro-gold/70 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 p-1">
-              <img
-                src="/favicon.svg"
-                alt="Agrovya Logo"
-                className="w-full h-full object-contain"
-              />
-            </div>
+            <BrandLogo
+              size="md"
+              alt="AgroVya official brand logo"
+              className="transition-transform group-hover:scale-105"
+            />
             <span className="text-lg sm:text-2xl font-display font-bold tracking-tight text-agro-text whitespace-nowrap shrink-0 leading-none">
               Agro<span className="text-agro-gold">vya</span>
             </span>
@@ -224,7 +224,10 @@ export const Header: React.FC<HeaderProps> = ({
                 {userDropdownOpen && (
                   <div className="absolute right-0 mt-2 w-72 bg-agro-card text-agro-text rounded-2xl shadow-xl border border-agro-border py-2 z-50">
                     <div className="px-4 py-2.5 border-b border-agro-border">
-                      <p className="text-[11px] text-agro-muted font-medium">Signed in with Google</p>
+                      <div className="flex items-center gap-2 mb-1">
+                        <BrandLogo size="xs" alt="AgroVya official brand logo" />
+                        <p className="text-[11px] text-agro-muted font-medium">Signed in with Google</p>
+                      </div>
                       {user.displayName && (
                         <p className="text-sm font-bold text-agro-text truncate">{user.displayName}</p>
                       )}
@@ -353,13 +356,16 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
-                  Agrovya Navigation Menu · All 13 Modules
-                </p>
-                <p className="text-xs text-agro-muted mt-0.5">
-                  Access any Agrovya workspace, knowledge archive, field calculator, or AI intelligence module.
-                </p>
+              <div className="flex items-center gap-3">
+                <BrandLogo size="md" alt="AgroVya official brand logo" />
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
+                    Agrovya Navigation Menu · All 13 Modules
+                  </p>
+                  <p className="text-xs text-agro-muted mt-0.5">
+                    Access any Agrovya workspace, knowledge archive, field calculator, or AI intelligence module.
+                  </p>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <button

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { X, Shield, FileText, Sprout, Bot, Mail } from 'lucide-react';
 import { BUSINESS_CONTACT_EMAIL, PRIMARY_OWNER_EMAIL } from '../services/auth';
+import { BrandLogo } from './BrandLogo';
 
 export type LegalDocTab = 'privacy' | 'terms' | 'agri-disclaimer' | 'ai-disclaimer';
 
@@ -42,13 +43,16 @@ export const LegalModal: React.FC<LegalModalProps> = ({ activeTab, onChangeTab, 
       <div className="w-full max-w-3xl bg-agro-card text-agro-text rounded-3xl shadow-2xl border border-agro-border overflow-hidden my-auto">
         {/* Header */}
         <div className="px-5 sm:px-6 py-4 bg-agro-surface border-b border-agro-border flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-agro-gold">
-              Agrovya Platform Governance &amp; Disclosures
-            </p>
-            <h2 id="legal-modal-title" className="font-display text-lg sm:text-xl font-bold text-agro-text">
-              {TABS.find((t) => t.id === activeTab)?.label}
-            </h2>
+          <div className="flex items-center gap-3">
+            <BrandLogo size="md" alt="AgroVya official brand logo" />
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-agro-gold">
+                Agrovya Platform Governance &amp; Disclosures
+              </p>
+              <h2 id="legal-modal-title" className="font-display text-lg sm:text-xl font-bold text-agro-text">
+                {TABS.find((t) => t.id === activeTab)?.label}
+              </h2>
+            </div>
           </div>
 
           <button

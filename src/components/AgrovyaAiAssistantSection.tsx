@@ -37,6 +37,7 @@ import {
 } from '../utils/aiChatHistory';
 import { fetchAiServiceStatus, sendAgrovyaAiChat } from '../services/aiService';
 import { AiMarkdownContent } from './AiMarkdownContent';
+import { BrandLogo } from './BrandLogo';
 
 interface AgrovyaAiAssistantSectionProps {
   crops: Crop[];
@@ -342,9 +343,12 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
               <span>Home</span>
             </button>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
-                Agrovya AI Workspace
-              </p>
+              <div className="inline-flex items-center gap-2 mb-1">
+                <BrandLogo size="sm" alt="AgroVya official brand logo" />
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
+                  Agrovya AI Workspace
+                </p>
+              </div>
               <h1
                 id="ai-assistant-heading"
                 className="font-display text-2xl sm:text-3xl font-bold text-agro-text tracking-tight"

@@ -156,6 +156,8 @@ import { SoilHealthHub } from './components/SoilHealthHub';
 import { MarketplaceSection } from './components/MarketplaceSection';
 import { StudentResearchHub } from './components/StudentResearchHub';
 import { LegalModal, LegalDocTab } from './components/LegalModal';
+import { BrandLogo } from './components/BrandLogo';
+import { AuthModal, AuthModalMode } from './components/AuthModal';
 import {
   subscribeToFarmRecords,
   saveFarmRecord,
@@ -299,6 +301,9 @@ export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isOwner, setIsOwner] = useState<boolean>(false);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('signin');
+  const [authModalError, setAuthModalError] = useState<string | null>(null);
   const pendingBookmarkCropRef = React.useRef<Crop | null>(null);
 
   // User-Scoped Ecosystem Records (Firestore when signed in, local scratchpad when guest)
@@ -1132,13 +1137,21 @@ export default function App() {
     };
   }, []);
 
-  const handleSignIn = async () => {
+  const openAuthModal = (mode: AuthModalMode = 'signin') => {
+    setAuthModalMode(mode);
+    setAuthModalError(null);
+    setIsAuthModalOpen(true);
+  };
+
+  const handleSignIn = async (preferredRole?: UserRole) => {
     setIsSigningIn(true);
+    setAuthModalError(null);
     try {
       const res = await googleSignIn();
       if (res) {
         setUser(res.user);
         setIsOwner(res.isOwner);
+        setIsAuthModalOpen(false);
 
         let latestProfile: UserProfile | null = null;
         try {
@@ -1146,6 +1159,25 @@ export default function App() {
           setUserProfile(latestProfile);
         } catch (profileErr: any) {
           console.warn('User profile sync note:', profileErr?.message || profileErr);
+        }
+
+        if (!res.isOwner && preferredRole) {
+          const safeRole: UserRole =
+            preferredRole === 'student' || preferredRole === 'researcher'
+              ? preferredRole
+              : 'farmer';
+          try {
+            await updateServerStudyRole(safeRole).catch(() => {});
+            const updatedRoleProfile = await saveUserStudyRoleToFirestore(
+              res.user,
+              safeRole,
+              latestProfile
+            );
+            latestProfile = updatedRoleProfile;
+            setUserProfile(updatedRoleProfile);
+          } catch (roleErr: any) {
+            console.warn('Initial role registration sync note:', roleErr?.message || roleErr);
+          }
         }
 
         const pendingCrop = pendingBookmarkCropRef.current;
@@ -1178,7 +1210,9 @@ export default function App() {
     } catch (err: any) {
       pendingBookmarkCropRef.current = null;
       console.error('Sign in failed:', err);
-      showToast('error', `Google Sign-In note: ${err.message || 'Sign-in could not be completed'}`);
+      const message = err?.message || 'Sign-in could not be completed';
+      setAuthModalError(message);
+      showToast('error', `Google Sign-In note: ${message}`);
     } finally {
       setIsSigningIn(false);
     }
@@ -1197,8 +1231,7 @@ export default function App() {
   const handleToggleBookmark = async (crop: Crop) => {
     if (!user || !auth.currentUser) {
       pendingBookmarkCropRef.current = crop;
-      showToast('info', `Sign in with Google to save "${crop.commonName}" across devices.`);
-      await handleSignIn();
+      openAuthModal('signin');
       return;
     }
 
@@ -1913,7 +1946,7 @@ export default function App() {
         user={user}
         userProfile={userProfile}
         isOwner={isOwner}
-        onSignIn={handleSignIn}
+        onSignIn={() => openAuthModal('signin')}
         onSignOut={handleSignOut}
         onOpenSavedCrops={() => {
           navigateToCropsFilter({
@@ -1976,9 +2009,12 @@ export default function App() {
               {/* Header */}
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 sm:mb-10">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1.5">
-                    Botanical & Agronomic Archive
-                  </p>
+                  <div className="inline-flex items-center gap-2 mb-1.5">
+                    <BrandLogo size="sm" alt="AgroVya official brand logo" />
+                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
+                      AgroVya · Botanical &amp; Agronomic Archive
+                    </p>
+                  </div>
                   <h1 className="font-display text-3xl sm:text-5xl font-bold text-agro-text tracking-tight">
                     Crop Library
                   </h1>
@@ -2022,7 +2058,7 @@ export default function App() {
                     !user && (
                       <button
                         type="button"
-                        onClick={handleSignIn}
+                        onClick={() => openAuthModal('signin')}
                         disabled={isSigningIn}
                         className="flex items-center gap-2 px-4 py-2.5 bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
                         title={`Sign in with a verified owner Google account (${PRIMARY_OWNER_EMAIL} or ${BUSINESS_CONTACT_EMAIL}) to manage crops, or sign in as a visitor to save crops.`}
@@ -2574,13 +2610,7 @@ export default function App() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-7 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl overflow-hidden bg-agro-bg ring-1 ring-agro-gold/60 flex items-center justify-center shrink-0 p-1">
-                  <img
-                    src="/favicon.svg"
-                    alt="Agrovya Logo"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
+                <BrandLogo size="md" alt="AgroVya official brand logo" />
                 <div>
                   <span className="font-display text-2xl font-bold text-agro-text block leading-none">
                     Agro<span className="text-agro-gold">vya</span>
@@ -2778,7 +2808,7 @@ export default function App() {
               onAddPhotos={handleAddCropPhotos}
               onUpdatePhoto={handleUpdateCropPhoto}
               onDeletePhoto={handleDeleteCropPhoto}
-              onRequestSignIn={handleSignIn}
+              onRequestSignIn={() => openAuthModal('signin')}
             />
 
             {/* 2b. Full-Screen Uncropped Crop Photo Zoom & Swipe Carousel Modal */}
@@ -2853,6 +2883,21 @@ export default function App() {
         activeTab={legalTab}
         onChangeTab={setLegalTab}
         onClose={() => setLegalTab(null)}
+      />
+
+      {/* 5c. Branded Login & Registration Modal */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        initialMode={authModalMode}
+        isSubmitting={isSigningIn}
+        errorMessage={authModalError}
+        pendingCropName={pendingBookmarkCropRef.current?.commonName || null}
+        onClose={() => {
+          pendingBookmarkCropRef.current = null;
+          setAuthModalError(null);
+          setIsAuthModalOpen(false);
+        }}
+        onContinueWithGoogle={(role) => void handleSignIn(role)}
       />
 
       {/* 6. Floating Feedback Toast */}

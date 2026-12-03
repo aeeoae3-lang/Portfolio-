@@ -15,6 +15,7 @@ import {
   filterAndSortStudentCrops,
   getStudentBotanicalFamilies
 } from '../utils/studentAgronomy';
+import { BrandLogo } from './BrandLogo';
 
 interface StudentCornerTableProps {
   crops: Crop[];
@@ -65,9 +66,12 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1">
-              Agricultural Reference Database
-            </p>
+            <div className="inline-flex items-center gap-2 mb-1.5">
+              <BrandLogo size="sm" alt="AgroVya official brand logo" />
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
+                AgroVya · Agricultural Reference Database
+              </p>
+            </div>
             <h1
               id="student-corner-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-agro-text"

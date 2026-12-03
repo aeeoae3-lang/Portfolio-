@@ -3,6 +3,7 @@ import { BookOpen, Database, ShieldCheck, HeartHandshake, Mail } from 'lucide-re
 import { PRIMARY_OWNER_EMAIL, BUSINESS_CONTACT_EMAIL } from '../services/auth';
 
 import type { LegalDocTab } from './LegalModal';
+import { BrandLogo } from './BrandLogo';
 
 interface AboutSectionProps {
   isOwner: boolean;
@@ -23,6 +24,9 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
         
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14">
+          <div className="flex justify-center mb-4">
+            <BrandLogo size="xl" alt="AgroVya official brand logo" />
+          </div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-agro-gold mb-2">
             About Agrovya · Grow Knowledge. Grow Agriculture.
           </p>

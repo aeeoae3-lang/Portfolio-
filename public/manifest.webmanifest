@@ -1,0 +1,23 @@
+{
+  "name": "Agrovya — Grow Knowledge. Grow Agriculture.",
+  "short_name": "Agrovya",
+  "description": "Agrovya agricultural technology, crop library, farmer calculators, soil health tools, and agronomy study archive.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B3024",
+  "theme_color": "#0B3024",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -27,6 +27,7 @@ import type {
 import { AppLanguage, SUPPORTED_LANGUAGES, getTranslations } from '../utils/i18n';
 import { compressImageFile, formatFileSize, validateImageFile } from '../utils/imageUtils';
 import { analyzeCropPhotoWithDoctor, fetchAiServiceStatus } from '../services/aiService';
+import { BrandLogo } from './BrandLogo';
 
 interface AiCropDoctorSectionProps {
   crops: Crop[];
@@ -221,9 +222,12 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
               <span>Home</span>
             </button>
             <div>
-              <p className="text-xs font-semibold tracking-wide text-agro-gold">
-                6-Mode Agricultural Visual Screening &amp; IPM Advisory
-              </p>
+              <div className="inline-flex items-center gap-2 mb-1">
+                <BrandLogo size="sm" alt="AgroVya official brand logo" />
+                <p className="text-xs font-semibold tracking-wide text-agro-gold">
+                  AgroVya · 6-Mode Agricultural Visual Screening &amp; IPM Advisory
+                </p>
+              </div>
               <h1
                 id="crop-doctor-heading"
                 className="font-display text-2xl sm:text-3xl font-bold text-agro-text tracking-tight"

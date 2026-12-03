@@ -37,6 +37,7 @@ import {
   buildPresetPatchForCalculator,
   ParsedCropPreset
 } from '../utils/farmerCropPresets';
+import { BrandLogo } from './BrandLogo';
 
 interface FarmerCalculatorHubProps {
   crops?: Crop[];
@@ -267,9 +268,12 @@ export const FarmerCalculatorHub: React.FC<FarmerCalculatorHubProps> = ({
         <div className="bg-agro-card text-agro-text rounded-3xl p-6 sm:p-8 border border-agro-border shadow-xs">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-agro-gold mb-1.5">
-                {ui.kicker}
-              </p>
+              <div className="inline-flex items-center gap-2 mb-2">
+                <BrandLogo size="sm" alt="AgroVya official brand logo" />
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-agro-gold">
+                  {ui.kicker}
+                </p>
+              </div>
               <h1
                 id="farmer-calculator-hub-heading"
                 className="font-display text-2xl sm:text-4xl font-bold text-agro-text tracking-tight flex items-center gap-3"

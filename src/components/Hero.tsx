@@ -3,6 +3,7 @@ import { Search, ArrowRight } from 'lucide-react';
 import { SectionType } from '../types';
 import { AppLanguage, getTranslations } from '../utils/i18n';
 import heroYoungCropsImg from '../assets/images/hero_young_crops_1794716663417.jpg';
+import { BrandLogo } from './BrandLogo';
 
 interface HeroProps {
   language: AppLanguage;
@@ -36,9 +37,12 @@ export const Hero: React.FC<HeroProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           {/* Left Column: Welcome Copy, Prominent Search & Primary Actions */}
           <div className="lg:col-span-7 flex flex-col justify-center">
-            <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-agro-gold mb-3">
-              {t.hero.kicker}
-            </p>
+            <div className="inline-flex items-center gap-2.5 mb-3">
+              <BrandLogo size="sm" alt="AgroVya official brand logo" />
+              <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-agro-gold">
+                {t.hero.kicker}
+              </p>
+            </div>
 
             <h1
               id="hero-welcome-heading"
