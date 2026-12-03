@@ -1,7 +1,8 @@
 import type { Crop, CropPhoto } from '../types/index.ts';
 import {
   getLibraryFruitOrVegGrowthStages,
-  isFruitOrVegetableCategory
+  isFruitOrVegetableCategory,
+  isUsableStageImageUrl
 } from './horticultureStages.ts';
 
 export const CROP_PHOTO_CAPTIONS = [
@@ -85,7 +86,7 @@ export function getStarterPhotosForCrop(crop: Crop): CropPhoto[] {
   const addedUrls = new Set<string>();
   const explicitCaptions = new Set<string>();
 
-  if (crop.seedImageUrl && crop.seedImageUrl.trim()) {
+  if (isUsableStageImageUrl(crop.seedImageUrl)) {
     const url = crop.seedImageUrl.trim();
     photos.push({
       id: `${crop.id}-stage-seed`,
@@ -100,7 +101,7 @@ export function getStarterPhotosForCrop(crop: Crop): CropPhoto[] {
     explicitCaptions.add('Seed');
   }
 
-  if (crop.floweringImageUrl && crop.floweringImageUrl.trim()) {
+  if (isUsableStageImageUrl(crop.floweringImageUrl)) {
     const url = crop.floweringImageUrl.trim();
     photos.push({
       id: `${crop.id}-stage-flowering`,
@@ -115,7 +116,7 @@ export function getStarterPhotosForCrop(crop: Crop): CropPhoto[] {
     explicitCaptions.add('Flowering stage');
   }
 
-  if (crop.matureImageUrl && crop.matureImageUrl.trim()) {
+  if (isUsableStageImageUrl(crop.matureImageUrl)) {
     const url = crop.matureImageUrl.trim();
     photos.push({
       id: `${crop.id}-stage-mature`,
@@ -130,7 +131,7 @@ export function getStarterPhotosForCrop(crop: Crop): CropPhoto[] {
     explicitCaptions.add('Mature crop');
   }
 
-  if (crop.imageUrl && crop.imageUrl.trim() && !addedUrls.has(crop.imageUrl.trim())) {
+  if (isUsableStageImageUrl(crop.imageUrl) && !addedUrls.has(crop.imageUrl.trim())) {
     photos.push({
       id: `${crop.id}-photo-cover`,
       cropId: crop.id,

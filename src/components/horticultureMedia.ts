@@ -3,7 +3,8 @@ import citrusBerriesImg from '../assets/images/horticulture_citrus_berries_17953
 import vegetablesHarvestImg from '../assets/images/horticulture_vegetables_harvest_1795343677367.jpg';
 import cucurbitsRootsImg from '../assets/images/horticulture_cucurbits_roots_1795343677511.jpg';
 import { HORTICULTURE_STAGE_DATA } from '../data/horticultureStages';
-import type { HorticultureCropProfile, HorticultureImageKey } from '../types';
+import type { Crop, HorticultureCropProfile, HorticultureImageKey } from '../types';
+import { isUsableStageImageUrl } from '../utils/horticultureStages';
 
 export const HORTICULTURE_SHOWCASE_IMAGES: Record<HorticultureImageKey, string> = {
   fruits_orchard: fruitsOrchardImg,
@@ -12,14 +13,23 @@ export const HORTICULTURE_SHOWCASE_IMAGES: Record<HorticultureImageKey, string> 
   cucurbits_roots: cucurbitsRootsImg
 };
 
-export function resolveHorticultureImage(crop: HorticultureCropProfile): string {
-  if (crop.directImageUrl) {
+export function resolveHorticultureImage(
+  crop: HorticultureCropProfile,
+  linkedCrop?: Crop | null
+): string {
+  if (isUsableStageImageUrl(crop.directImageUrl)) {
     return crop.directImageUrl;
   }
   const cropSpecificMature =
     crop.stages?.mature.imageUrl || HORTICULTURE_STAGE_DATA[crop.id]?.mature.imageUrl;
-  if (cropSpecificMature) {
+  if (isUsableStageImageUrl(cropSpecificMature)) {
     return cropSpecificMature;
+  }
+  if (isUsableStageImageUrl(linkedCrop?.matureImageUrl)) {
+    return linkedCrop.matureImageUrl;
+  }
+  if (isUsableStageImageUrl(linkedCrop?.imageUrl)) {
+    return linkedCrop.imageUrl;
   }
   return HORTICULTURE_SHOWCASE_IMAGES[crop.imageKey] || fruitsOrchardImg;
 }

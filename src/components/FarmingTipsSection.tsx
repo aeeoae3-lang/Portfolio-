@@ -114,57 +114,63 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                 }`}
               >
                 {/* Header row */}
-                <div
-                  onClick={() => toggleExpand(tip.id)}
-                  className="p-5 sm:p-6 flex items-start justify-between gap-4 cursor-pointer"
-                >
-                  <div className="flex-1">
-                    <div className="flex flex-wrap items-center gap-2 mb-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-agro-surface text-agro-gold text-xs font-bold border border-agro-border">
-                        {tip.category}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-agro-muted font-medium">
-                        <Clock className="w-3 h-3" />
-                        {tip.readTime}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-agro-muted font-medium">
-                        <Users className="w-3 h-3" />
-                        Target: {tip.targetAudience}
-                      </span>
+                <div className="p-5 sm:p-6 flex items-start justify-between gap-4">
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(tip.id)}
+                    aria-expanded={isExpanded}
+                    className="flex-1 text-left cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-agro-gold rounded-xl flex items-start justify-between gap-4"
+                  >
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <span className="px-2.5 py-0.5 rounded-md bg-agro-surface text-agro-gold text-xs font-bold border border-agro-border">
+                          {tip.category}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-agro-muted font-medium">
+                          <Clock className="w-3 h-3" />
+                          {tip.readTime}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-agro-muted font-medium">
+                          <Users className="w-3 h-3" />
+                          Target: {tip.targetAudience}
+                        </span>
+                      </div>
+
+                      <h3 className="text-base sm:text-xl font-bold text-agro-text">
+                        {tip.title}
+                      </h3>
+                      <p className="mt-1 text-xs sm:text-sm text-agro-muted leading-relaxed">
+                        {tip.summary}
+                      </p>
                     </div>
 
-                    <h3 className="text-base sm:text-xl font-bold text-agro-text">
-                      {tip.title}
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-sm text-agro-muted leading-relaxed">
-                      {tip.summary}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {isOwner && (
-                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          onClick={() => onEditTip(tip)}
-                          className="p-1.5 text-agro-muted hover:text-agro-gold hover:bg-agro-hover rounded-lg cursor-pointer"
-                          title="Edit Tip"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => onDeleteTip(tip)}
-                          className="p-1.5 text-agro-muted hover:text-red-300 hover:bg-red-950/60 rounded-lg cursor-pointer"
-                          title="Delete Tip"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
-
-                    <div className="p-2 rounded-xl bg-agro-surface border border-agro-border text-agro-muted">
+                    <div className="p-2 rounded-xl bg-agro-surface border border-agro-border text-agro-muted shrink-0">
                       {isExpanded ? <ChevronUp className="w-5 h-5 text-agro-gold" /> : <ChevronDown className="w-5 h-5" />}
                     </div>
-                  </div>
+                  </button>
+
+                  {isOwner && (
+                    <div className="flex items-center gap-1 shrink-0 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onEditTip(tip)}
+                        className="p-1.5 text-agro-muted hover:text-agro-gold hover:bg-agro-hover rounded-lg cursor-pointer"
+                        title="Edit Tip"
+                        aria-label={`Edit ${tip.title}`}
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteTip(tip)}
+                        className="p-1.5 text-agro-muted hover:text-red-300 hover:bg-red-950/60 rounded-lg cursor-pointer"
+                        title="Delete Tip"
+                        aria-label={`Delete ${tip.title}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Expanded Full Guide */}

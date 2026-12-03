@@ -5,20 +5,21 @@ function stageSet(
   seedName: string,
   seedCaption: string,
   floweringCaption: string,
-  matureCaption: string
+  matureCaption: string,
+  imageOverrides?: Partial<Record<'seed' | 'flowering' | 'mature', string>>
 ): HorticultureStageSet {
   return {
     seed: {
-      imageUrl: `/assets/horticulture/${id}_seed.jpg`,
+      imageUrl: imageOverrides?.seed || `/assets/horticulture/${id}_seed.jpg`,
       seedName,
       caption: seedCaption
     },
     flowering: {
-      imageUrl: `/assets/horticulture/${id}_flower.jpg`,
+      imageUrl: imageOverrides?.flowering || `/assets/horticulture/${id}_flower.jpg`,
       caption: floweringCaption
     },
     mature: {
-      imageUrl: `/assets/horticulture/${id}_mature.jpg`,
+      imageUrl: imageOverrides?.mature || `/assets/horticulture/${id}_mature.jpg`,
       caption: matureCaption
     }
   };
@@ -196,14 +197,23 @@ export const HORTICULTURE_STAGE_DATA: Record<string, HorticultureStageSet> = {
     'Chilli Pepper Seeds (Capsicum annuum)',
     'Smooth cream-yellow discoid chilli seeds extracted from ripe pods for nursery protrays.',
     'Delicate white star-like pendant chilli flowers blooming along bifurcated stems.',
-    'Vibrant crimson and green chillies maturing upward and downward on compact field bushes.'
+    'Vibrant crimson and green chillies maturing upward and downward on compact field bushes.',
+    {
+      seed: '/assets/spices/chilli_seed.jpg',
+      flowering: '/assets/spices/chilli_flower.jpg',
+      mature: '/assets/spices/chilli_mature.jpg'
+    }
   ),
   capsicum: stageSet(
     'capsicum',
     'Bell Pepper / Capsicum Seeds (Capsicum annuum var. grossum)',
     'Broad pale ivory bell pepper seeds graded cleanly for greenhouse and open-field nurseries.',
     'Nodding waxy white bell pepper blossoms revealing bluish-purple anthers.',
-    'Blocky glossy green and red bell peppers hanging directly from staked polyhouse plants.'
+    'Blocky glossy green and red bell peppers hanging directly from staked polyhouse plants.',
+    {
+      seed: '/assets/spices/capsicum_seed.jpg',
+      flowering: '/assets/spices/capsicum_flower.jpg'
+    }
   ),
   potato: stageSet(
     'potato',
@@ -273,14 +283,23 @@ export const HORTICULTURE_STAGE_DATA: Record<string, HorticultureStageSet> = {
     'Onion Black Seeds / Kalonji-like Seed (Allium cepa)',
     'Jet-black angular pyramidal onion seeds harvested fresh from dried umbel capsules.',
     'Spherical snowy-white globose onion umbels packed with hundreds of star-like florets.',
-    'Cured coppery-red and golden onion bulbs maturing with falling necks in sunlit beds.'
+    'Cured coppery-red and golden onion bulbs maturing with falling necks in sunlit beds.',
+    {
+      seed: '/assets/spices/onion_seed.jpg',
+      flowering: '/assets/spices/onion_flower.jpg',
+      mature: '/assets/spices/onion_mature.jpg'
+    }
   ),
   garlic: stageSet(
     'garlic',
     'Garlic Seed Cloves (Allium sativum)',
     'Selected bold disease-free outer garlic seed cloves separated carefully for ridge planting.',
     'Long-beaked papery spathes opening into pinkish-white umbel flowers and aerial bulbils.',
-    'Plump cured white-and-purple garlic bulbs lifted directly from mature field rows.'
+    'Plump cured white-and-purple garlic bulbs lifted directly from mature field rows.',
+    {
+      flowering: '/assets/spices/garlic_flower.jpg',
+      mature: '/assets/spices/garlic_mature.jpg'
+    }
   ),
   spinach: stageSet(
     'spinach',
@@ -294,7 +313,11 @@ export const HORTICULTURE_STAGE_DATA: Record<string, HorticultureStageSet> = {
     'Fenugreek / Methi Seeds (Trigonella foenum-graecum)',
     'Distinctive rhomboid golden-amber fenugreek seeds grooved diagonally for dense green beds.',
     'Creamy-white pea-like papilionaceous fenugreek blossoms nestled in trifoliate leaf axils.',
-    'Dense lush green Methi crop beds ready for fresh leafy cutting and pod development.'
+    'Dense lush green Methi crop beds ready for fresh leafy cutting and pod development.',
+    {
+      seed: '/assets/spices/fenugreek_seed.jpg',
+      mature: '/assets/spices/fenugreek_mature.jpg'
+    }
   ),
   amaranthus: stageSet(
     'amaranthus',
@@ -308,7 +331,11 @@ export const HORTICULTURE_STAGE_DATA: Record<string, HorticultureStageSet> = {
     'Coriander Split Seeds / Dhania Mericarps (Coriandrum sativum)',
     'Globular tan ribbed coriander schizocarps rubbed gently into two halves for rapid sprouting.',
     'Delicate pinkish-white asymmetric coriander umbels blooming atop finely divided foliage.',
-    'Fresh fragrant emerald coriander leaf rosettes and green fruit clusters growing in field beds.'
+    'Fresh fragrant emerald coriander leaf rosettes and green fruit clusters growing in field beds.',
+    {
+      seed: '/assets/spices/coriander_seed.jpg',
+      flowering: '/assets/spices/coriander_flower.jpg'
+    }
   ),
   cucumber: stageSet(
     'cucumber',

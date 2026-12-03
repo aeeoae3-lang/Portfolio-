@@ -685,8 +685,17 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 </div>
               </>
             ) : (
-              <div className="py-10 text-center text-xs text-agro-muted">
-                {weatherError || 'Loading live agricultural telemetry...'}
+              <div className="py-10 text-center space-y-3 text-xs text-agro-muted">
+                <p>{weatherError || 'Loading live agricultural telemetry...'}</p>
+                {weatherError && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('weather')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-agro-surface hover:bg-agro-hover text-agro-gold border border-agro-border hover:border-agro-gold/60 font-semibold transition-colors cursor-pointer"
+                  >
+                    Open Weather Advisory
+                  </button>
+                )}
               </div>
             )}
           </div>

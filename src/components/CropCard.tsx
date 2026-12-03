@@ -4,7 +4,8 @@ import { Crop } from '../types';
 import { resolveCropCategory, resolveVegetableSubcategory } from '../utils/cropCategories';
 import {
   getLibraryFruitOrVegGrowthStages,
-  isFruitOrVegetableCategory
+  isFruitOrVegetableCategory,
+  isUsableStageImageUrl
 } from '../utils/horticultureStages';
 
 interface CropCardProps {
@@ -36,12 +37,21 @@ export const CropCard: React.FC<CropCardProps> = ({
     crop.imageUrl &&
       (crop.imageUrl.startsWith('data:') || crop.imageUrl.includes('firebasestorage'))
   );
-  const fruitVegMatureSrc = isFruitOrVegetableCategory(category)
-    ? getLibraryFruitOrVegGrowthStages(crop)[2].imageUrl
-    : '';
+  const fruitVegStages = isFruitOrVegetableCategory(category)
+    ? getLibraryFruitOrVegGrowthStages(crop)
+    : null;
+  const fruitVegMatureSrc = fruitVegStages?.[2]?.imageUrl || '';
+  const fruitVegAnyStageSrc =
+    fruitVegMatureSrc || fruitVegStages?.[1]?.imageUrl || fruitVegStages?.[0]?.imageUrl || '';
+  const usableCover = isUsableStageImageUrl(crop.imageUrl) ? crop.imageUrl : '';
   const cardImageSrc = isCustomUploaded
     ? crop.imageUrl
-    : fruitVegMatureSrc || crop.imageUrl || crop.matureImageUrl || crop.floweringImageUrl || crop.seedImageUrl;
+    : fruitVegAnyStageSrc ||
+      usableCover ||
+      (isUsableStageImageUrl(crop.matureImageUrl) ? crop.matureImageUrl : '') ||
+      (isUsableStageImageUrl(crop.floweringImageUrl) ? crop.floweringImageUrl : '') ||
+      (isUsableStageImageUrl(crop.seedImageUrl) ? crop.seedImageUrl : '') ||
+      '/assets/images/hero_young_crops_1794716663417.jpg';
 
   return (
     <div className={`group relative bg-agro-card text-agro-text rounded-3xl border overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between ${

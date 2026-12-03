@@ -290,7 +290,7 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
                 linkedCrop.imageUrl.includes('firebasestorage'))
                 ? linkedCrop.imageUrl
                 : null;
-            const thumbSrc = customUploadedThumb || resolveHorticultureImage(profile);
+            const thumbSrc = customUploadedThumb || resolveHorticultureImage(profile, linkedCrop);
             const hasUniquePhoto = Boolean(thumbSrc && !failedImages[profile.id]);
             const isDualCategory = Boolean(profile.secondaryCategories?.length);
             const isSaved = Boolean(linkedCrop && bookmarkedCropIds.includes(linkedCrop.id));

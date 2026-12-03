@@ -134,7 +134,7 @@ export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
     );
   };
 
-  // Automatically attempt location detection on load when supported
+  // Automatically load device GPS location on initial mount ONLY if permission was already granted
   useEffect(() => {
     if (autoDetectRanRef.current) return;
     autoDetectRanRef.current = true;
@@ -147,19 +147,15 @@ export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
         .then((status) => {
           if (status.state === 'granted') {
             detectCurrentLocation(false);
-          } else if (status.state === 'prompt') {
-            detectCurrentLocation(false);
-          } else {
+          } else if (status.state === 'denied') {
             setPermissionNotice(
               'Location permission is disabled. Choose an agricultural hub or search your location manually below.'
             );
           }
         })
         .catch(() => {
-          detectCurrentLocation(false);
+          // Wait for explicit user click on "Detect My Location" if Permissions API is unavailable
         });
-    } else {
-      detectCurrentLocation(false);
     }
   }, []);
 
@@ -815,18 +811,9 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
         </div>
 
         {/* Clearly Visible Farmer Calculator Hub Card */}
-        <div
-          onClick={() => onNavigate('calculators')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              onNavigate('calculators');
-            }
-          }}
+        <article
           data-testid="farmer-corner-calculator-card"
-          className="group bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border hover:border-agro-gold shadow-2xs hover:shadow-md transition-all cursor-pointer"
+          className="group bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border hover:border-agro-gold shadow-2xs hover:shadow-md transition-all"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="flex items-start gap-4">
@@ -849,10 +836,7 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
             <div className="flex flex-wrap lg:flex-nowrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onNavigate('calculators');
-                }}
+                onClick={() => onNavigate('calculators')}
                 className="px-5 py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Open Farmer Calculator Hub</span>
@@ -879,7 +863,7 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
               <span>Irrigation &amp; Water (5)</span>
             </div>
           </div>
-        </div>
+        </article>
 
         {/* Season Filter Bar + Search Within Season */}
         <div className="bg-agro-card rounded-2xl p-3.5 sm:p-4 border border-agro-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">

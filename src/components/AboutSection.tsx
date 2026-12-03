@@ -2,16 +2,20 @@ import React from 'react';
 import { BookOpen, Database, ShieldCheck, HeartHandshake, Mail } from 'lucide-react';
 import { PRIMARY_OWNER_EMAIL, BUSINESS_CONTACT_EMAIL } from '../services/auth';
 
+import type { LegalDocTab } from './LegalModal';
+
 interface AboutSectionProps {
   isOwner: boolean;
   currentUserEmail?: string | null;
   onOpenFirestoreModal: () => void;
+  onOpenLegal?: (tab: LegalDocTab) => void;
 }
 
 export const AboutSection: React.FC<AboutSectionProps> = ({
   isOwner,
   currentUserEmail,
-  onOpenFirestoreModal
+  onOpenFirestoreModal,
+  onOpenLegal
 }) => {
   return (
     <section className="py-12 sm:py-16 bg-agro-bg text-agro-text border-t border-agro-border">
@@ -68,7 +72,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           <div className="relative z-10 max-w-3xl">
             <div className="flex items-center gap-2 text-agro-gold text-xs font-bold uppercase tracking-wider mb-2">
               <ShieldCheck className="w-4 h-4" />
-              Ownership & Editorial Governance
+              Ownership &amp; Editorial Governance
             </div>
             <h3 className="font-display text-2xl sm:text-3xl font-bold text-agro-text mb-3">
               Protected Editorial Control
@@ -106,6 +110,39 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                 )}
               </div>
             </div>
+
+            {onOpenLegal && (
+              <div className="mt-6 pt-5 border-t border-agro-border/80 flex flex-wrap items-center gap-3 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal('privacy')}
+                  className="text-agro-muted hover:text-agro-gold underline underline-offset-4 cursor-pointer"
+                >
+                  Privacy Policy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal('terms')}
+                  className="text-agro-muted hover:text-agro-gold underline underline-offset-4 cursor-pointer"
+                >
+                  Terms &amp; Conditions
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal('agri-disclaimer')}
+                  className="text-agro-muted hover:text-agro-gold underline underline-offset-4 cursor-pointer"
+                >
+                  Agricultural Information Disclaimer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenLegal('ai-disclaimer')}
+                  className="text-agro-muted hover:text-agro-gold underline underline-offset-4 cursor-pointer"
+                >
+                  AI Advice Disclaimer
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

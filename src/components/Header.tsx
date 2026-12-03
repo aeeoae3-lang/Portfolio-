@@ -82,11 +82,11 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => handleNavClick('home')}
             className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden rounded-xl"
           >
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-agro-bg ring-1 ring-agro-gold/70 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-agro-bg ring-1 ring-agro-gold/70 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 p-1">
               <img
-                src="/assets/aistudio/Screenshot_20261111-175134_8465347c.png"
+                src="/favicon.svg"
                 alt="Agrovya Logo"
-                className="w-full h-full object-cover scale-105"
+                className="w-full h-full object-contain"
               />
             </div>
             <span className="text-lg sm:text-2xl font-display font-bold tracking-tight text-agro-text whitespace-nowrap shrink-0 leading-none">

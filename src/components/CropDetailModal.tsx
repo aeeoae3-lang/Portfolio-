@@ -5,7 +5,8 @@ import { resolveCropCategory, resolveVegetableSubcategory } from '../utils/cropC
 import { findHorticultureProfileForLibraryCrop } from '../utils/horticultureCatalog';
 import {
   getLibraryFruitOrVegGrowthStages,
-  isFruitOrVegetableCategory
+  isFruitOrVegetableCategory,
+  isUsableStageImageUrl
 } from '../utils/horticultureStages';
 import { resolveStudentCropRow } from '../utils/studentAgronomy';
 import { CropGallerySection } from './CropGallerySection';
@@ -33,7 +34,7 @@ interface CropDetailModalProps {
   onOpenHorticultureGuide?: (profile: HorticultureCropProfile) => void;
 }
 
-const FALLBACK_STAGE_IMAGE = '/assets/stages/wheat_harvesting_stage_1794561240623.jpg';
+const HERO_FALLBACK_IMAGE = '/assets/images/hero_young_crops_1794716663417.jpg';
 
 export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   crop,
@@ -53,6 +54,12 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   onRequestSignIn,
   onOpenHorticultureGuide
 }) => {
+  const [failedStageKeys, setFailedStageKeys] = React.useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    setFailedStageKeys({});
+  }, [crop?.id]);
+
   if (!crop) return null;
 
   const category = resolveCropCategory(crop);
@@ -63,36 +70,36 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   const fruitVegStages = isFruitOrVeg ? getLibraryFruitOrVegGrowthStages(crop) : null;
   const heroImageUrl =
     fruitVegStages?.[2]?.imageUrl ||
-    galleryPhotos[0]?.imageUrl ||
-    crop.matureImageUrl ||
-    crop.imageUrl;
+    galleryPhotos.find((p) => isUsableStageImageUrl(p.imageUrl))?.imageUrl ||
+    (isUsableStageImageUrl(crop.matureImageUrl) ? crop.matureImageUrl : '') ||
+    (isUsableStageImageUrl(crop.imageUrl) ? crop.imageUrl : '') ||
+    HERO_FALLBACK_IMAGE;
+
+  const resolveSlotUrl = (explicitUrl?: string, captionKey?: string): string => {
+    if (isUsableStageImageUrl(explicitUrl)) return explicitUrl;
+    const match = galleryPhotos.find(
+      (p) => p.caption.toLowerCase() === captionKey && isUsableStageImageUrl(p.imageUrl)
+    );
+    return match?.imageUrl || '';
+  };
 
   const stageSlots = [
     {
       key: 'seed',
       label: 'Seed / Planting Material',
-      imageUrl:
-        crop.seedImageUrl ||
-        galleryPhotos.find(p => p.caption.toLowerCase() === 'seed')?.imageUrl ||
-        '',
+      imageUrl: resolveSlotUrl(crop.seedImageUrl, 'seed'),
       emptyHint: 'No Seed / Planting Photo uploaded'
     },
     {
       key: 'flowering',
       label: 'Flowering Stage Photo',
-      imageUrl:
-        crop.floweringImageUrl ||
-        galleryPhotos.find(p => p.caption.toLowerCase() === 'flowering stage')?.imageUrl ||
-        '',
+      imageUrl: resolveSlotUrl(crop.floweringImageUrl, 'flowering stage'),
       emptyHint: 'No Flowering Stage Photo uploaded'
     },
     {
       key: 'mature',
       label: 'Mature Crop Photo',
-      imageUrl:
-        crop.matureImageUrl ||
-        galleryPhotos.find(p => p.caption.toLowerCase() === 'mature crop')?.imageUrl ||
-        '',
+      imageUrl: resolveSlotUrl(crop.matureImageUrl, 'mature crop'),
       emptyHint: 'No Mature Crop Photo uploaded'
     }
   ] as const;
@@ -146,7 +153,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
               alt={crop.commonName}
               className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = FALLBACK_STAGE_IMAGE;
+                (e.target as HTMLImageElement).src = HERO_FALLBACK_IMAGE;
               }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-agro-bg via-agro-bg/35 to-transparent" />
@@ -243,7 +250,7 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                     <div className="px-3 py-2 bg-agro-bg/70 border-b border-agro-border text-xs font-bold text-agro-gold">
                       {slot.label}
                     </div>
-                    {slot.imageUrl ? (
+                    {slot.imageUrl && !failedStageKeys[slot.key] ? (
                       <button
                         type="button"
                         onClick={() => handleOpenStagePhoto(slot.imageUrl)}
@@ -254,8 +261,8 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                           src={slot.imageUrl}
                           alt={`${crop.commonName} — ${slot.label}`}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = FALLBACK_STAGE_IMAGE;
+                          onError={() => {
+                            setFailedStageKeys((prev) => ({ ...prev, [slot.key]: true }));
                           }}
                         />
                         <span className="absolute bottom-2 right-2 p-1.5 rounded-lg bg-agro-bg/85 text-agro-gold opacity-90 group-hover:bg-agro-gold group-hover:text-agro-bg transition-colors">

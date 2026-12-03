@@ -50,7 +50,8 @@ service cloud.firestore {
              data.keys().hasOnly([
                'id', 'commonName', 'scientificName', 'family', 'botanical_family', 'cropCategory', 'category', 'subcategory',
                'colour', 'shape', 'size', 'description', 'imageUrl', 'seedImageUrl', 'floweringImageUrl',
-               'matureImageUrl', 'season', 'soilType', 'waterRequirement', 'growthDuration',
+               'matureImageUrl', 'seedName', 'seedCaption', 'floweringCaption', 'matureCaption',
+               'season', 'soilType', 'waterRequirement', 'growthDuration',
                'origin', 'climate', 'seedRate', 'spacing', 'sowingTime', 'sowingMethod',
                'landPreparation', 'seedTreatment', 'fertilizerRequirements', 'irrigation',
                'weedManagement', 'majorPests', 'majorDiseases', 'harvesting', 'yield', 'uses',
@@ -72,6 +73,10 @@ service cloud.firestore {
              (!('seedImageUrl' in data) || (data.seedImageUrl is string && data.seedImageUrl.size() <= 350000)) &&
              (!('floweringImageUrl' in data) || (data.floweringImageUrl is string && data.floweringImageUrl.size() <= 350000)) &&
              (!('matureImageUrl' in data) || (data.matureImageUrl is string && data.matureImageUrl.size() <= 350000)) &&
+             (!('seedName' in data) || (data.seedName is string && data.seedName.size() <= 200)) &&
+             (!('seedCaption' in data) || (data.seedCaption is string && data.seedCaption.size() <= 400)) &&
+             (!('floweringCaption' in data) || (data.floweringCaption is string && data.floweringCaption.size() <= 400)) &&
+             (!('matureCaption' in data) || (data.matureCaption is string && data.matureCaption.size() <= 400)) &&
              (!('season' in data) || (data.season is string && data.season.size() <= 150)) &&
              (!('soilType' in data) || (data.soilType is string && data.soilType.size() <= 200)) &&
              (!('waterRequirement' in data) || (data.waterRequirement is string && data.waterRequirement.size() <= 200)) &&
@@ -285,7 +290,8 @@ service cloud.firestore {
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'commonName', 'scientificName', 'family', 'botanical_family', 'cropCategory', 'category', 'subcategory',
                          'colour', 'shape', 'size', 'description', 'imageUrl', 'seedImageUrl', 'floweringImageUrl',
-                         'matureImageUrl', 'season', 'soilType', 'waterRequirement', 'growthDuration',
+                         'matureImageUrl', 'seedName', 'seedCaption', 'floweringCaption', 'matureCaption',
+                         'season', 'soilType', 'waterRequirement', 'growthDuration',
                          'origin', 'climate', 'seedRate', 'spacing', 'sowingTime', 'sowingMethod',
                          'landPreparation', 'seedTreatment', 'fertilizerRequirements', 'irrigation',
                          'weedManagement', 'majorPests', 'majorDiseases', 'harvesting', 'yield', 'uses',
@@ -305,7 +311,7 @@ service cloud.firestore {
                          incoming().id == existing().id &&
                          incoming().cropId == existing().cropId &&
                          (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'caption', 'notes', 'isPrimaryCover', 'order', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'caption', 'notes', 'isPrimaryCover', 'order', 'updatedAt', 'authorId']);
         allow delete: if isAdmin() && isValidId(cropId) && isValidId(photoId);
       }
     }
@@ -388,9 +394,10 @@ service cloud.firestore {
       allow read, write: if isAdmin() && isValidId(configId);
     }
 
-    // 8. TEST CONNECTION PATH
+    // 8. TEST CONNECTION PATH (Scoped strictly to connection probe doc)
     match /test/{docId} {
-      allow read: if true;
+      allow get: if docId == 'connection';
+      allow list: if false;
     }
 
     // 9. USER-PRIVATE FARM RECORDS

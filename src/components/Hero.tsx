@@ -66,9 +66,6 @@ export const Hero: React.FC<HeroProps> = ({
                   type="text"
                   value={heroQuery}
                   onChange={(e) => setHeroQuery(e.target.value)}
-                  onFocus={() => {
-                    if (heroQuery.trim()) onSearchOpen(heroQuery.trim());
-                  }}
                   placeholder={t.hero.searchPlaceholder}
                   aria-label="Search crops and agricultural guides"
                   data-testid="hero-search-input"

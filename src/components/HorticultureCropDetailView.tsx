@@ -58,7 +58,7 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
       : null;
 
   const stages = getHorticultureGrowthStages(crop, linkedLibraryCrop);
-  const heroSrc = customUploadedHero || resolveHorticultureImage(crop);
+  const heroSrc = customUploadedHero || resolveHorticultureImage(crop, linkedLibraryCrop);
   const categoryDisplay = getCropCategoryDisplayLabel(libraryCategoryContext);
   const horticultureCategory: HorticultureCategory =
     libraryCategoryContext === 'Fruits' ? 'Fruit Crops' : 'Vegetable Crops';

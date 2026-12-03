@@ -376,3 +376,37 @@ test('Crop-specific presets extract verified specs and NEVER auto-fill Crop Prot
   assert.equal(pesticidePatch.noteType, 'crop-protection-manual');
   assert.deepEqual(pesticidePatch.values, {});
 });
+
+test('Farmer Calculators reject invalid negative, NaN, zero-denominator, and >100% boundary inputs cleanly', () => {
+  const negativeArea = calculateFarmerResult(
+    'seed-requirement',
+    { area: '-2', seedRate: '30', bufferPct: '5' },
+    { area: 'acre', seedRate: 'kg_acre' },
+    'en'
+  );
+  assert.equal(negativeArea.ok, false);
+
+  const nonNumericInput = calculateFarmerResult(
+    'drip-irrigation',
+    { area: 'abc', lateralSpacing: '1.5', emitterSpacing: '0.4', emitterFlowLph: '4', dailyNeedMm: '6' },
+    { area: 'hectare', lateralSpacing: 'm', emitterSpacing: 'm' },
+    'en'
+  );
+  assert.equal(nonNumericInput.ok, false);
+
+  const invalidEfficiency = calculateFarmerResult(
+    'irrigation-water',
+    { area: '1', depth: '50', efficiencyPct: '125' },
+    { area: 'hectare', depth: 'mm' },
+    'en'
+  );
+  assert.equal(invalidEfficiency.ok, false);
+
+  const zeroTotalSeeds = calculateFarmerResult(
+    'seed-germination',
+    { totalSeeds: '0', germinatedSeeds: '0', standardThreshold: '85' },
+    {},
+    'en'
+  );
+  assert.equal(zeroTotalSeeds.ok, false);
+});

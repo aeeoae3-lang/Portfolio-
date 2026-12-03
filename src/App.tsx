@@ -155,6 +155,7 @@ import { SmartFarmingHub } from './components/SmartFarmingHub';
 import { SoilHealthHub } from './components/SoilHealthHub';
 import { MarketplaceSection } from './components/MarketplaceSection';
 import { StudentResearchHub } from './components/StudentResearchHub';
+import { LegalModal, LegalDocTab } from './components/LegalModal';
 import {
   subscribeToFarmRecords,
   saveFarmRecord,
@@ -375,6 +376,7 @@ export default function App() {
       return new Set();
     }
   });
+  const [legalTab, setLegalTab] = useState<LegalDocTab | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -838,10 +840,10 @@ export default function App() {
     void saveDeletedIdsToPersistentDb('deletedCropPhotoIds', deletedCropPhotoIds);
   }, [cropPhotosMap, deletedCropPhotoIds]);
 
-  // Realtime Firestore subscription for the active crop's isolated `/crops/{cropId}/photos` gallery
+  // Realtime Firestore subscription for the active crop's isolated `/crops/{cropId}/photos` gallery (authenticated users only; public receives `/api/catalog`)
   const activeGalleryCropId = selectedCrop?.id || zoomState?.crop.id || null;
   useEffect(() => {
-    if (!activeGalleryCropId) return;
+    if (!activeGalleryCropId || !user?.uid) return;
     const unsubPhotos = subscribeToCropPhotos(activeGalleryCropId, (firestorePhotos) => {
       if (firestorePhotos.length === 0) return;
       setCropPhotosMap(prev => {
@@ -860,7 +862,7 @@ export default function App() {
       });
     });
     return () => unsubPhotos();
-  }, [activeGalleryCropId, deletedCropPhotoIds]);
+  }, [activeGalleryCropId, user?.uid, deletedCropPhotoIds]);
 
   // Keyboard shortcuts: '/' for search and 'Escape' for history-synced crop detail close
   useEffect(() => {
@@ -1026,22 +1028,11 @@ export default function App() {
     return res;
   };
 
-  // Initialize Firestore Connection, Seed Data & Realtime Subscriptions
+  // Initialize Firestore Connection & Realtime Subscriptions strictly for signed-in users
+  // (Public visitors receive authoritative read-only catalog from `/api/catalog` + IndexedDB without burning Firestore quota)
   useEffect(() => {
+    if (!user?.uid) return;
     validateFirestoreConnection();
-    let hasAttemptedSeed = false;
-    try {
-      hasAttemptedSeed = localStorage.getItem('agri_firestore_seeded_v1') === 'true';
-    } catch {}
-    if (!hasAttemptedSeed) {
-      seedFirestoreIfEmpty()
-        .then(() => {
-          try {
-            localStorage.setItem('agri_firestore_seeded_v1', 'true');
-          } catch {}
-        })
-        .catch(() => {});
-    }
 
     const handleListenerFallback = (label: string) => (err: Error) => {
       if (isFirestoreQuotaError(err)) return;
@@ -1093,7 +1084,25 @@ export default function App() {
       unsubDiseases();
       unsubTips();
     };
-  }, []);
+  }, [user?.uid]);
+
+  // Seed empty Firestore catalog strictly when signed in as verified Owner
+  useEffect(() => {
+    if (!user?.uid || !isOwner) return;
+    let hasAttemptedSeed = false;
+    try {
+      hasAttemptedSeed = localStorage.getItem('agri_firestore_seeded_v1') === 'true';
+    } catch {}
+    if (!hasAttemptedSeed) {
+      seedFirestoreIfEmpty()
+        .then(() => {
+          try {
+            localStorage.setItem('agri_firestore_seeded_v1', 'true');
+          } catch {}
+        })
+        .catch(() => {});
+    }
+  }, [user?.uid, isOwner]);
 
   // Hydrate read-only catalog from secure backend API
   useEffect(() => {
@@ -2451,6 +2460,7 @@ export default function App() {
             isOwner={isOwner}
             currentUserEmail={user?.email}
             onOpenFirestoreModal={() => setIsFirestoreModalOpen(true)}
+            onOpenLegal={(tab) => setLegalTab(tab)}
           />
         )}
 
@@ -2564,11 +2574,11 @@ export default function App() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-7 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl overflow-hidden bg-agro-bg ring-1 ring-agro-gold/60 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl overflow-hidden bg-agro-bg ring-1 ring-agro-gold/60 flex items-center justify-center shrink-0 p-1">
                   <img
-                    src="/assets/aistudio/Screenshot_20261111-175134_8465347c.png"
+                    src="/favicon.svg"
                     alt="Agrovya Logo"
-                    className="w-full h-full object-cover scale-105"
+                    className="w-full h-full object-contain"
                   />
                 </div>
                 <div>
@@ -2611,6 +2621,38 @@ export default function App() {
                   className="hover:text-agro-gold transition-colors cursor-pointer"
                 >
                   {t.nav.about}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('privacy')}
+                  data-testid="footer-privacy-btn"
+                  className="hover:text-agro-gold transition-colors cursor-pointer"
+                >
+                  Privacy Policy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('terms')}
+                  data-testid="footer-terms-btn"
+                  className="hover:text-agro-gold transition-colors cursor-pointer"
+                >
+                  Terms
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('agri-disclaimer')}
+                  data-testid="footer-agri-disclaimer-btn"
+                  className="hover:text-agro-gold transition-colors cursor-pointer"
+                >
+                  Agri Disclaimer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalTab('ai-disclaimer')}
+                  data-testid="footer-ai-disclaimer-btn"
+                  className="hover:text-agro-gold transition-colors cursor-pointer"
+                >
+                  AI Disclaimer
                 </button>
               </div>
             </div>
@@ -2804,6 +2846,13 @@ export default function App() {
         confirmLabel={confirmDialog.confirmLabel}
         onConfirm={confirmDialog.onConfirm}
         onCancel={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+      />
+
+      {/* 5b. Legal, Privacy, Terms & Agricultural/AI Disclaimers Modal */}
+      <LegalModal
+        activeTab={legalTab}
+        onChangeTab={setLegalTab}
+        onClose={() => setLegalTab(null)}
       />
 
       {/* 6. Floating Feedback Toast */}
