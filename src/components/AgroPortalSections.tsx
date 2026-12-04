@@ -31,10 +31,13 @@ import {
 import { Crop, Pest, Disease, FarmingTip, SectionType } from '../types';
 import {
   AGRICULTURAL_GLOSSARY,
-  LATEST_AGRO_ARTICLES,
   SEASONAL_CALENDARS,
-  GlossaryTerm
-} from '../data/agroContent';
+  GlossaryTerm,
+  AgroArticle
+} from '../data/agroMeta';
+import { PUBLIC_ARTICLE_PREVIEWS } from '../data/publicPreviews';
+import { PendingUnlockTarget } from '../utils/accessControl';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 import {
   AgroWeatherLocation,
   AgroWeatherSnapshot,
@@ -605,21 +608,34 @@ export const GlossarySection: React.FC = () => {
 /* 3. LATEST ARTICLES SECTION */
 interface ArticlesSectionProps {
   crops: Crop[];
+  articles?: AgroArticle[];
+  isSignedIn?: boolean;
   onSelectCrop: (crop: Crop) => void;
   onOpenTips: () => void;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
   crops,
+  articles = PUBLIC_ARTICLE_PREVIEWS,
+  isSignedIn = false,
   onSelectCrop,
-  onOpenTips
+  onOpenTips,
+  onRequestUnlock
 }) => {
-  const [selectedArticleId, setSelectedArticleId] = useState<string>(LATEST_AGRO_ARTICLES[0].id);
+  const safeArticles = articles.length > 0 ? articles : PUBLIC_ARTICLE_PREVIEWS;
+  const [selectedArticleId, setSelectedArticleId] = useState<string>(safeArticles[0].id);
   const activeArticle =
-    LATEST_AGRO_ARTICLES.find(a => a.id === selectedArticleId) || LATEST_AGRO_ARTICLES[0];
+    safeArticles.find(a => a.id === selectedArticleId) || safeArticles[0];
   const relatedCrop = activeArticle.relatedCropId
     ? crops.find(c => c.id === activeArticle.relatedCropId) || null
     : null;
+  const hasFullBody = isSignedIn && Boolean(activeArticle.body);
+  const articleUnlockTarget: PendingUnlockTarget = {
+    type: 'article',
+    articleId: activeArticle.id,
+    title: activeArticle.title
+  };
 
   return (
     <section className="py-10 sm:py-14 bg-agro-bg text-agro-text" aria-labelledby="articles-heading">
@@ -645,7 +661,7 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 space-y-3">
-            {LATEST_AGRO_ARTICLES.map(article => {
+            {safeArticles.map(article => {
               const active = article.id === activeArticle.id;
               return (
                 <button
@@ -684,9 +700,21 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
             <p className="text-base font-medium text-agro-text/95 leading-relaxed">
               {activeArticle.summary}
             </p>
-            <div className="pt-4 border-t border-agro-border text-sm sm:text-base text-agro-muted leading-relaxed">
-              {activeArticle.body}
-            </div>
+            {hasFullBody ? (
+              <div className="pt-4 border-t border-agro-border text-sm sm:text-base text-agro-muted leading-relaxed">
+                {activeArticle.body}
+              </div>
+            ) : (
+              <div className="pt-2">
+                <UnlockKnowledgePrompt
+                  compact
+                  contextLabel={activeArticle.title}
+                  testId={`article-unlock-prompt-${activeArticle.id}`}
+                  onLoginClick={() => onRequestUnlock?.('signin', articleUnlockTarget)}
+                  onCreateAccountClick={() => onRequestUnlock?.('register', articleUnlockTarget)}
+                />
+              </div>
+            )}
             {relatedCrop && (
               <div className="pt-4">
                 <button
@@ -710,12 +738,15 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
 interface CornerProps {
   crops: Crop[];
   bookmarkedIds: string[];
+  isSignedIn?: boolean;
   onSelectCrop: (crop: Crop) => void;
   onNavigate: (section: SectionType) => void;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 export const FarmerCornerSection: React.FC<CornerProps> = ({
   crops,
+  isSignedIn = false,
   onSelectCrop,
   onNavigate
 }) => {
@@ -1002,12 +1033,12 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
                                 <span className="font-semibold text-agro-text">Window:</span> {crop.season}
                               </div>
                             )}
-                            {crop.waterRequirement && (
+                            {isSignedIn && crop.waterRequirement && (
                               <div className="line-clamp-1">
                                 <span className="font-semibold text-agro-text">Water:</span> {crop.waterRequirement}
                               </div>
                             )}
-                            {crop.growthDuration && (
+                            {isSignedIn && crop.growthDuration && (
                               <div className="line-clamp-1">
                                 <span className="font-semibold text-agro-text">Duration:</span> {crop.growthDuration}
                               </div>
@@ -1015,7 +1046,7 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
                           </dl>
                         </div>
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-agro-gold pt-1">
-                          <span>Open Crop Guide</span>
+                          <span>{isSignedIn ? 'Open Crop Guide' : 'Preview Crop'}</span>
                           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                         </span>
                       </div>
@@ -1064,14 +1095,18 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
 export const StudentCornerSection: React.FC<CornerProps> = ({
   crops,
   bookmarkedIds,
+  isSignedIn = false,
   onSelectCrop,
-  onNavigate
+  onNavigate,
+  onRequestUnlock
 }) => (
   <StudentCornerTable
     crops={crops}
     bookmarkedIds={bookmarkedIds}
+    isSignedIn={isSignedIn}
     onSelectCrop={onSelectCrop}
     onNavigate={onNavigate}
+    onRequestUnlock={onRequestUnlock}
   />
 );
 
@@ -1081,7 +1116,9 @@ interface KnowledgeHubProps {
   diseases: Disease[];
   tips: FarmingTip[];
   crops: Crop[];
+  articles?: AgroArticle[];
   isOwner: boolean;
+  isSignedIn?: boolean;
   onAddPest: () => void;
   onEditPest: (p: Pest) => void;
   onDeletePest: (p: Pest) => void;
@@ -1092,6 +1129,7 @@ interface KnowledgeHubProps {
   onEditTip: (t: FarmingTip) => void;
   onDeleteTip: (t: FarmingTip) => void;
   onSelectCrop: (c: Crop) => void;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 export const KnowledgeHubSection: React.FC<KnowledgeHubProps> = ({
@@ -1099,7 +1137,9 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubProps> = ({
   diseases,
   tips,
   crops,
+  articles,
   isOwner,
+  isSignedIn = false,
   onAddPest,
   onEditPest,
   onDeletePest,
@@ -1109,7 +1149,8 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubProps> = ({
   onAddTip,
   onEditTip,
   onDeleteTip,
-  onSelectCrop
+  onSelectCrop,
+  onRequestUnlock
 }) => {
   const [tab, setTab] = useState<'pests-diseases' | 'farming-guide' | 'glossary' | 'articles'>('pests-diseases');
 
@@ -1163,29 +1204,36 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubProps> = ({
           pests={pests}
           diseases={diseases}
           isOwner={isOwner}
+          isSignedIn={isSignedIn}
           onAddPest={onAddPest}
           onEditPest={onEditPest}
           onDeletePest={onDeletePest}
           onAddDisease={onAddDisease}
           onEditDisease={onEditDisease}
           onDeleteDisease={onDeleteDisease}
+          onRequestUnlock={onRequestUnlock}
         />
       )}
       {tab === 'farming-guide' && (
         <FarmingTipsSection
           tips={tips}
           isOwner={isOwner}
+          isSignedIn={isSignedIn}
           onAddTip={onAddTip}
           onEditTip={onEditTip}
           onDeleteTip={onDeleteTip}
+          onRequestUnlock={onRequestUnlock}
         />
       )}
       {tab === 'glossary' && <GlossarySection />}
       {tab === 'articles' && (
         <ArticlesSection
           crops={crops}
+          articles={articles}
+          isSignedIn={isSignedIn}
           onSelectCrop={onSelectCrop}
           onOpenTips={() => setTab('farming-guide')}
+          onRequestUnlock={onRequestUnlock}
         />
       )}
     </div>

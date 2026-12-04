@@ -53,7 +53,7 @@ import {
   AGRICULTURE_STUDY_NOTES,
   VERIFIED_RESEARCH_PAPERS
 } from '../data/studentResearchData';
-import { SEASONAL_CALENDARS } from '../data/agroContent';
+import { SEASONAL_CALENDARS } from '../data/agroMeta';
 import {
   buildCropCategoryDistribution,
   buildDashboardNotifications,

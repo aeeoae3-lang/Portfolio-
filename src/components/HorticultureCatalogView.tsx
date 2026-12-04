@@ -9,15 +9,12 @@ import {
   Bookmark,
   Database
 } from 'lucide-react';
-import {
-  HORTICULTURE_CROPS,
-  HORTICULTURE_VEGETABLE_SUBGROUPS
-} from '../data/horticulture';
+import { HORTICULTURE_VEGETABLE_SUBGROUPS } from '../data/horticultureMeta';
 import {
   LIBRARY_TO_HORTICULTURE_CATEGORY,
   getCropCategoryDisplayLabel,
   getMergedHorticultureView
-} from '../utils/horticultureCatalog';
+} from '../utils/horticultureCatalogCore';
 import { getCropGallery } from '../utils/cropGallery';
 import type {
   Crop,
@@ -35,12 +32,14 @@ interface HorticultureCatalogViewProps {
   libraryCategory: 'Fruits' | 'Vegetables';
   activeSubgroup: string;
   searchQuery: string;
+  horticultureProfiles: readonly HorticultureCropProfile[];
   dbCrops: Crop[];
   cropPhotosMap: Record<string, CropPhoto[]>;
   deletedCropPhotoIds: Set<string>;
   bookmarkedCropIds: readonly string[];
   showSavedOnly: boolean;
   isOwner: boolean;
+  isSignedIn?: boolean;
   onChangeSubgroup: (subgroup: HorticultureVegetableSubgroup | 'All') => void;
   onSelectHorticultureCrop: (crop: HorticultureCropProfile) => void;
   onSelectDbCrop: (crop: Crop) => void;
@@ -55,12 +54,14 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
   libraryCategory,
   activeSubgroup,
   searchQuery,
+  horticultureProfiles,
   dbCrops,
   cropPhotosMap,
   deletedCropPhotoIds,
   bookmarkedCropIds,
   showSavedOnly,
   isOwner,
+  isSignedIn = false,
   onChangeSubgroup,
   onSelectHorticultureCrop,
   onSelectDbCrop,
@@ -89,9 +90,17 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
         query: searchQuery,
         showSavedOnly,
         bookmarkedCropIds,
-        profiles: HORTICULTURE_CROPS
+        profiles: horticultureProfiles
       }),
-    [libraryCategory, dbCrops, normalizedSubgroup, searchQuery, showSavedOnly, bookmarkedCropIds]
+    [
+      libraryCategory,
+      dbCrops,
+      normalizedSubgroup,
+      searchQuery,
+      showSavedOnly,
+      bookmarkedCropIds,
+      horticultureProfiles
+    ]
   );
 
   const totalVisible = merged.entries.length + merged.unlinkedDbCrops.length;
@@ -134,7 +143,7 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-agro-border/70 text-xs text-agro-muted">
             <span>
-              Filter using the <strong className="text-agro-text">Crop Library</strong> search bar above by crop name, Hindi/Marathi name, botanical species, or variety.
+              Filter using the <strong className="text-agro-text">Crop Library</strong> search bar above by crop name, Hindi/Marathi name, or botanical species.
             </span>
             {(searchQuery.trim() !== '' ||
               normalizedSubgroup !== 'All' ||
@@ -252,7 +261,11 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
             : ''}
           {showSavedOnly ? ' · Saved only' : ''}
         </span>
-        <span>23-section cultivation reference &amp; verified stage photos</span>
+        <span>
+          {isSignedIn
+            ? '23-section cultivation reference & verified stage photos'
+            : 'Public crop overview · Sign in to unlock full 23-section cultivation guides'}
+        </span>
       </div>
 
       {/* Empty Search / Filter State */}
@@ -302,7 +315,7 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
                 data-testid={`horticulture-card-${profile.id}`}
               >
                 <div className="space-y-3">
-                  {/* Top Header Row: Taxonomy Metadata + Optional Verified Specimen Thumb */}
+                  {/* Top Header Row */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium">
@@ -362,7 +375,7 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
                     {profile.sections.cropIntroduction}
                   </p>
 
-                  {/* Scannable Agronomic Lines */}
+                  {/* Scannable Preview Metadata */}
                   <div className="pt-2.5 border-t border-agro-border/80 space-y-1.5 text-xs text-agro-muted">
                     <div className="flex items-start gap-2">
                       <Thermometer className="w-3.5 h-3.5 text-agro-gold shrink-0 mt-0.5" />
@@ -372,14 +385,16 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
                       <Calendar className="w-3.5 h-3.5 text-agro-gold shrink-0 mt-0.5" />
                       <span className="line-clamp-1">{profile.seasonSummary}</span>
                     </div>
-                    <div className="flex items-start gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-agro-gold shrink-0 mt-0.5" />
-                      <span className="line-clamp-1">Maharashtra: {profile.maharashtraNotes}</span>
-                    </div>
+                    {isSignedIn && profile.maharashtraNotes && (
+                      <div className="flex items-start gap-2">
+                        <MapPin className="w-3.5 h-3.5 text-agro-gold shrink-0 mt-0.5" />
+                        <span className="line-clamp-1">Maharashtra: {profile.maharashtraNotes}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Card Actions: Open 23-Section Guide + Optional Linked DB Profile / Bookmark */}
+                {/* Card Actions */}
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center gap-2">
                     <button
@@ -414,7 +429,7 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
                     )}
                   </div>
 
-                  {linkedCrop && (
+                  {isSignedIn && linkedCrop && (
                     <button
                       type="button"
                       onClick={() => onSelectDbCrop(linkedCrop)}
@@ -435,7 +450,7 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
             );
           })}
 
-          {/* Preserved Unlinked DB Records (e.g., Sweet Potato or Owner-added Fruits/Vegetables) */}
+          {/* Preserved Unlinked DB Records */}
           {merged.unlinkedDbCrops.map((crop) => (
             <CropCard
               key={crop.id}
@@ -444,6 +459,7 @@ export const HorticultureCatalogView: React.FC<HorticultureCatalogViewProps> = (
               onSelect={onSelectDbCrop}
               onZoom={onZoomDbCrop}
               isOwner={isOwner}
+              isSignedIn={isSignedIn}
               isBookmarked={bookmarkedCropIds.includes(crop.id)}
               onToggleBookmark={onToggleBookmark}
               onEdit={onEditDbCrop}

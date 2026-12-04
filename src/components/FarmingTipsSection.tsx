@@ -1,23 +1,29 @@
 import React, { useState } from 'react';
-import { Lightbulb, Clock, Users, ChevronDown, ChevronUp, Plus, Edit3, Trash2, BookOpen, Check } from 'lucide-react';
+import { Clock, Users, ChevronDown, ChevronUp, Plus, Edit3, Trash2, Check, Lock } from 'lucide-react';
 import { FarmingTip } from '../types';
+import { PendingUnlockTarget } from '../utils/accessControl';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 
 interface FarmingTipsSectionProps {
   tips: FarmingTip[];
   isOwner: boolean;
+  isSignedIn?: boolean;
   onAddTip: () => void;
   onEditTip: (tip: FarmingTip) => void;
   onDeleteTip: (tip: FarmingTip) => void;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
   tips,
   isOwner,
+  isSignedIn = false,
   onAddTip,
   onEditTip,
-  onDeleteTip
+  onDeleteTip,
+  onRequestUnlock
 }) => {
-  const [expandedId, setExpandedId] = useState<string | null>(tips[0]?.id || null);
+  const [expandedId, setExpandedId] = useState<string | null>(() => (isSignedIn ? tips[0]?.id || null : null));
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedAudience, setSelectedAudience] = useState<'All' | 'Farmers' | 'Students'>('All');
 
@@ -25,7 +31,8 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
 
   const filteredTips = tips.filter(t => {
     const matchesCat = selectedCategory === 'All' || t.category === selectedCategory;
-    const matchesAud = selectedAudience === 'All' || t.targetAudience === 'All' || t.targetAudience === selectedAudience;
+    const matchesAud =
+      selectedAudience === 'All' || t.targetAudience === 'All' || t.targetAudience === selectedAudience;
     return matchesCat && matchesAud;
   });
 
@@ -36,7 +43,6 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
   return (
     <section className="py-10 sm:py-14 bg-agro-bg text-agro-text border-t border-agro-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
           <div>
@@ -106,11 +112,21 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
         <div className="space-y-4">
           {filteredTips.map(tip => {
             const isExpanded = expandedId === tip.id;
+            const hasFullGuide = isSignedIn && Boolean(tip.fullGuide);
+            const unlockTarget: PendingUnlockTarget = {
+              type: 'tip',
+              tipId: tip.id,
+              title: tip.title
+            };
+
             return (
               <div
                 key={tip.id}
+                data-testid={`tip-card-${tip.id}`}
                 className={`bg-agro-card rounded-2xl sm:rounded-3xl border transition-all overflow-hidden ${
-                  isExpanded ? 'border-agro-gold shadow-md ring-1 ring-agro-gold/30' : 'border-agro-border hover:border-agro-gold/50'
+                  isExpanded
+                    ? 'border-agro-gold shadow-md ring-1 ring-agro-gold/30'
+                    : 'border-agro-border hover:border-agro-gold/50'
                 }`}
               >
                 {/* Header row */}
@@ -119,6 +135,7 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                     type="button"
                     onClick={() => toggleExpand(tip.id)}
                     aria-expanded={isExpanded}
+                    data-testid={`tip-toggle-${tip.id}`}
                     className="flex-1 text-left cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-agro-gold rounded-xl flex items-start justify-between gap-4"
                   >
                     <div className="flex-1">
@@ -136,16 +153,19 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                         </span>
                       </div>
 
-                      <h3 className="text-base sm:text-xl font-bold text-agro-text">
-                        {tip.title}
-                      </h3>
+                      <h3 className="text-base sm:text-xl font-bold text-agro-text">{tip.title}</h3>
                       <p className="mt-1 text-xs sm:text-sm text-agro-muted leading-relaxed">
                         {tip.summary}
                       </p>
                     </div>
 
-                    <div className="p-2 rounded-xl bg-agro-surface border border-agro-border text-agro-muted shrink-0">
-                      {isExpanded ? <ChevronUp className="w-5 h-5 text-agro-gold" /> : <ChevronDown className="w-5 h-5" />}
+                    <div className="p-2 rounded-xl bg-agro-surface border border-agro-border text-agro-muted shrink-0 flex items-center gap-1.5">
+                      {!isSignedIn && <Lock className="w-3.5 h-3.5 text-agro-gold" />}
+                      {isExpanded ? (
+                        <ChevronUp className="w-5 h-5 text-agro-gold" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5" />
+                      )}
                     </div>
                   </button>
 
@@ -173,42 +193,53 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                   )}
                 </div>
 
-                {/* Expanded Full Guide */}
+                {/* Expanded Content (Full Guide when signed in, Unlock prompt when logged out) */}
                 {isExpanded && (
                   <div className="px-5 sm:px-6 pb-6 pt-3 border-t border-agro-border bg-agro-surface/60 animate-in fade-in space-y-4">
-                    {tip.imageUrl && (
-                      <div className="rounded-2xl overflow-hidden border border-agro-border max-h-64 bg-agro-surface">
-                        <img
-                          src={tip.imageUrl}
-                          alt={tip.title}
-                          className="w-full h-full max-h-64 object-cover"
-                          loading="lazy"
-                        />
-                      </div>
+                    {hasFullGuide ? (
+                      <>
+                        {tip.imageUrl && (
+                          <div className="rounded-2xl overflow-hidden border border-agro-border max-h-64 bg-agro-surface">
+                            <img
+                              src={tip.imageUrl}
+                              alt={tip.title}
+                              className="w-full h-full max-h-64 object-cover"
+                              loading="lazy"
+                            />
+                          </div>
+                        )}
+
+                        <div className="max-w-none text-xs sm:text-sm leading-relaxed text-agro-text whitespace-pre-line bg-agro-surface p-5 rounded-2xl border border-agro-border">
+                          {tip.fullGuide}
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between text-xs text-agro-muted">
+                          <span className="flex items-center gap-1 text-agro-gold font-semibold">
+                            <Check className="w-4 h-4 text-agro-gold" /> Verified Agricultural Extension Advice
+                          </span>
+                          <button
+                            onClick={() => toggleExpand(tip.id)}
+                            className="text-agro-muted hover:text-agro-text font-semibold underline cursor-pointer"
+                          >
+                            Collapse guide
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <UnlockKnowledgePrompt
+                        compact
+                        contextLabel={tip.title}
+                        testId={`tip-unlock-prompt-${tip.id}`}
+                        onLoginClick={() => onRequestUnlock?.('signin', unlockTarget)}
+                        onCreateAccountClick={() => onRequestUnlock?.('register', unlockTarget)}
+                      />
                     )}
-
-                    <div className="max-w-none text-xs sm:text-sm leading-relaxed text-agro-text whitespace-pre-line bg-agro-surface p-5 rounded-2xl border border-agro-border">
-                      {tip.fullGuide}
-                    </div>
-
-                    <div className="mt-4 flex items-center justify-between text-xs text-agro-muted">
-                      <span className="flex items-center gap-1 text-agro-gold font-semibold">
-                        <Check className="w-4 h-4 text-agro-gold" /> Verified Agricultural Extension Advice
-                      </span>
-                      <button
-                        onClick={() => toggleExpand(tip.id)}
-                        className="text-agro-muted hover:text-agro-text font-semibold underline cursor-pointer"
-                      >
-                        Collapse guide
-                      </button>
-                    </div>
                   </div>
                 )}
               </div>
             );
           })}
         </div>
-
       </div>
     </section>
   );

@@ -1,4 +1,14 @@
-import { Crop, CropPhoto, Disease, FarmingTip, Pest, UserRole } from '../types';
+import {
+  Crop,
+  CropPhoto,
+  Disease,
+  FarmingTip,
+  HorticultureCropProfile,
+  Pest,
+  UserRole
+} from '../types';
+import type { AgroArticle } from '../data/agroMeta';
+import type { CatalogAccessTier } from '../utils/accessControl';
 import { getFirebaseIdToken } from './auth';
 
 export interface ServerSessionStatus {
@@ -11,6 +21,7 @@ export interface ServerSessionStatus {
   permissions: {
     canReadCatalog: boolean;
     canSearchCatalog: boolean;
+    canReadFullKnowledge?: boolean;
     canAccessFarmingResources: boolean;
     canAccessEducationalResources: boolean;
     canManageOwnProfile: boolean;
@@ -25,12 +36,18 @@ export interface ServerCatalogPayload {
   tips: FarmingTip[];
   cropPhotos: Record<string, CropPhoto[]>;
   updatedAt: string;
+  accessTier?: CatalogAccessTier;
+}
+
+async function optionalAuthHeaders(): Promise<Record<string, string>> {
+  const idToken = await getFirebaseIdToken();
+  return idToken ? { Authorization: `Bearer ${idToken}` } : {};
 }
 
 async function requireAuthHeaders(): Promise<Record<string, string>> {
   const idToken = await getFirebaseIdToken();
   if (!idToken) {
-    throw new Error('Authentication required. Please sign in with your verified account.');
+    throw new Error('Authentication required. Please sign in with your AgroVya account.');
   }
   return {
     Authorization: `Bearer ${idToken}`,
@@ -48,10 +65,8 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
 
 export async function fetchServerSession(): Promise<ServerSessionStatus | null> {
   try {
-    const idToken = await getFirebaseIdToken();
-    const res = await fetch('/api/auth/me', {
-      headers: idToken ? { Authorization: `Bearer ${idToken}` } : {}
-    });
+    const headers = await optionalAuthHeaders();
+    const res = await fetch('/api/auth/me', { headers });
     if (!res.ok) return null;
     return (await res.json()) as ServerSessionStatus;
   } catch {
@@ -61,12 +76,101 @@ export async function fetchServerSession(): Promise<ServerSessionStatus | null> 
 
 export async function fetchServerCatalog(): Promise<ServerCatalogPayload | null> {
   try {
-    const res = await fetch('/api/catalog');
+    const headers = await optionalAuthHeaders();
+    const res = await fetch('/api/catalog', { headers });
     if (!res.ok) return null;
     return (await res.json()) as ServerCatalogPayload;
   } catch {
     return null;
   }
+}
+
+export async function fetchHorticultureCatalog(): Promise<{
+  profiles: HorticultureCropProfile[];
+  accessTier: CatalogAccessTier;
+} | null> {
+  try {
+    const headers = await optionalAuthHeaders();
+    const res = await fetch('/api/horticulture', { headers });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      profiles: HorticultureCropProfile[];
+      accessTier?: CatalogAccessTier;
+    };
+    return {
+      profiles: data.profiles || [],
+      accessTier: data.accessTier === 'full' ? 'full' : 'public'
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchAgroArticles(): Promise<{
+  articles: AgroArticle[];
+  accessTier: CatalogAccessTier;
+} | null> {
+  try {
+    const headers = await optionalAuthHeaders();
+    const res = await fetch('/api/articles', { headers });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      articles: AgroArticle[];
+      accessTier?: CatalogAccessTier;
+    };
+    return {
+      articles: data.articles || [],
+      accessTier: data.accessTier === 'full' ? 'full' : 'public'
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchFullCrop(cropId: string): Promise<{
+  crop: Crop;
+  photos: CropPhoto[];
+}> {
+  const headers = await requireAuthHeaders();
+  const res = await fetch(`/api/crops/${encodeURIComponent(cropId)}/full`, { headers });
+  return parseJsonOrThrow<{ crop: Crop; photos: CropPhoto[] }>(res);
+}
+
+export async function fetchFullHorticultureProfile(
+  profileId: string
+): Promise<HorticultureCropProfile> {
+  const headers = await requireAuthHeaders();
+  const res = await fetch(`/api/horticulture/${encodeURIComponent(profileId)}/full`, { headers });
+  const data = await parseJsonOrThrow<{ profile: HorticultureCropProfile }>(res);
+  return data.profile;
+}
+
+export async function fetchFullPest(pestId: string): Promise<Pest> {
+  const headers = await requireAuthHeaders();
+  const res = await fetch(`/api/pests/${encodeURIComponent(pestId)}/full`, { headers });
+  const data = await parseJsonOrThrow<{ pest: Pest }>(res);
+  return data.pest;
+}
+
+export async function fetchFullDisease(diseaseId: string): Promise<Disease> {
+  const headers = await requireAuthHeaders();
+  const res = await fetch(`/api/diseases/${encodeURIComponent(diseaseId)}/full`, { headers });
+  const data = await parseJsonOrThrow<{ disease: Disease }>(res);
+  return data.disease;
+}
+
+export async function fetchFullTip(tipId: string): Promise<FarmingTip> {
+  const headers = await requireAuthHeaders();
+  const res = await fetch(`/api/tips/${encodeURIComponent(tipId)}/full`, { headers });
+  const data = await parseJsonOrThrow<{ tip: FarmingTip }>(res);
+  return data.tip;
+}
+
+export async function fetchFullArticle(articleId: string): Promise<AgroArticle> {
+  const headers = await requireAuthHeaders();
+  const res = await fetch(`/api/articles/${encodeURIComponent(articleId)}/full`, { headers });
+  const data = await parseJsonOrThrow<{ article: AgroArticle }>(res);
+  return data.article;
 }
 
 export async function updateServerStudyRole(role: 'farmer' | 'student' | 'researcher'): Promise<void> {

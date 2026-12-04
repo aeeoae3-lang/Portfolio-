@@ -15,20 +15,26 @@ import {
   filterAndSortStudentCrops,
   getStudentBotanicalFamilies
 } from '../utils/studentAgronomy';
+import { PendingUnlockTarget } from '../utils/accessControl';
 import { BrandLogo } from './BrandLogo';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 
 interface StudentCornerTableProps {
   crops: Crop[];
   bookmarkedIds: string[];
+  isSignedIn?: boolean;
   onSelectCrop: (crop: Crop) => void;
   onNavigate: (section: SectionType) => void;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
   crops,
   bookmarkedIds,
+  isSignedIn = false,
   onSelectCrop,
-  onNavigate
+  onNavigate,
+  onRequestUnlock
 }) => {
   const [selectedFamily, setSelectedFamily] = useState<string>('All Families');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -55,6 +61,11 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
   );
 
   const hasActiveControls = selectedFamily !== 'All Families' || searchQuery.trim().length > 0;
+  const studentUnlockTarget: PendingUnlockTarget = {
+    type: 'section',
+    section: 'student',
+    title: 'Student Corner Agronomic Reference Table'
+  };
 
   return (
     <section
@@ -79,7 +90,9 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
               Student Corner
             </h1>
             <p className="mt-1.5 text-sm sm:text-base text-agro-muted max-w-2xl">
-              Structured agronomic reference table covering botanical nomenclature, plant families, seed rates, crop spacing, sowing windows, fertilizer doses, irrigation, and harvesting across {totalUniqueCrops} crops.
+              {isSignedIn
+                ? `Structured agronomic reference table covering botanical nomenclature, plant families, seed rates, crop spacing, sowing windows, fertilizer doses, irrigation, and harvesting across ${totalUniqueCrops} crops.`
+                : `Browse crop nomenclature, botanical families, categories, and growing seasons across ${totalUniqueCrops} crops. Sign in to unlock seed rate, spacing, fertilizer, irrigation, and harvesting schedules.`}
             </p>
           </div>
 
@@ -112,8 +125,19 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
           </div>
         </div>
 
+        {/* Unlock Banner for Agronomic Specification Columns when Logged Out */}
+        {!isSignedIn && (
+          <UnlockKnowledgePrompt
+            compact
+            contextLabel="Full 13-Column Agronomy Reference Table"
+            testId="student-corner-unlock-prompt"
+            onLoginClick={() => onRequestUnlock?.('signin', studentUnlockTarget)}
+            onCreateAccountClick={() => onRequestUnlock?.('register', studentUnlockTarget)}
+          />
+        )}
+
         {/* Saved Study Crops Quick Jump */}
-        {savedCropsList.length > 0 && (
+        {isSignedIn && savedCropsList.length > 0 && (
           <div className="bg-agro-card rounded-2xl p-4 sm:p-5 border border-agro-border">
             <h2 className="text-xs sm:text-sm font-bold text-agro-gold flex items-center gap-2 mb-2.5">
               <Bookmark className="w-4 h-4" />
@@ -134,10 +158,9 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
           </div>
         )}
 
-        {/* ONLY Filter (Botanical Family) + Live Search Toolbar */}
+        {/* Botanical Family Filter + Live Search Toolbar */}
         <div className="bg-agro-card rounded-2xl p-4 sm:p-5 border border-agro-border shadow-2xs space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-            {/* Botanical Family Filter — ONLY FILTER */}
             <div className="md:col-span-5">
               <div className="flex items-center justify-between mb-1.5">
                 <label
@@ -165,9 +188,7 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
                 data-testid="botanical-family-select"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-agro-surface border border-agro-border text-sm font-semibold text-agro-text focus:outline-hidden focus:border-agro-gold cursor-pointer"
               >
-                <option value="All Families">
-                  All Families ({totalUniqueCrops})
-                </option>
+                <option value="All Families">All Families ({totalUniqueCrops})</option>
                 {botanicalFamilyOptions.map(({ family, count }) => (
                   <option key={family} value={family}>
                     {family} ({count})
@@ -176,7 +197,6 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
               </select>
             </div>
 
-            {/* Live Search: Crop Name & Botanical Name */}
             <div className="md:col-span-7">
               <label
                 htmlFor="student-crop-search"
@@ -210,7 +230,6 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
             </div>
           </div>
 
-          {/* Results Summary Bar */}
           <div className="pt-2 border-t border-agro-border flex flex-wrap items-center justify-between gap-2 text-xs text-agro-muted">
             <div className="flex flex-wrap items-center gap-2" data-testid="student-family-heading">
               <span className="font-bold text-agro-gold">
@@ -267,7 +286,11 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
         ) : (
           <div className="bg-agro-card rounded-2xl border border-agro-border shadow-xs overflow-hidden">
             <div className="px-3.5 py-2 bg-agro-surface border-b border-agro-border flex items-center justify-between text-[11px] font-semibold text-agro-gold lg:hidden">
-              <span>Scroll horizontally to inspect all 13 agronomic columns</span>
+              <span>
+                {isSignedIn
+                  ? 'Scroll horizontally to inspect all 13 agronomic columns'
+                  : 'Scroll horizontally to inspect public botanical columns'}
+              </span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </div>
             <div
@@ -331,46 +354,51 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
                     </th>
                     <th
                       scope="col"
-                      className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[180px]"
+                      className={`px-3.5 py-3 font-bold whitespace-nowrap border-b ${isSignedIn ? 'border-r' : ''} border-agro-border text-agro-gold min-w-[180px]`}
                     >
                       Crop Season
                     </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[190px]"
-                    >
-                      Seed Rate
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[165px]"
-                    >
-                      Spacing
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[175px]"
-                    >
-                      Sowing Time
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[230px]"
-                    >
-                      Fertilizer Recommendation
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[220px]"
-                    >
-                      Irrigation
-                    </th>
-                    <th
-                      scope="col"
-                      className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-agro-border text-agro-gold min-w-[240px]"
-                    >
-                      Harvesting
-                    </th>
+
+                    {isSignedIn && (
+                      <>
+                        <th
+                          scope="col"
+                          className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[190px]"
+                        >
+                          Seed Rate
+                        </th>
+                        <th
+                          scope="col"
+                          className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[165px]"
+                        >
+                          Spacing
+                        </th>
+                        <th
+                          scope="col"
+                          className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[175px]"
+                        >
+                          Sowing Time
+                        </th>
+                        <th
+                          scope="col"
+                          className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[230px]"
+                        >
+                          Fertilizer Recommendation
+                        </th>
+                        <th
+                          scope="col"
+                          className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-r border-agro-border text-agro-gold min-w-[220px]"
+                        >
+                          Irrigation
+                        </th>
+                        <th
+                          scope="col"
+                          className="px-3.5 py-3 font-bold whitespace-nowrap border-b border-agro-border text-agro-gold min-w-[240px]"
+                        >
+                          Harvesting
+                        </th>
+                      </>
+                    )}
                   </tr>
                 </thead>
 
@@ -381,79 +409,61 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
                       data-testid={`student-row-${row.id}`}
                       className="bg-agro-card even:bg-agro-surface hover:bg-agro-hover transition-colors align-top"
                     >
-                      {/* 1. Sr. No. */}
                       <td className="px-3 py-2.5 border-b border-r border-agro-border text-center font-semibold text-agro-muted tabular-nums whitespace-nowrap">
                         {row.srNo}
                       </td>
-
-                      {/* 2. Crop Name */}
                       <td className="px-3.5 py-2.5 border-b border-r border-agro-border font-bold text-agro-text">
                         {row.cropName}
                       </td>
-
-                      {/* 3. Botanical Name */}
                       <td className="px-3.5 py-2.5 border-b border-r border-agro-border italic font-serif text-agro-gold">
                         {row.botanicalName}
                       </td>
-
-                      {/* 4. View Details (→) immediately after Botanical Name */}
                       <td className="px-3 py-2 border-b border-r border-agro-border text-center align-middle">
                         <button
                           type="button"
                           onClick={() => onSelectCrop(row.crop)}
-                          aria-label={`View agronomic details for ${row.cropName}`}
-                          title={`Open ${row.cropName} agronomic profile`}
+                          aria-label={`View details for ${row.cropName}`}
+                          title={`Open ${row.cropName} profile`}
                           data-testid={`student-view-detail-${row.id}`}
                           className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-agro-gold hover:bg-agro-gold-hover text-agro-bg shadow-2xs transition-colors cursor-pointer"
                         >
                           <ArrowRight className="w-4 h-4" />
                         </button>
                       </td>
-
-                      {/* 5. Botanical Family */}
                       <td className="px-3.5 py-2.5 border-b border-r border-agro-border font-medium text-agro-text whitespace-nowrap">
                         {row.botanicalFamily}
                       </td>
-
-                      {/* 6. Crop Category */}
                       <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-muted whitespace-nowrap">
                         {row.cropCategory}
                       </td>
-
-                      {/* 7. Crop Season */}
-                      <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-muted leading-snug">
+                      <td
+                        className={`px-3.5 py-2.5 border-b ${isSignedIn ? 'border-r' : ''} border-agro-border text-agro-muted leading-snug`}
+                      >
                         {row.cropSeason}
                       </td>
 
-                      {/* 8. Seed Rate */}
-                      <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
-                        {row.seedRate}
-                      </td>
-
-                      {/* 9. Spacing */}
-                      <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
-                        {row.spacing}
-                      </td>
-
-                      {/* 10. Sowing Time */}
-                      <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
-                        {row.sowingTime}
-                      </td>
-
-                      {/* 11. Fertilizer Recommendation */}
-                      <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
-                        {row.fertilizerRecommendation}
-                      </td>
-
-                      {/* 12. Irrigation */}
-                      <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
-                        {row.irrigation}
-                      </td>
-
-                      {/* 13. Harvesting */}
-                      <td className="px-3.5 py-2.5 border-b border-agro-border text-agro-text/95 leading-snug">
-                        {row.harvesting}
-                      </td>
+                      {isSignedIn && (
+                        <>
+                          <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
+                            {row.seedRate}
+                          </td>
+                          <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
+                            {row.spacing}
+                          </td>
+                          <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
+                            {row.sowingTime}
+                          </td>
+                          <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
+                            {row.fertilizerRecommendation}
+                          </td>
+                          <td className="px-3.5 py-2.5 border-b border-r border-agro-border text-agro-text/95 leading-snug">
+                            {row.irrigation}
+                          </td>
+                          <td className="px-3.5 py-2.5 border-b border-agro-border text-agro-text/95 leading-snug">
+                            {row.harvesting}
+                          </td>
+                        </>
+                      )}
                     </tr>
                   ))}
                 </tbody>

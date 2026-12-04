@@ -282,7 +282,8 @@ service cloud.firestore {
 
     // 1. CROPS COLLECTION
     match /crops/{cropId} {
-      allow read: if true;
+      allow get: if isSignedIn() && isValidId(cropId);
+      allow list: if isSignedIn();
       allow create: if isAdmin() && isValidId(cropId) && isValidCrop(incoming()) && incoming().id == cropId;
       allow update: if isAdmin() && isValidId(cropId) && isValidCrop(incoming()) &&
                        incoming().id == existing().id &&
@@ -301,7 +302,8 @@ service cloud.firestore {
 
       // 1a. PER-CROP PHOTO GALLERY SUBCOLLECTION
       match /photos/{photoId} {
-        allow read: if true;
+        allow get: if isSignedIn() && isValidId(cropId) && isValidId(photoId);
+        allow list: if isSignedIn() && isValidId(cropId);
         allow create: if isAdmin() && isValidId(cropId) && isValidId(photoId) &&
                          isValidCropPhoto(incoming(), cropId) &&
                          incoming().id == photoId &&
@@ -318,7 +320,8 @@ service cloud.firestore {
 
     // 2. PESTS COLLECTION
     match /pests/{pestId} {
-      allow read: if true;
+      allow get: if isSignedIn() && isValidId(pestId);
+      allow list: if isSignedIn();
       allow create: if isAdmin() && isValidId(pestId) && isValidPest(incoming()) && incoming().id == pestId;
       allow update: if isAdmin() && isValidId(pestId) && isValidPest(incoming()) &&
                        incoming().id == existing().id &&
@@ -333,7 +336,8 @@ service cloud.firestore {
 
     // 3. DISEASES COLLECTION
     match /diseases/{diseaseId} {
-      allow read: if true;
+      allow get: if isSignedIn() && isValidId(diseaseId);
+      allow list: if isSignedIn();
       allow create: if isAdmin() && isValidId(diseaseId) && isValidDisease(incoming()) && incoming().id == diseaseId;
       allow update: if isAdmin() && isValidId(diseaseId) && isValidDisease(incoming()) &&
                        incoming().id == existing().id &&
@@ -348,7 +352,8 @@ service cloud.firestore {
 
     // 4. FARMING TIPS COLLECTION
     match /farmingTips/{tipId} {
-      allow read: if true;
+      allow get: if isSignedIn() && isValidId(tipId);
+      allow list: if isSignedIn();
       allow create: if isAdmin() && isValidId(tipId) && isValidTip(incoming()) && incoming().id == tipId;
       allow update: if isAdmin() && isValidId(tipId) && isValidTip(incoming()) &&
                        incoming().id == existing().id &&
@@ -365,11 +370,11 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isSelf(userId) || isAdmin();
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isVerifiedUser() && isSelf(userId) && isValidId(userId) &&
+      allow create: if isSignedIn() && isSelf(userId) && isValidId(userId) &&
                        isValidUserProfile(incoming()) &&
                        (isAdmin() || (request.auth.token.email != null && incoming().email.lower() == request.auth.token.email.lower())) &&
                        (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student', 'researcher']);
-      allow update: if isVerifiedUser() && isSelf(userId) && isValidId(userId) &&
+      allow update: if isSignedIn() && isSelf(userId) && isValidId(userId) &&
                        isValidUserProfile(incoming()) &&
                        incoming().userId == existing().userId &&
                        (isAdmin() || incoming().email == existing().email) &&

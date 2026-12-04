@@ -4,7 +4,7 @@ import vegetablesHarvestImg from '../assets/images/horticulture_vegetables_harve
 import cucurbitsRootsImg from '../assets/images/horticulture_cucurbits_roots_1795343677511.jpg';
 import { HORTICULTURE_STAGE_DATA } from '../data/horticultureStages';
 import type { Crop, HorticultureCropProfile, HorticultureImageKey } from '../types';
-import { isUsableStageImageUrl } from '../utils/horticultureStages';
+import { isUsableStageImageUrl } from '../utils/horticultureStageCore';
 
 export const HORTICULTURE_SHOWCASE_IMAGES: Record<HorticultureImageKey, string> = {
   fruits_orchard: fruitsOrchardImg,

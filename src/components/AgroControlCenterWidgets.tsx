@@ -48,7 +48,8 @@ import {
 import { filterCropsBySeason } from '../utils/cropFilters';
 import { resolveCropCategory } from '../utils/cropCategories';
 import { DEFAULT_CROP_FALLBACK_IMAGE, resolveCropCardImageSrc } from '../utils/cropCardImage';
-import { LATEST_AGRO_ARTICLES, SEASONAL_CALENDARS } from '../data/agroContent';
+import { SEASONAL_CALENDARS } from '../data/agroMeta';
+import { PUBLIC_ARTICLE_PREVIEWS } from '../data/publicPreviews';
 import {
   OFFICIAL_MSP_BENCHMARKS,
   VERIFIED_GOVT_SCHEMES,
@@ -1095,7 +1096,7 @@ export const AgroControlCenterWidgets: React.FC<AgroControlCenterWidgetsProps> =
                 ))}
 
               {updatesTab === 'news' &&
-                LATEST_AGRO_ARTICLES.slice(0, 3).map((art) => (
+                PUBLIC_ARTICLE_PREVIEWS.slice(0, 3).map((art) => (
                   <button
                     key={art.id}
                     type="button"

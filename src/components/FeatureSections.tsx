@@ -11,6 +11,7 @@ interface FeatureSectionsProps {
   soybeanCrop: Crop | null;
   onSelectCrop: (crop: Crop) => void;
   cropCount: number;
+  isSignedIn?: boolean;
 }
 
 export const FeatureSections: React.FC<FeatureSectionsProps> = ({
@@ -18,7 +19,8 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
   onNavigate,
   soybeanCrop,
   onSelectCrop,
-  cropCount
+  cropCount,
+  isSignedIn = false
 }) => {
   const t = getTranslations(language);
 
@@ -186,29 +188,48 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
 
                 <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 pt-6 border-t border-agro-border text-xs sm:text-sm">
                   <div>
-                    <dt className="text-agro-muted font-medium">Sowing Season</dt>
+                    <dt className="text-agro-muted font-medium">Growing Season</dt>
                     <dd className="font-semibold text-agro-text mt-0.5 tabular-nums">
                       {soybeanCrop.season || 'Kharif / Monsoon'}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-agro-muted font-medium">Growth Duration</dt>
-                    <dd className="font-semibold text-agro-text mt-0.5 tabular-nums">
-                      {soybeanCrop.growthDuration || '90 - 110 days'}
+                    <dt className="text-agro-muted font-medium">Botanical Family</dt>
+                    <dd className="font-semibold text-agro-text mt-0.5">
+                      {soybeanCrop.family}
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-agro-muted font-medium">Water Requirement</dt>
-                    <dd className="font-semibold text-agro-text mt-0.5 tabular-nums">
-                      {soybeanCrop.waterRequirement || '450 - 650 mm'}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-agro-muted font-medium">Preferred Soil</dt>
-                    <dd className="font-semibold text-agro-text mt-0.5 line-clamp-1">
-                      {soybeanCrop.soilType || 'Fertile loams'}
-                    </dd>
-                  </div>
+                  {isSignedIn ? (
+                    <>
+                      <div>
+                        <dt className="text-agro-muted font-medium">Growth Duration</dt>
+                        <dd className="font-semibold text-agro-text mt-0.5 tabular-nums">
+                          {soybeanCrop.growthDuration || '90 - 110 days'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-agro-muted font-medium">Water Requirement</dt>
+                        <dd className="font-semibold text-agro-text mt-0.5 tabular-nums">
+                          {soybeanCrop.waterRequirement || '450 - 650 mm'}
+                        </dd>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <dt className="text-agro-muted font-medium">Crop Category</dt>
+                        <dd className="font-semibold text-agro-text mt-0.5">
+                          {soybeanCrop.cropCategory}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-agro-muted font-medium">Cultivation Guide</dt>
+                        <dd className="font-semibold text-agro-gold mt-0.5">
+                          Login to unlock full specs
+                        </dd>
+                      </div>
+                    </>
+                  )}
                 </dl>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3.5">

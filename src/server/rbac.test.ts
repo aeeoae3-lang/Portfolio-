@@ -139,6 +139,7 @@ test('RBAC: Agriculture Students can view & search educational resources, but re
   assert.equal(principal.isOwner, false);
   assert.equal(principal.permissions.canAccessEducationalResources, true);
   assert.equal(authorizeAction(principal, 'read_catalog').allowed, true);
+  assert.equal(authorizeAction(principal, 'read_full_knowledge').allowed, true);
   assert.equal(authorizeAction(principal, 'manage_own_profile').allowed, true);
 
   const writeCheck = authorizeAction(principal, 'write_crops');
@@ -146,10 +147,15 @@ test('RBAC: Agriculture Students can view & search educational resources, but re
   if (!writeCheck.allowed) assert.equal(writeCheck.status, 403);
 });
 
-test('RBAC: Unauthenticated guests can read catalog but receive 401 on mutations', () => {
+test('RBAC: Unauthenticated guests can read public preview catalog but receive 401 on full knowledge and mutations', () => {
   const principal = resolveServerPrincipal(null);
   assert.equal(principal.role, 'guest');
+  assert.equal(principal.permissions.canReadFullKnowledge, false);
   assert.equal(authorizeAction(principal, 'read_catalog').allowed, true);
+
+  const fullCheck = authorizeAction(principal, 'read_full_knowledge');
+  assert.equal(fullCheck.allowed, false);
+  if (!fullCheck.allowed) assert.equal(fullCheck.status, 401);
 
   const writeDecision = authorizeAction(principal, 'write_crops');
   assert.equal(writeDecision.allowed, false);

@@ -9,7 +9,7 @@ import {
   MapPin,
   Sprout
 } from 'lucide-react';
-import { HORTICULTURE_TEMPLATE_SECTIONS } from '../data/horticulture';
+import { HORTICULTURE_TEMPLATE_SECTIONS } from '../data/horticultureMeta';
 import type {
   Crop,
   HorticultureCategory,
@@ -18,37 +18,45 @@ import type {
 import {
   HORTICULTURE_TO_LIBRARY_CATEGORY,
   getCropCategoryDisplayLabel
-} from '../utils/horticultureCatalog';
-import { getHorticultureGrowthStages } from '../utils/horticultureStages';
+} from '../utils/horticultureCatalogCore';
+import { getHorticultureGrowthStages } from '../utils/horticultureStageCore';
+import { hasFullHorticultureDetails, PendingUnlockTarget } from '../utils/accessControl';
 import { HorticultureGrowthStagesSection } from './HorticultureGrowthStagesSection';
 import { ImageZoomModal } from './ImageZoomModal';
 import { resolveHorticultureImage } from './horticultureMedia';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 
 interface HorticultureCropDetailViewProps {
   crop: HorticultureCropProfile;
   libraryCategoryContext: 'Fruits' | 'Vegetables';
   linkedLibraryCrop: Crop | null;
+  isSignedIn?: boolean;
   isBookmarked?: boolean;
   onBackToCatalog: () => void;
   onBackToAllLibrary?: () => void;
   onBreadcrumbNavigate: (category: HorticultureCategory, withSubgroup?: boolean) => void;
   onOpenLibraryCrop?: (crop: Crop) => void;
   onToggleBookmark?: (crop: Crop) => void;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProps> = ({
   crop,
   libraryCategoryContext,
   linkedLibraryCrop,
+  isSignedIn = false,
   isBookmarked = false,
   onBackToCatalog,
   onBackToAllLibrary,
   onBreadcrumbNavigate,
   onOpenLibraryCrop,
-  onToggleBookmark
+  onToggleBookmark,
+  onRequestUnlock
 }) => {
   const [imageFailed, setImageFailed] = useState(false);
   const [stageZoomIndex, setStageZoomIndex] = useState<number | null>(null);
+
+  const canViewFull = hasFullHorticultureDetails(crop, isSignedIn);
 
   const customUploadedHero =
     linkedLibraryCrop?.imageUrl &&
@@ -57,7 +65,7 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
       ? linkedLibraryCrop.imageUrl
       : null;
 
-  const stages = getHorticultureGrowthStages(crop, linkedLibraryCrop);
+  const stages = canViewFull ? getHorticultureGrowthStages(crop, linkedLibraryCrop) : [];
   const heroSrc = customUploadedHero || resolveHorticultureImage(crop, linkedLibraryCrop);
   const categoryDisplay = getCropCategoryDisplayLabel(libraryCategoryContext);
   const horticultureCategory: HorticultureCategory =
@@ -65,6 +73,13 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
 
   const showSubgroupCrumb =
     libraryCategoryContext === 'Vegetables' && Boolean(crop.vegetableSubgroup);
+
+  const unlockTarget: PendingUnlockTarget = {
+    type: 'horticulture',
+    profileId: crop.id,
+    libraryCategory: libraryCategoryContext,
+    title: crop.commonName
+  };
 
   return (
     <div
@@ -142,7 +157,7 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
             </button>
           )}
 
-          {linkedLibraryCrop && onOpenLibraryCrop && (
+          {canViewFull && linkedLibraryCrop && onOpenLibraryCrop && (
             <button
               type="button"
               onClick={() => onOpenLibraryCrop(linkedLibraryCrop)}
@@ -156,9 +171,9 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
         </div>
       </div>
 
-      {/* Hero Split Panel: Crop Portrait + Identity & Maharashtra Regional Spotlight */}
+      {/* Hero Split Panel */}
       <div className="bg-agro-card rounded-3xl border border-agro-border overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-5 relative h-64 sm:h-72 lg:h-auto lg:min-h-[360px] bg-agro-surface border-b lg:border-b-0 lg:border-r border-agro-border overflow-hidden">
+        <div className="lg:col-span-5 relative h-64 sm:h-72 lg:h-auto lg:min-h-[340px] bg-agro-surface border-b lg:border-b-0 lg:border-r border-agro-border overflow-hidden">
           {!imageFailed ? (
             <img
               src={heroSrc}
@@ -196,8 +211,12 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
               <span className="text-agro-text font-semibold">{crop.localNames}</span>
               <span aria-hidden="true">·</span>
               <span>Family: {crop.sections.family}</span>
-              <span aria-hidden="true">·</span>
-              <span>Origin: {crop.sections.origin}</span>
+              {canViewFull && crop.sections.origin && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Origin: {crop.sections.origin}</span>
+                </>
+              )}
             </div>
 
             <p className="text-sm sm:text-base text-agro-text/95 leading-relaxed">
@@ -221,112 +240,124 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
             </div>
           </div>
 
-          {/* Maharashtra Regional Advisory Box (Hairline border, zero thick left bar) */}
-          <div className="rounded-2xl bg-agro-surface border border-agro-gold/45 p-4 space-y-1.5">
-            <p className="text-xs font-bold text-agro-gold flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 shrink-0" />
-              <span>Maharashtra Regional &amp; SAU Recommendations</span>
+          {canViewFull && crop.maharashtraNotes && (
+            <div className="rounded-2xl bg-agro-surface border border-agro-gold/45 p-4 space-y-1.5">
+              <p className="text-xs font-bold text-agro-gold flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 shrink-0" />
+                <span>Maharashtra Regional &amp; SAU Recommendations</span>
+              </p>
+              <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
+                {crop.maharashtraNotes}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {!canViewFull ? (
+        <UnlockKnowledgePrompt
+          contextLabel={`${crop.commonName} · Complete 23-Section Agronomy Guide`}
+          testId="horticulture-unlock-prompt"
+          onLoginClick={() => onRequestUnlock?.('signin', unlockTarget)}
+          onCreateAccountClick={() => onRequestUnlock?.('register', unlockTarget)}
+        />
+      ) : (
+        <>
+          {/* Chronological 3 Crop Growth Stages */}
+          <HorticultureGrowthStagesSection
+            cropName={crop.commonName}
+            stages={stages as [any, any, any]}
+            onZoomStage={(idx) => setStageZoomIndex(idx)}
+          />
+
+          {/* Quick Jump Strip for the 23 Sections */}
+          <div className="bg-agro-card rounded-2xl border border-agro-border p-4 space-y-2.5">
+            <p className="text-xs font-semibold text-agro-muted">
+              23-Section Complete Cultivation Index — Jump to Section
             </p>
-            <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
-              {crop.maharashtraNotes}
-            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {HORTICULTURE_TEMPLATE_SECTIONS.map((sec) => (
+                <a
+                  key={sec.key}
+                  href={`#section-${crop.id}-${sec.number}`}
+                  className="px-2.5 py-1 rounded-lg bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 text-xs text-agro-text transition-colors tabular-nums whitespace-nowrap"
+                >
+                  {String(sec.number).padStart(2, '0')}. {sec.label}
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* Chronological 3 Crop Growth Stages: 1. Seed Stage -> 2. Flowering Stage -> 3. Mature Crop Stage */}
-      <HorticultureGrowthStagesSection
-        cropName={crop.commonName}
-        stages={stages}
-        onZoomStage={(idx) => setStageZoomIndex(idx)}
-      />
+          {/* All 23 Structured Sections */}
+          <div
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            data-testid="horticulture-23-sections-grid"
+          >
+            {HORTICULTURE_TEMPLATE_SECTIONS.map((sec) => {
+              const content = crop.sections[sec.key];
+              return (
+                <section
+                  key={sec.key}
+                  id={`section-${crop.id}-${sec.number}`}
+                  data-testid={`horticulture-section-${sec.number}`}
+                  className="bg-agro-card rounded-2xl border border-agro-border p-5 space-y-2 scroll-mt-24"
+                >
+                  <h3 className="font-display text-base sm:text-lg font-bold text-agro-text flex items-baseline gap-2">
+                    <span className="text-agro-gold text-sm font-sans font-bold tabular-nums shrink-0">
+                      {String(sec.number).padStart(2, '0')}.
+                    </span>
+                    <span>{sec.label}</span>
+                  </h3>
+                  <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
+                    {content}
+                  </p>
+                </section>
+              );
+            })}
+          </div>
 
-      {/* Quick Jump Strip for the 23 Sections */}
-      <div className="bg-agro-card rounded-2xl border border-agro-border p-4 space-y-2.5">
-        <p className="text-xs font-semibold text-agro-muted">
-          23-Section Complete Cultivation Index — Jump to Section
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {HORTICULTURE_TEMPLATE_SECTIONS.map((sec) => (
-            <a
-              key={sec.key}
-              href={`#section-${crop.id}-${sec.number}`}
-              className="px-2.5 py-1 rounded-lg bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 text-xs text-agro-text transition-colors tabular-nums whitespace-nowrap"
-            >
-              {String(sec.number).padStart(2, '0')}. {sec.label}
-            </a>
-          ))}
-        </div>
-      </div>
+          {/* Scientific Field Safety Notice & Sources/References */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7 bg-agro-card rounded-2xl border border-agro-border p-5 space-y-3">
+              <h3 className="text-sm font-bold text-agro-gold flex items-center gap-2">
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>Sources &amp; Institutional References</span>
+              </h3>
+              <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-agro-muted marker:text-agro-gold">
+                {crop.sources.map((src, idx) => (
+                  <li key={idx}>{src}</li>
+                ))}
+              </ul>
+            </div>
 
-      {/* All 23 Structured Sections */}
-      <div
-        className="grid grid-cols-1 md:grid-cols-2 gap-4"
-        data-testid="horticulture-23-sections-grid"
-      >
-        {HORTICULTURE_TEMPLATE_SECTIONS.map((sec) => {
-          const content = crop.sections[sec.key];
-          return (
-            <section
-              key={sec.key}
-              id={`section-${crop.id}-${sec.number}`}
-              data-testid={`horticulture-section-${sec.number}`}
-              className="bg-agro-card rounded-2xl border border-agro-border p-5 space-y-2 scroll-mt-24"
-            >
-              <h3 className="font-display text-base sm:text-lg font-bold text-agro-text flex items-baseline gap-2">
-                <span className="text-agro-gold text-sm font-sans font-bold tabular-nums shrink-0">
-                  {String(sec.number).padStart(2, '0')}.
-                </span>
-                <span>{sec.label}</span>
+            <div className="lg:col-span-5 rounded-2xl bg-agro-gold/10 border border-agro-gold/40 p-5 space-y-2">
+              <h3 className="text-sm font-bold text-agro-text flex items-center gap-2">
+                <Info className="w-4 h-4 text-agro-gold shrink-0" />
+                <span>Local Soil Test &amp; Label Advisory</span>
               </h3>
               <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
-                {content}
+                General fertilizer ranges and varietal timelines vary with district rainfall, soil pH/EC, and cropping intensity. Adjust nutrient schedules to a current Soil Health Card / KVK report and follow CIB&amp;RC-approved product labels for pest or disease control.
               </p>
-            </section>
-          );
-        })}
-      </div>
+            </div>
+          </div>
 
-      {/* Scientific Field Safety Notice & Sources/References */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 bg-agro-card rounded-2xl border border-agro-border p-5 space-y-3">
-          <h3 className="text-sm font-bold text-agro-gold flex items-center gap-2">
-            <BookOpen className="w-4 h-4 shrink-0" />
-            <span>Sources &amp; Institutional References</span>
-          </h3>
-          <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-agro-muted marker:text-agro-gold">
-            {crop.sources.map((src, idx) => (
-              <li key={idx}>{src}</li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="lg:col-span-5 rounded-2xl bg-agro-gold/10 border border-agro-gold/40 p-5 space-y-2">
-          <h3 className="text-sm font-bold text-agro-text flex items-center gap-2">
-            <Info className="w-4 h-4 text-agro-gold shrink-0" />
-            <span>Local Soil Test &amp; Label Advisory</span>
-          </h3>
-          <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
-            General fertilizer ranges and varietal timelines vary with district rainfall, soil pH/EC, and cropping intensity. Adjust nutrient schedules to a current Soil Health Card / KVK report and follow CIB&amp;RC-approved product labels for pest or disease control.
-          </p>
-        </div>
-      </div>
-
-      <ImageZoomModal
-        isOpen={stageZoomIndex !== null}
-        imageUrl={stages[stageZoomIndex ?? 0]?.imageUrl || heroSrc}
-        title={crop.commonName}
-        subtitle={crop.sections.botanicalName}
-        badge={categoryDisplay}
-        initialIndex={stageZoomIndex ?? 0}
-        photos={stages.map((s) => ({
-          id: `${crop.id}-${s.stageKey}`,
-          imageUrl: s.imageUrl,
-          caption: `${s.stageNumber}. ${s.emoji} ${s.stageTitle}${s.seedName ? ` — ${s.seedName}` : ''}`,
-          notes: s.caption
-        }))}
-        onClose={() => setStageZoomIndex(null)}
-      />
+          <ImageZoomModal
+            isOpen={stageZoomIndex !== null}
+            imageUrl={stages[stageZoomIndex ?? 0]?.imageUrl || heroSrc}
+            title={crop.commonName}
+            subtitle={crop.sections.botanicalName}
+            badge={categoryDisplay}
+            initialIndex={stageZoomIndex ?? 0}
+            photos={stages.map((s) => ({
+              id: `${crop.id}-${s.stageKey}`,
+              imageUrl: s.imageUrl,
+              caption: `${s.stageNumber}. ${s.emoji} ${s.stageTitle}${s.seedName ? ` — ${s.seedName}` : ''}`,
+              notes: s.caption
+            }))}
+            onClose={() => setStageZoomIndex(null)}
+          />
+        </>
+      )}
     </div>
   );
 };

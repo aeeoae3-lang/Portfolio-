@@ -19,7 +19,7 @@ import { CROP_PHOTO_CAPTIONS } from '../utils/cropGallery';
 import {
   HORTICULTURE_ALLOWED_PHOTO_CAPTIONS,
   isFruitOrVegetableCategory
-} from '../utils/horticultureStages';
+} from '../utils/horticultureStageCore';
 import {
   validateImageFile,
   compressImageFile,

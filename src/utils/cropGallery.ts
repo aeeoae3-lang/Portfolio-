@@ -1,9 +1,9 @@
 import type { Crop, CropPhoto } from '../types/index.ts';
 import {
-  getLibraryFruitOrVegGrowthStages,
+  getLibraryFruitOrVegGrowthStagesWithProfiles,
   isFruitOrVegetableCategory,
   isUsableStageImageUrl
-} from './horticultureStages.ts';
+} from './horticultureStageCore.ts';
 
 export const CROP_PHOTO_CAPTIONS = [
   'Seed',
@@ -59,7 +59,7 @@ export function getStarterPhotosForCrop(crop: Crop): CropPhoto[] {
 
   // Fruits & Vegetables strictly show ONLY Seed (with seed name), Flowering, and Mature stages
   if (isFruitOrVegetableCategory(crop)) {
-    const stages = getLibraryFruitOrVegGrowthStages(crop);
+    const stages = getLibraryFruitOrVegGrowthStagesWithProfiles(crop);
     const captionMap = {
       seed: 'Seed',
       flowering: 'Flowering stage',

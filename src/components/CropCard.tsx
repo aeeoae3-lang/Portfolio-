@@ -1,11 +1,7 @@
 import React from 'react';
-import { Sparkles, Calendar, Layers, Eye, Edit3, Trash2, Tag, ZoomIn, Bookmark } from 'lucide-react';
+import { Sparkles, Calendar, Layers, Eye, Edit3, Trash2, Tag, ZoomIn, Bookmark, Lock } from 'lucide-react';
 import { Crop } from '../types';
 import { resolveCropCategory, resolveVegetableSubcategory } from '../utils/cropCategories';
-import {
-  getLibraryFruitOrVegGrowthStages,
-  isFruitOrVegetableCategory
-} from '../utils/horticultureStages';
 import { resolveCropCardImageSrc } from '../utils/cropCardImage';
 
 interface CropCardProps {
@@ -14,6 +10,7 @@ interface CropCardProps {
   onZoom?: (crop: Crop) => void;
   galleryCount?: number;
   isOwner: boolean;
+  isSignedIn?: boolean;
   isBookmarked?: boolean;
   onToggleBookmark?: (crop: Crop) => void;
   onEdit?: (crop: Crop) => void;
@@ -26,6 +23,7 @@ export const CropCard: React.FC<CropCardProps> = ({
   onZoom,
   galleryCount,
   isOwner,
+  isSignedIn = false,
   isBookmarked = false,
   onToggleBookmark,
   onEdit,
@@ -33,16 +31,14 @@ export const CropCard: React.FC<CropCardProps> = ({
 }) => {
   const category = resolveCropCategory(crop);
   const vegetableSubcategory = category === 'Vegetables' ? resolveVegetableSubcategory(crop) : null;
-  const fruitVegStages = isFruitOrVegetableCategory(category)
-    ? getLibraryFruitOrVegGrowthStages(crop)
-    : null;
   const cardImageSrc = resolveCropCardImageSrc(crop);
 
   return (
-    <div className={`group relative agro-glass-panel-soft agro-glass-widget-interactive text-agro-text rounded-3xl overflow-hidden flex flex-col justify-between ${
-      crop.featured ? 'ring-1 ring-agro-gold/45 border-agro-gold/60' : ''
-    }`}>
-      
+    <div
+      className={`group relative agro-glass-panel-soft agro-glass-widget-interactive text-agro-text rounded-3xl overflow-hidden flex flex-col justify-between ${
+        crop.featured ? 'ring-1 ring-agro-gold/45 border-agro-gold/60' : ''
+      }`}
+    >
       {/* Media Container (Overlays stay siblings outside the photo button for valid accessible HTML) */}
       <div className="relative h-52 sm:h-56 w-full overflow-hidden bg-agro-surface">
         {/* Featured Ribbon */}
@@ -100,7 +96,7 @@ export const CropCard: React.FC<CropCardProps> = ({
             }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-agro-bg/95 via-agro-bg/35 to-transparent" />
-          
+
           {/* Title overlay + Zoom badge on bottom of image */}
           <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-agro-text">
             <div className="min-w-0">
@@ -113,7 +109,9 @@ export const CropCard: React.FC<CropCardProps> = ({
             </div>
             <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-agro-bg/85 group-hover:bg-agro-gold group-hover:text-agro-bg text-agro-text text-[11px] font-bold backdrop-blur-xs border border-agro-border transition-colors">
               <ZoomIn className="w-3 h-3" />
-              <span>{galleryCount && galleryCount > 1 ? `${galleryCount} photos` : 'Zoom'}</span>
+              <span>
+                {isSignedIn && galleryCount && galleryCount > 1 ? `${galleryCount} photos` : 'Zoom'}
+              </span>
             </span>
           </div>
         </button>
@@ -148,25 +146,29 @@ export const CropCard: React.FC<CropCardProps> = ({
             )}
           </div>
 
-          {/* Key Traits: Colour, Shape, Size */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs text-agro-muted">
-            <div className="bg-agro-surface p-2.5 rounded-xl border border-agro-border">
-              <span className="font-bold text-agro-text block mb-0.5">Colour</span>
-              <span className="line-clamp-1">{crop.colour}</span>
-            </div>
-            <div className="bg-agro-surface p-2.5 rounded-xl border border-agro-border">
-              <span className="font-bold text-agro-text block mb-0.5">Grain Size</span>
-              <span className="line-clamp-1">{crop.size}</span>
-            </div>
-          </div>
+          {/* Physical Traits: Full Access when Signed In */}
+          {isSignedIn && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs text-agro-muted">
+                <div className="bg-agro-surface p-2.5 rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-text block mb-0.5">Colour</span>
+                  <span className="line-clamp-1">{crop.colour}</span>
+                </div>
+                <div className="bg-agro-surface p-2.5 rounded-xl border border-agro-border">
+                  <span className="font-bold text-agro-text block mb-0.5">Grain Size</span>
+                  <span className="line-clamp-1">{crop.size}</span>
+                </div>
+              </div>
 
-          <div className="bg-agro-surface p-2.5 rounded-xl border border-agro-border text-xs text-agro-muted">
-            <span className="font-bold text-agro-text block mb-0.5">Shape</span>
-            <span className="line-clamp-2">{crop.shape}</span>
-          </div>
+              <div className="bg-agro-surface p-2.5 rounded-xl border border-agro-border text-xs text-agro-muted">
+                <span className="font-bold text-agro-text block mb-0.5">Shape</span>
+                <span className="line-clamp-2">{crop.shape}</span>
+              </div>
+            </>
+          )}
 
-          {/* Description snippet */}
-          <p className="text-xs sm:text-sm text-agro-muted line-clamp-2 leading-relaxed">
+          {/* Description snippet / Short introduction */}
+          <p className="text-xs sm:text-sm text-agro-muted line-clamp-3 leading-relaxed">
             {crop.description}
           </p>
         </div>
@@ -174,18 +176,22 @@ export const CropCard: React.FC<CropCardProps> = ({
         {/* Action Buttons */}
         <div className="mt-5 pt-4 border-t border-agro-border flex items-center gap-2">
           <button
+            type="button"
             onClick={() => onSelect(crop)}
+            data-testid={`crop-card-view-btn-${crop.id}`}
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-agro-surface hover:bg-agro-gold text-agro-text hover:text-agro-bg border border-agro-border hover:border-agro-gold text-xs sm:text-sm font-bold transition-all cursor-pointer"
           >
-            <Eye className="w-4 h-4" />
-            <span>View Details</span>
+            {isSignedIn ? <Eye className="w-4 h-4" /> : <Lock className="w-3.5 h-3.5 text-agro-gold" />}
+            <span>{isSignedIn ? 'View Details' : 'View Details'}</span>
           </button>
 
           {onToggleBookmark && (
             <button
               type="button"
               onClick={() => onToggleBookmark(crop)}
-              aria-label={isBookmarked ? `Remove ${crop.commonName} from Saved Crops` : `Bookmark ${crop.commonName}`}
+              aria-label={
+                isBookmarked ? `Remove ${crop.commonName} from Saved Crops` : `Bookmark ${crop.commonName}`
+              }
               aria-pressed={isBookmarked}
               title={isBookmarked ? 'Saved in your profile' : 'Save crop to your profile'}
               data-testid={`bookmark-crop-${crop.id}`}

@@ -13,7 +13,6 @@ import {
 import { User } from 'firebase/auth';
 import { db, auth, checkIsOwner } from './auth';
 import { Crop, CropPhoto, Pest, Disease, FarmingTip, UserProfile, UserRole } from '../types';
-import { INITIAL_CROPS, INITIAL_PESTS, INITIAL_DISEASES, INITIAL_TIPS } from '../data/seedData';
 import { normalizeCropRecord } from '../utils/cropCategories';
 import { normalizeCropPhoto } from '../utils/cropGallery';
 import { buildUserProfilePayload, sanitizeValidIdList } from '../utils/userProfile';
@@ -123,6 +122,8 @@ export async function seedFirestoreIfEmpty(): Promise<void> {
     if (!isVerifiedOwner) {
       return;
     }
+
+    const { INITIAL_CROPS, INITIAL_PESTS, INITIAL_DISEASES, INITIAL_TIPS } = await import('../data/seedData');
 
     const cropsSnap = await getDocs(query(collection(db, 'crops'), limit(1)));
     if (cropsSnap.empty) {

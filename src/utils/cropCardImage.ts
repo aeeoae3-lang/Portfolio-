@@ -1,10 +1,10 @@
 import type { Crop } from '../types/index.ts';
 import { resolveCropCategory } from './cropCategories.ts';
 import {
-  getLibraryFruitOrVegGrowthStages,
+  getLibraryFruitOrVegGrowthStagesWithProfiles,
   isFruitOrVegetableCategory,
   isUsableStageImageUrl
-} from './horticultureStages.ts';
+} from './horticultureStageCore.ts';
 
 export const DEFAULT_CROP_FALLBACK_IMAGE = '/assets/images/hero_young_crops_1794716663417.jpg';
 
@@ -23,7 +23,7 @@ export function resolveCropCardImageSrc(crop: Crop): string {
   }
 
   const fruitVegStages = isFruitOrVegetableCategory(category)
-    ? getLibraryFruitOrVegGrowthStages(crop)
+    ? getLibraryFruitOrVegGrowthStagesWithProfiles(crop)
     : null;
   const fruitVegAnyStageSrc =
     fruitVegStages?.[2]?.imageUrl ||

@@ -8,12 +8,13 @@ import {
   filterUnlinkedHorticultureProfilesForAllSearch,
   getCropCategoryDisplayLabel,
   getDeduplicatedLibraryCategoryCount
-} from '../utils/horticultureCatalog';
+} from '../utils/horticultureCatalogCore';
 
 interface SearchModalProps {
   isOpen: boolean;
   onClose: () => void;
   crops: Crop[];
+  horticultureProfiles?: readonly HorticultureCropProfile[];
   pests: Pest[];
   diseases: Disease[];
   tips: FarmingTip[];
@@ -27,6 +28,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   isOpen,
   onClose,
   crops,
+  horticultureProfiles = [],
   pests,
   diseases,
   tips,
@@ -75,7 +77,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
   const horticultureResults =
     trimmedQuery && (activeFilter === 'all' || activeFilter === 'crop')
-      ? filterUnlinkedHorticultureProfilesForAllSearch(trimmedQuery, matchedDbCrops)
+      ? filterUnlinkedHorticultureProfilesForAllSearch(trimmedQuery, matchedDbCrops, horticultureProfiles)
       : [];
 
   const matchedCategory = normalizedQuery.length >= 3
@@ -83,7 +85,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     : undefined;
   const matchedCategoryCount = matchedCategory
     ? matchedCategory === 'Fruits' || matchedCategory === 'Vegetables'
-      ? getDeduplicatedLibraryCategoryCount(crops, matchedCategory)
+      ? getDeduplicatedLibraryCategoryCount(crops, matchedCategory, horticultureProfiles)
       : crops.filter(c => resolveCropCategory(c) === matchedCategory).length
     : 0;
 

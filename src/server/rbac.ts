@@ -12,6 +12,7 @@ export const AUTHORIZED_OWNER_EMAILS: readonly string[] = [
 export type ServerAction =
   | 'read_catalog'
   | 'search_catalog'
+  | 'read_full_knowledge'
   | 'manage_own_profile'
   | 'write_crops'
   | 'manage_crop_gallery'
@@ -29,6 +30,7 @@ export interface VerifiedPrincipal {
   permissions: {
     canReadCatalog: boolean;
     canSearchCatalog: boolean;
+    canReadFullKnowledge: boolean;
     canAccessFarmingResources: boolean;
     canAccessEducationalResources: boolean;
     canManageOwnProfile: boolean;
@@ -61,6 +63,7 @@ export function resolveServerPrincipal(
       permissions: {
         canReadCatalog: true,
         canSearchCatalog: true,
+        canReadFullKnowledge: false,
         canAccessFarmingResources: true,
         canAccessEducationalResources: true,
         canManageOwnProfile: false,
@@ -84,6 +87,7 @@ export function resolveServerPrincipal(
       permissions: {
         canReadCatalog: true,
         canSearchCatalog: true,
+        canReadFullKnowledge: true,
         canAccessFarmingResources: true,
         canAccessEducationalResources: true,
         canManageOwnProfile: true,
@@ -109,9 +113,10 @@ export function resolveServerPrincipal(
     permissions: {
       canReadCatalog: true,
       canSearchCatalog: true,
+      canReadFullKnowledge: true,
       canAccessFarmingResources: true,
       canAccessEducationalResources: true,
-      canManageOwnProfile: token.emailVerified === true,
+      canManageOwnProfile: true,
       canWriteDatabase: false
     }
   };
@@ -129,18 +134,11 @@ export function authorizeAction(
     return {
       allowed: false,
       status: 401,
-      error: 'Authentication required. Please sign in with your verified account.'
+      error: 'Authentication required. Please log in or create a free AgroVya account to unlock full agricultural knowledge.'
     };
   }
 
-  if (action === 'manage_own_profile') {
-    if (!principal.emailVerified) {
-      return {
-        allowed: false,
-        status: 403,
-        error: 'Verified email required to update profile bookmarks.'
-      };
-    }
+  if (action === 'read_full_knowledge' || action === 'manage_own_profile') {
     return { allowed: true };
   }
 
