@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -44,6 +44,7 @@ interface FarmerCalculatorHubProps {
   language: AppLanguage;
   onChangeLanguage: (lang: AppLanguage) => void;
   onNavigate: (section: SectionType) => void;
+  initialCategory?: CalculatorCategoryId | 'all';
 }
 
 const CATEGORY_ICONS: Record<
@@ -90,22 +91,30 @@ export const FarmerCalculatorHub: React.FC<FarmerCalculatorHubProps> = ({
   crops = [],
   language,
   onChangeLanguage,
-  onNavigate
+  onNavigate,
+  initialCategory = 'all'
 }) => {
   const ui = getCalculatorHubUi(language);
-  const [selectedCategory, setSelectedCategory] = useState<CalculatorCategoryId | 'all'>('all');
+  const initialCalcId: CalculatorId =
+    initialCategory !== 'all'
+      ? searchCalculators('', language, initialCategory)[0]?.id || 'seed-rate'
+      : 'seed-rate';
+
+  const [selectedCategory, setSelectedCategory] = useState<CalculatorCategoryId | 'all'>(
+    initialCategory
+  );
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeCalculatorId, setActiveCalculatorId] = useState<CalculatorId>('seed-rate');
+  const [activeCalculatorId, setActiveCalculatorId] = useState<CalculatorId>(initialCalcId);
   const [selectedCropId, setSelectedCropId] = useState<string>('custom');
 
-  const initialDef = getCalculatorById('seed-rate');
+  const initialDef = getCalculatorById(initialCalcId);
   const initialState = buildInitialFieldValues(initialDef);
 
   const [inputValues, setInputValues] = useState<Record<string, string>>(initialState.values);
   const [unitSelections, setUnitSelections] = useState<Record<string, string>>(initialState.units);
   const [hasCalculated, setHasCalculated] = useState<boolean>(true);
   const [lastOutcome, setLastOutcome] = useState<CalculationOutcome | null>(() =>
-    calculateFarmerResult('seed-rate', initialState.values, initialState.units, language)
+    calculateFarmerResult(initialCalcId, initialState.values, initialState.units, language)
   );
 
   const activeCalculator = useMemo(
@@ -186,6 +195,17 @@ export const FarmerCalculatorHub: React.FC<FarmerCalculatorHubProps> = ({
       }
     }
   };
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+    if (initialCategory !== 'all') {
+      const firstInCat = searchCalculators('', language, initialCategory)[0];
+      if (firstInCat) {
+        setActiveCalculatorId(firstInCat.id);
+        applyCalculatorWithCrop(firstInCat, selectedCropPreset);
+      }
+    }
+  }, [initialCategory]);
 
   const handleCalculate = (e?: React.FormEvent) => {
     if (e) e.preventDefault();

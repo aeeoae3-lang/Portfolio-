@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-agro-surface text-agro-text border-b border-agro-border shadow-md">
+    <header className="sticky top-0 z-40 bg-agro-surface/85 backdrop-blur-xl text-agro-text border-b border-white/10 shadow-md">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-[70px] gap-2 sm:gap-4">
           {/* Zone 1: Clean Agrovya Brand Wordmark */}

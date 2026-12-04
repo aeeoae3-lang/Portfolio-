@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
   Bell,
   BookOpen,
   Calculator,
@@ -11,6 +12,7 @@ import {
   CloudRain,
   CloudSun,
   Compass,
+  Droplets,
   FileSpreadsheet,
   FlaskConical,
   GraduationCap,
@@ -19,6 +21,8 @@ import {
   Microscope,
   NotebookPen,
   RefreshCw,
+  ShieldCheck,
+  Sprout,
   Store,
   Tractor,
   TrendingUp,
@@ -56,6 +60,10 @@ import {
   buildRecentActivitiesFeed,
   getTimeAwareGreeting
 } from '../utils/dashboardAnalytics';
+import { filterCropsBySeason } from '../utils/cropFilters';
+import { DEFAULT_CROP_FALLBACK_IMAGE, resolveCropCardImageSrc } from '../utils/cropCardImage';
+import { CALCULATOR_CATEGORIES } from '../utils/farmerCalculators';
+import type { CalculatorCategoryId } from '../utils/farmerCalculatorI18n';
 import { BrandLogo } from './BrandLogo';
 
 interface RoleDashboardSectionProps {
@@ -71,6 +79,7 @@ interface RoleDashboardSectionProps {
   onNavigate: (section: SectionType) => void;
   onSelectCrop: (crop: Crop) => void;
   onChangeStudyRole?: (role: UserRole) => void;
+  onOpenCalculatorCategory?: (category: CalculatorCategoryId) => void;
 }
 
 type DashboardPersona = 'farmer' | 'student' | 'researcher';
@@ -87,7 +96,8 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
   researchNotes,
   onNavigate,
   onSelectCrop,
-  onChangeStudyRole
+  onChangeStudyRole,
+  onOpenCalculatorCategory
 }) => {
   const t = getTranslations(language);
 
@@ -104,6 +114,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
   const [weatherError, setWeatherError] = useState<string | null>(null);
   const [selectedDayIdx, setSelectedDayIdx] = useState<number>(0);
   const [farmerChartMode, setFarmerChartMode] = useState<'expenses' | 'msp'>('expenses');
+  const [activeSeasonTab, setActiveSeasonTab] = useState<'Kharif' | 'Rabi' | 'Zaid'>('Kharif');
 
   useEffect(() => {
     if (
@@ -286,16 +297,21 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
             { label: 'Crop Library', section: 'crops', icon: Wheat }
           ];
 
+  const seasonalHighlightCrops = useMemo(
+    () => filterCropsBySeason(crops, activeSeasonTab).slice(0, 10),
+    [crops, activeSeasonTab]
+  );
+
   return (
     <section
-      className="py-8 sm:py-10 bg-agro-bg text-agro-text min-h-[82vh]"
+      className="py-8 sm:py-10 bg-agro-bg agro-control-backdrop text-agro-text min-h-[82vh]"
       aria-labelledby="role-dashboard-heading"
       data-testid="role-dashboard-section"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* 1. Personalized Welcome Header + Live Microclimate + Role Switcher */}
         <div
-          className="bg-agro-card rounded-3xl p-5 sm:p-7 border border-agro-border shadow-xl shadow-black/20 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+          className="agro-glass-panel rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
           data-testid="dashboard-welcome-banner"
         >
           <div className="space-y-2">
@@ -369,7 +385,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
         {/* 2. Role-Adaptive Summary KPI Cards */}
         {activePersona === 'farmer' && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="farmer-dashboard-panel">
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border transition-colors duration-200 hover:border-agro-gold/60">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Recorded Farm Expenses</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-gold tabular-nums">
                 ₹{farmSummary.totalExpenseInr.toLocaleString('en-IN')}
@@ -378,7 +394,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 {farmSummary.byCrop.length} active crop accounts
               </p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border transition-colors duration-200 hover:border-agro-gold/60">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Farm Diary Logs</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {farmSummary.totalDiaryEntries}
@@ -387,7 +403,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 {farmSummary.totalRotations} rotation plans saved
               </p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border transition-colors duration-200 hover:border-agro-gold/60">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Pending Crop Tasks</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {farmSummary.pendingTasks}
@@ -396,7 +412,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 of {farmSummary.totalCalendarTasks} scheduled activities
               </p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border transition-colors duration-200 hover:border-agro-gold/60">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Soil Health Reports</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {soilReports.length}
@@ -410,7 +426,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
 
         {activePersona === 'student' && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="student-dashboard-panel">
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Average Quiz Score</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-gold tabular-nums">
                 {quizAttempts.length > 0 ? `${averageQuizPct}%` : '0%'}
@@ -419,14 +435,14 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 {quizAttempts.length} quiz attempts logged
               </p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Practical &amp; Lab Logs</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {studentNotesAndPracticals.length}
               </p>
               <p className="mt-1.5 text-xs text-agro-muted/85">Fieldwork &amp; notes recorded</p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Bookmarked Crops</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {userProfile?.bookmarkedCrops?.length || 0}
@@ -435,7 +451,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 from {crops.length} verified species
               </p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">ICAR Study Modules</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {AGRICULTURE_STUDY_NOTES.length}
@@ -447,7 +463,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
 
         {activePersona === 'researcher' && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="researcher-dashboard-panel">
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Saved Research Notes</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-gold tabular-nums">
                 {researchNotes.length}
@@ -456,21 +472,21 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 {researchNotes.filter((n) => n.status === 'review').length} under peer review
               </p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Institutional Briefs</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {VERIFIED_RESEARCH_PAPERS.length}
               </p>
               <p className="mt-1.5 text-xs text-agro-muted/85">ICAR, IRRI &amp; CICR digests</p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Indexed Crop Species</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {crops.length}
               </p>
               <p className="mt-1.5 text-xs text-agro-muted/85">12 agronomic categories</p>
             </div>
-            <div className="bg-agro-card rounded-2xl p-5 border border-agro-border hover:border-agro-gold/60 transition-colors">
+            <div className="agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5">
               <p className="text-xs font-medium text-agro-muted">Lab Soil Datasets</p>
               <p className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tabular-nums">
                 {soilReports.length}
@@ -482,7 +498,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
 
         {/* 3. Quick Actions Strip for Frequently Used Features */}
         <div
-          className="bg-agro-card rounded-2xl px-4 py-3.5 border border-agro-border flex flex-wrap items-center justify-between gap-3"
+          className="agro-glass-panel-soft rounded-2xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
           data-testid="dashboard-quick-actions"
         >
           <span className="text-xs font-semibold uppercase tracking-[0.12em] text-agro-gold shrink-0">
@@ -509,7 +525,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
         {/* 4. Responsive Visual Analytics & Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch" data-testid="dashboard-analytics-row">
           {/* Analytics Chart 1: 5-Day Live Weather & Rainfall Forecast */}
-          <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between space-y-5">
+          <div className="lg:col-span-7 agro-glass-panel rounded-3xl p-6 flex flex-col justify-between space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-agro-gold">
@@ -703,7 +719,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
           </div>
 
           {/* Analytics Chart 2: Crop Expenses / CACP MSP Benchmarks / Botanical Category Analytics */}
-          <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between space-y-4">
+          <div className="lg:col-span-5 agro-glass-panel rounded-3xl p-6 flex flex-col justify-between space-y-4">
             {activePersona === 'farmer' ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -870,7 +886,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Notifications & Important Updates */}
           <div
-            className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4"
+            className="lg:col-span-5 agro-glass-panel rounded-3xl p-6 space-y-4"
             data-testid="dashboard-notifications-panel"
           >
             <div className="flex items-center justify-between gap-2">
@@ -922,7 +938,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
 
           {/* Recent Activities Timeline */}
           <div
-            className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4"
+            className="lg:col-span-7 agro-glass-panel rounded-3xl p-6 space-y-4"
             data-testid="dashboard-recent-activities"
           >
             <div className="flex items-center justify-between gap-2">
@@ -1003,7 +1019,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
         {activePersona === 'farmer' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Farm Diary & Crop Calendar Summary */}
-            <div className="lg:col-span-6 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-5">
+            <div className="lg:col-span-6 agro-glass-panel rounded-3xl p-6 space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-agro-gold" />
@@ -1026,14 +1042,14 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                     Recent Diary Logs
                   </h3>
                   {diaryEntries.length === 0 ? (
-                    <div className="rounded-xl p-3.5 bg-agro-surface border border-agro-border text-xs text-agro-muted">
+                    <div className="rounded-xl p-3.5 agro-glass-subtile text-xs text-agro-muted">
                       No diary entries saved yet. Log field sprays, irrigation, or sowing dates.
                     </div>
                   ) : (
                     diaryEntries.map((entry) => (
                       <div
                         key={entry.id}
-                        className="rounded-xl p-3 bg-agro-surface border border-agro-border text-xs"
+                        className="rounded-xl p-3 agro-glass-subtile text-xs"
                       >
                         <div className="flex items-center justify-between gap-2 font-semibold text-agro-text">
                           <span className="truncate">{entry.title}</span>
@@ -1053,7 +1069,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                     calendarTasks.map((task) => (
                       <div
                         key={task.id}
-                        className="rounded-xl p-3 bg-agro-surface border border-agro-border text-xs flex items-center justify-between gap-2"
+                        className="rounded-xl p-3 agro-glass-subtile text-xs flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
                           <p className="font-semibold text-agro-text truncate">{task.title}</p>
@@ -1067,7 +1083,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                       </div>
                     ))
                   ) : (
-                    <div className="rounded-xl p-3.5 bg-agro-surface border border-agro-border text-xs space-y-1.5">
+                    <div className="rounded-xl p-3.5 agro-glass-subtile text-xs space-y-1.5">
                       <p className="font-bold text-agro-gold">{SEASONAL_CALENDARS[0].season}</p>
                       <p className="text-agro-muted">{SEASONAL_CALENDARS[0].window}</p>
                       <p className="text-agro-text/90 leading-relaxed">
@@ -1080,7 +1096,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
             </div>
 
             {/* Crop Records & Verified Govt Scheme Highlights */}
-            <div className="lg:col-span-6 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-5">
+            <div className="lg:col-span-6 agro-glass-panel rounded-3xl p-6 space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Wheat className="w-5 h-5 text-agro-gold" />
@@ -1103,15 +1119,26 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                     key={crop.id}
                     type="button"
                     onClick={() => onSelectCrop(crop)}
-                    className="text-left rounded-xl p-3 bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer flex items-center justify-between gap-2 group"
+                    className="text-left rounded-2xl p-2.5 agro-glass-subtile cursor-pointer flex items-center justify-between gap-2.5 group active:scale-[0.985]"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-agro-text truncate">
-                        {crop.commonName}
-                      </p>
-                      <p className="text-xs italic font-serif text-agro-muted truncate">
-                        {crop.scientificName}
-                      </p>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={resolveCropCardImageSrc(crop)}
+                        referrerPolicy="no-referrer"
+                        alt={crop.commonName}
+                        className="w-11 h-11 rounded-xl object-cover shrink-0 border border-white/10"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = DEFAULT_CROP_FALLBACK_IMAGE;
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-agro-text truncate">
+                          {crop.commonName}
+                        </p>
+                        <p className="text-xs italic font-serif text-agro-muted truncate">
+                          {crop.scientificName}
+                        </p>
+                      </div>
                     </div>
                     <ArrowRight className="w-4 h-4 text-agro-gold shrink-0 group-hover:translate-x-0.5 transition-transform" />
                   </button>
@@ -1160,7 +1187,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
 
         {activePersona === 'student' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+            <div className="lg:col-span-7 agro-glass-panel rounded-3xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold text-agro-text">
                   Featured Agriculture Study Notes
@@ -1177,7 +1204,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 {AGRICULTURE_STUDY_NOTES.slice(0, 3).map((note) => (
                   <div
                     key={note.id}
-                    className="rounded-2xl p-4 bg-agro-surface border border-agro-border space-y-1"
+                    className="rounded-2xl p-4 agro-glass-subtile space-y-1"
                   >
                     <p className="text-xs font-semibold text-agro-gold">
                       {note.subject} · {note.level}
@@ -1189,7 +1216,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+            <div className="lg:col-span-5 agro-glass-panel rounded-3xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold text-agro-text">
                   Botanical Crop Records
@@ -1203,22 +1230,39 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 </button>
               </div>
               <div className="space-y-2.5">
-                {spotlightCrops.map((crop) => (
-                  <button
-                    key={crop.id}
-                    type="button"
-                    onClick={() => onSelectCrop(crop)}
-                    className="w-full text-left rounded-xl p-3 bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 transition-colors cursor-pointer flex items-center justify-between gap-2 group"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-agro-text truncate">{crop.commonName}</p>
-                      <p className="text-xs italic font-serif text-agro-muted truncate">
-                        {crop.scientificName} · {crop.family}
-                      </p>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-agro-gold shrink-0 group-hover:translate-x-0.5 transition-transform" />
-                  </button>
-                ))}
+                {spotlightCrops.map((crop) => {
+                  const thumbSrc = resolveCropCardImageSrc(crop);
+                  return (
+                    <button
+                      key={crop.id}
+                      type="button"
+                      onClick={() => onSelectCrop(crop)}
+                      className="w-full text-left rounded-2xl p-2.5 agro-glass-subtile agro-glass-widget-interactive hover:border-agro-gold/60 cursor-pointer flex items-center justify-between gap-3 group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-11 h-11 rounded-xl overflow-hidden bg-agro-bg/60 border border-agro-border shrink-0">
+                          <img
+                            src={thumbSrc}
+                            alt={crop.commonName}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = DEFAULT_CROP_FALLBACK_IMAGE;
+                            }}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-agro-text truncate">{crop.commonName}</p>
+                          <p className="text-xs italic font-serif text-agro-muted truncate">
+                            {crop.scientificName} · {crop.family}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-agro-gold shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -1226,7 +1270,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
 
         {activePersona === 'researcher' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+            <div className="lg:col-span-7 agro-glass-panel rounded-3xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold text-agro-text">
                   Institutional Research Library
@@ -1243,7 +1287,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                 {VERIFIED_RESEARCH_PAPERS.map((paper) => (
                   <div
                     key={paper.id}
-                    className="rounded-2xl p-4 bg-agro-surface border border-agro-border space-y-1.5"
+                    className="rounded-2xl p-4 agro-glass-subtile space-y-1.5"
                   >
                     <p className="text-xs font-semibold text-agro-gold">
                       {paper.journalOrBody} · {paper.publishedYear}
@@ -1264,7 +1308,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
+            <div className="lg:col-span-5 agro-glass-panel rounded-3xl p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold text-agro-text">
                   My Research Notes
@@ -1279,7 +1323,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
               </div>
 
               {researchNotes.length === 0 ? (
-                <div className="rounded-2xl p-4 bg-agro-surface border border-agro-border text-xs text-agro-muted space-y-2">
+                <div className="rounded-2xl p-4 agro-glass-subtile text-xs text-agro-muted space-y-2">
                   <p>No research hypotheses or literature notes saved yet.</p>
                   <button
                     type="button"
@@ -1294,7 +1338,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
                   {researchNotes.slice(0, 4).map((note) => (
                     <div
                       key={note.id}
-                      className="rounded-xl p-3 bg-agro-surface border border-agro-border text-xs space-y-1"
+                      className="rounded-xl p-3 agro-glass-subtile text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-agro-text truncate">{note.title}</span>
@@ -1310,6 +1354,125 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
             </div>
           </div>
         )}
+
+        {/* 7. Seasonal Crops Carousel & Precision Calculator Hub Widgets */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-7 agro-glass-panel rounded-3xl p-6 flex flex-col justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-agro-gold">
+                  Seasonal Crops
+                </p>
+                <h2 className="font-display text-lg font-bold text-agro-text mt-0.5">
+                  {activeSeasonTab} Cropping Rail
+                </h2>
+              </div>
+              <div className="inline-flex items-center gap-1 p-1 bg-agro-bg/80 rounded-xl border border-white/10">
+                {(['Kharif', 'Rabi', 'Zaid'] as const).map((season) => (
+                  <button
+                    key={season}
+                    type="button"
+                    onClick={() => setActiveSeasonTab(season)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      activeSeasonTab === season
+                        ? 'bg-agro-gold text-agro-bg font-bold'
+                        : 'text-agro-muted hover:text-agro-text'
+                    }`}
+                  >
+                    {season}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-stretch gap-3 overflow-x-auto snap-x snap-mandatory pb-2">
+              {seasonalHighlightCrops.map((crop) => (
+                <button
+                  key={crop.id}
+                  type="button"
+                  onClick={() => onSelectCrop(crop)}
+                  className="group snap-start shrink-0 w-44 agro-glass-subtile rounded-2xl overflow-hidden text-left flex flex-col cursor-pointer hover:-translate-y-0.5 active:scale-[0.985]"
+                >
+                  <div className="h-24 w-full overflow-hidden bg-agro-bg">
+                    <img
+                      src={resolveCropCardImageSrc(crop)}
+                      referrerPolicy="no-referrer"
+                      alt={crop.commonName}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = DEFAULT_CROP_FALLBACK_IMAGE;
+                      }}
+                    />
+                  </div>
+                  <div className="p-2.5">
+                    <p className="text-xs font-bold text-agro-text truncate">{crop.commonName}</p>
+                    <p className="text-[11px] italic font-serif text-agro-muted truncate">
+                      {crop.scientificName}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 agro-glass-panel rounded-3xl p-6 flex flex-col justify-between gap-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-agro-gold">
+                  Calculator Hub
+                </p>
+                <h2 className="font-display text-lg font-bold text-agro-text mt-0.5">
+                  4 Core Field Categories
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('calculators')}
+                className="text-xs font-semibold text-agro-gold hover:underline cursor-pointer"
+              >
+                Open All 19 →
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {CALCULATOR_CATEGORIES.map((cat) => {
+                const Icon =
+                  cat.id === 'seeds-sowing'
+                    ? Sprout
+                    : cat.id === 'fertilizers-nutrients'
+                      ? FlaskConical
+                      : cat.id === 'crop-protection'
+                        ? ShieldCheck
+                        : Droplets;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() =>
+                      onOpenCalculatorCategory
+                        ? onOpenCalculatorCategory(cat.id)
+                        : onNavigate('calculators')
+                    }
+                    className="agro-glass-subtile rounded-2xl p-3 text-left flex items-center justify-between gap-2 cursor-pointer active:scale-[0.985]"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-agro-bg/80 border border-white/10 text-agro-gold flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-agro-text truncate">{cat.title.en}</p>
+                        <p className="text-[11px] text-agro-muted tabular-nums">
+                          {cat.calculatorIds.length} calculators
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-agro-gold shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

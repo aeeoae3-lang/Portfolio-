@@ -127,6 +127,7 @@ import {
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { FeatureSections } from './components/FeatureSections';
+import type { CalculatorCategoryId } from './utils/farmerCalculatorI18n';
 import { CropCard } from './components/CropCard';
 import { CropDetailModal } from './components/CropDetailModal';
 import { HorticultureCatalogView } from './components/HorticultureCatalogView';
@@ -464,6 +465,9 @@ export default function App() {
   );
   const [cropSearchQuery, setCropSearchQuery] = useState<string>('');
   const [showSavedOnly, setShowSavedOnly] = useState<boolean>(initialNav.showSavedOnly);
+  const [selectedCalculatorCategory, setSelectedCalculatorCategory] = useState<
+    CalculatorCategoryId | 'all'
+  >('all');
 
   // History API + Scroll Position Restoration Refs
   const currentNavRef = React.useRef<NavigationSnapshot>(initialNav);
@@ -559,9 +563,30 @@ export default function App() {
 
   const navigateToSection = React.useCallback(
     (section: SectionType) => {
+      if (section === 'calculators') {
+        setSelectedCalculatorCategory('all');
+      }
       commitNavigation(
         {
           section,
+          cropId: null,
+          horticultureCropId: null,
+          zoomCropId: null,
+          zoomIndex: 0,
+          showSavedOnly: false
+        },
+        { mode: 'push', scrollBehavior: 'top' }
+      );
+    },
+    [commitNavigation]
+  );
+
+  const openCalculatorCategory = React.useCallback(
+    (category: CalculatorCategoryId) => {
+      setSelectedCalculatorCategory(category);
+      commitNavigation(
+        {
+          section: 'calculators',
           cropId: null,
           horticultureCropId: null,
           zoomCropId: null,
@@ -1991,9 +2016,10 @@ export default function App() {
         {/* HOME VIEW */}
         {currentSection === 'home' && (
           <div>
-            {/* 2. Hero Split Section */}
+            {/* 2. Minimal Hero Section with Personalized Time-Aware Greeting */}
             <Hero
               language={language}
+              userName={userProfile?.displayName || user?.displayName}
               onSearchOpen={(query = '') => {
                 setSearchInitialQuery(query);
                 setIsSearchOpen(true);
@@ -2014,7 +2040,7 @@ export default function App() {
               }}
             />
 
-            {/* 3. Minimal Editorial Crop Highlights & Platform Pillars */}
+            {/* 3. Quiet Editorial Directory & Featured Crop Spread */}
             <FeatureSections
               language={language}
               onNavigate={navigateToSection}
@@ -2539,6 +2565,7 @@ export default function App() {
             onNavigate={navigateToSection}
             onSelectCrop={(c) => openCropDetail(c)}
             onChangeStudyRole={handleChangeStudyRole}
+            onOpenCalculatorCategory={openCalculatorCategory}
           />
         )}
 
@@ -2623,6 +2650,7 @@ export default function App() {
             language={language}
             onChangeLanguage={handleChangeLanguage}
             onNavigate={navigateToSection}
+            initialCategory={selectedCalculatorCategory}
           />
         )}
 

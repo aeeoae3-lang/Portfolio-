@@ -4,9 +4,9 @@ import { Crop } from '../types';
 import { resolveCropCategory, resolveVegetableSubcategory } from '../utils/cropCategories';
 import {
   getLibraryFruitOrVegGrowthStages,
-  isFruitOrVegetableCategory,
-  isUsableStageImageUrl
+  isFruitOrVegetableCategory
 } from '../utils/horticultureStages';
+import { resolveCropCardImageSrc } from '../utils/cropCardImage';
 
 interface CropCardProps {
   crop: Crop;
@@ -33,29 +33,14 @@ export const CropCard: React.FC<CropCardProps> = ({
 }) => {
   const category = resolveCropCategory(crop);
   const vegetableSubcategory = category === 'Vegetables' ? resolveVegetableSubcategory(crop) : null;
-  const isCustomUploaded = Boolean(
-    crop.imageUrl &&
-      (crop.imageUrl.startsWith('data:') || crop.imageUrl.includes('firebasestorage'))
-  );
   const fruitVegStages = isFruitOrVegetableCategory(category)
     ? getLibraryFruitOrVegGrowthStages(crop)
     : null;
-  const fruitVegMatureSrc = fruitVegStages?.[2]?.imageUrl || '';
-  const fruitVegAnyStageSrc =
-    fruitVegMatureSrc || fruitVegStages?.[1]?.imageUrl || fruitVegStages?.[0]?.imageUrl || '';
-  const usableCover = isUsableStageImageUrl(crop.imageUrl) ? crop.imageUrl : '';
-  const cardImageSrc = isCustomUploaded
-    ? crop.imageUrl
-    : fruitVegAnyStageSrc ||
-      usableCover ||
-      (isUsableStageImageUrl(crop.matureImageUrl) ? crop.matureImageUrl : '') ||
-      (isUsableStageImageUrl(crop.floweringImageUrl) ? crop.floweringImageUrl : '') ||
-      (isUsableStageImageUrl(crop.seedImageUrl) ? crop.seedImageUrl : '') ||
-      '/assets/images/hero_young_crops_1794716663417.jpg';
+  const cardImageSrc = resolveCropCardImageSrc(crop);
 
   return (
-    <div className={`group relative bg-agro-card text-agro-text rounded-3xl border overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between ${
-      crop.featured ? 'border-agro-gold ring-1 ring-agro-gold/35' : 'border-agro-border hover:border-agro-gold/60'
+    <div className={`group relative agro-glass-panel-soft agro-glass-widget-interactive text-agro-text rounded-3xl overflow-hidden flex flex-col justify-between ${
+      crop.featured ? 'ring-1 ring-agro-gold/45 border-agro-gold/60' : ''
     }`}>
       
       {/* Media Container (Overlays stay siblings outside the photo button for valid accessible HTML) */}
