@@ -395,42 +395,57 @@ export default function App() {
     onConfirm: () => {}
   });
 
-  // Sync browser page title with active section & AgroVya tagline
+  // Sync browser page title and SEO metadata across all sections and crop views
   useEffect(() => {
-    if (selectedCrop) {
-      document.title = `${selectedCrop.commonName} | AgroVya — Grow Knowledge. Grow Agriculture.`;
-      return;
-    }
+    const baseTitle = 'AgroVya – Smart Agriculture Platform';
+    const baseDescription =
+      'AgroVya is a smart agriculture platform for farmers and agriculture students, offering crop information, farming guidance, calculators, and agricultural knowledge.';
+
     const activeHortiCrop =
       currentSection === 'crops' ? findHorticultureCropById(selectedHorticultureCropId) : null;
-    if (activeHortiCrop) {
-      document.title = `${activeHortiCrop.commonName} | AgroVya — Grow Knowledge. Grow Agriculture.`;
-      return;
-    }
+
     const sectionTitles: Record<SectionType, string> = {
-      home: 'AgroVya — Grow Knowledge. Grow Agriculture.',
-      dashboard: 'Role Dashboard | AgroVya — Grow Knowledge. Grow Agriculture.',
-      'smart-farming': 'Smart Farming Hub | AgroVya — Grow Knowledge. Grow Agriculture.',
-      'soil-health': 'Soil Health Hub | AgroVya — Grow Knowledge. Grow Agriculture.',
-      marketplace: 'Agri Marketplace | AgroVya — Grow Knowledge. Grow Agriculture.',
-      'student-research': 'Student & Research Hub | AgroVya — Grow Knowledge. Grow Agriculture.',
-      'crop-intelligence': 'Crop Intelligence | AgroVya — Grow Knowledge. Grow Agriculture.',
-      crops: 'Crop Library | AgroVya — Grow Knowledge. Grow Agriculture.',
-      knowledge: 'Knowledge Hub | AgroVya — Grow Knowledge. Grow Agriculture.',
-      farmer: 'Farmer Corner | AgroVya — Grow Knowledge. Grow Agriculture.',
-      student: 'Student Corner | AgroVya — Grow Knowledge. Grow Agriculture.',
-      weather: 'Weather Advisory | AgroVya — Grow Knowledge. Grow Agriculture.',
-      glossary: 'Agricultural Glossary | AgroVya — Grow Knowledge. Grow Agriculture.',
-      articles: 'Latest Articles | AgroVya — Grow Knowledge. Grow Agriculture.',
-      pests: 'Pest Guide | AgroVya — Grow Knowledge. Grow Agriculture.',
-      diseases: 'Disease Information | AgroVya — Grow Knowledge. Grow Agriculture.',
-      tips: 'Farming Guide | AgroVya — Grow Knowledge. Grow Agriculture.',
-      about: 'About Us | AgroVya — Grow Knowledge. Grow Agriculture.',
-      'ai-assistant': 'AgroVya AI Assistant | AgroVya — Grow Knowledge. Grow Agriculture.',
-      'crop-doctor': 'Crop Intelligence | AgroVya — Grow Knowledge. Grow Agriculture.',
-      calculators: 'Farmer Calculator Hub | AgroVya — Grow Knowledge. Grow Agriculture.'
+      home: baseTitle,
+      dashboard: `Role Dashboard | ${baseTitle}`,
+      'smart-farming': `Smart Farming Hub | ${baseTitle}`,
+      'soil-health': `Soil Health Hub | ${baseTitle}`,
+      marketplace: `Agri Marketplace | ${baseTitle}`,
+      'student-research': `Student & Research Hub | ${baseTitle}`,
+      'crop-intelligence': `Crop Intelligence | ${baseTitle}`,
+      crops: `Crop Library | ${baseTitle}`,
+      knowledge: `Knowledge Hub | ${baseTitle}`,
+      farmer: `Farmer Corner | ${baseTitle}`,
+      student: `Student Corner | ${baseTitle}`,
+      weather: `Weather Advisory | ${baseTitle}`,
+      glossary: `Agricultural Glossary | ${baseTitle}`,
+      articles: `Latest Articles | ${baseTitle}`,
+      pests: `Pest Guide | ${baseTitle}`,
+      diseases: `Disease Information | ${baseTitle}`,
+      tips: `Farming Guide | ${baseTitle}`,
+      about: `About Us | ${baseTitle}`,
+      'ai-assistant': `AgroVya AI Assistant | ${baseTitle}`,
+      'crop-doctor': `Crop Intelligence | ${baseTitle}`,
+      calculators: `Farmer Calculator Hub | ${baseTitle}`
     };
-    document.title = sectionTitles[currentSection] || 'AgroVya — Grow Knowledge. Grow Agriculture.';
+
+    const resolvedTitle = selectedCrop
+      ? `${selectedCrop.commonName} | ${baseTitle}`
+      : activeHortiCrop
+        ? `${activeHortiCrop.commonName} | ${baseTitle}`
+        : sectionTitles[currentSection] || baseTitle;
+
+    document.title = resolvedTitle;
+
+    const syncMeta = (selector: string, content: string) => {
+      document.querySelector(selector)?.setAttribute('content', content);
+    };
+    syncMeta('meta[name="application-name"]', 'AgroVya');
+    syncMeta('meta[property="og:site_name"]', 'AgroVya');
+    syncMeta('meta[property="og:title"]', resolvedTitle);
+    syncMeta('meta[name="twitter:title"]', resolvedTitle);
+    syncMeta('meta[name="description"]', baseDescription);
+    syncMeta('meta[property="og:description"]', baseDescription);
+    syncMeta('meta[name="twitter:description"]', baseDescription);
   }, [currentSection, selectedCrop, selectedHorticultureCropId]);
 
   // Crop category, vegetable subcategory, saved filter, and Crop Library search filters

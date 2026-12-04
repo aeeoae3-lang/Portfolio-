@@ -1,7 +1,7 @@
 {
-  "name": "AgroVya — Grow Knowledge. Grow Agriculture.",
+  "name": "AgroVya – Smart Agriculture Platform",
   "short_name": "AgroVya",
-  "description": "AgroVya is an agriculture information platform offering a crop library, farmer calculators, soil health tools, and agronomy study archive.",
+  "description": "AgroVya is a smart agriculture platform for farmers and agriculture students, offering crop information, farming guidance, calculators, and agricultural knowledge.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0B3024",
