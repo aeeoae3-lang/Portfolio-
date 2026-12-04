@@ -446,6 +446,15 @@ export default function App() {
     syncMeta('meta[name="description"]', baseDescription);
     syncMeta('meta[property="og:description"]', baseDescription);
     syncMeta('meta[name="twitter:description"]', baseDescription);
+
+    const isHomeView = currentSection === 'home' && !selectedCrop && !activeHortiCrop;
+    const resolvedCanonicalUrl = isHomeView
+      ? 'https://agrovya.netlify.app/'
+      : `https://agrovya.netlify.app/${window.location.search}`;
+    syncMeta('meta[property="og:url"]', resolvedCanonicalUrl);
+    document
+      .querySelector('link[rel="canonical"]')
+      ?.setAttribute('href', resolvedCanonicalUrl);
   }, [currentSection, selectedCrop, selectedHorticultureCropId]);
 
   // Crop category, vegetable subcategory, saved filter, and Crop Library search filters
@@ -2628,7 +2637,7 @@ export default function App() {
                 <BrandLogo size="md" alt="AgroVya official brand logo" />
                 <div>
                   <span className="font-display text-2xl font-bold text-agro-text block leading-none">
-                    Agro<span className="text-agro-gold">vya</span>
+                    Agro<span className="text-agro-gold">Vya</span>
                   </span>
                   <span className="text-xs font-medium text-agro-gold">
                     {t.footer.tagline}
@@ -2739,7 +2748,7 @@ export default function App() {
           </div>
 
           <div className="pt-6 border-t border-agro-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-agro-muted">
-            <p>© {new Date().getFullYear()} Agrovya — {t.footer.tagline}</p>
+            <p>© {new Date().getFullYear()} AgroVya — {t.footer.tagline}</p>
             <p>{t.footer.subtagline}</p>
           </div>
         </div>

@@ -40,7 +40,7 @@ export const Hero: React.FC<HeroProps> = ({
             <div className="inline-flex items-center gap-2.5 mb-3">
               <BrandLogo size="sm" alt="AgroVya official brand logo" />
               <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-agro-gold">
-                {t.hero.kicker}
+                AgroVya · {t.hero.kicker}
               </p>
             </div>
 

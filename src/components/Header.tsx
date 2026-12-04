@@ -90,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="transition-transform group-hover:scale-105"
             />
             <span className="text-lg sm:text-2xl font-display font-bold tracking-tight text-agro-text whitespace-nowrap shrink-0 leading-none">
-              Agro<span className="text-agro-gold">vya</span>
+              Agro<span className="text-agro-gold">Vya</span>
             </span>
           </button>
 
