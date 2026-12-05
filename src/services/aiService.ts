@@ -20,17 +20,17 @@ export interface AiCropDoctorResponse {
   quota?: AiServiceStatus['quota'];
 }
 
-async function buildAiHeaders(): Promise<Record<string, string>> {
+async function buildAiHeaders(forceRefresh: boolean = false): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json'
   };
   try {
-    const idToken = await getFirebaseIdToken();
+    const idToken = await getFirebaseIdToken(forceRefresh);
     if (idToken) {
       headers.Authorization = `Bearer ${idToken}`;
     }
   } catch {
-    // Guest access remains valid for AI endpoints with server-side rate limits
+    // Unauthenticated callers receive HTTP 401 from protected AI routes
   }
   return headers;
 }

@@ -545,8 +545,8 @@ async function startServer() {
     });
   });
 
-  app.post('/api/ai/chat', async (req: AuthenticatedRequest, res) => {
-    const principal = req.principal ?? resolveServerPrincipal(null);
+  app.post('/api/ai/chat', requirePermission('read_full_knowledge'), async (req: AuthenticatedRequest, res) => {
+    const principal = req.principal!;
     const validated = validateAiChatRequest(req.body);
     if (!validated.ok) {
       return res.status(400).json({ error: validated.error });
@@ -609,8 +609,8 @@ async function startServer() {
     }
   });
 
-  app.post('/api/ai/crop-doctor', async (req: AuthenticatedRequest, res) => {
-    const principal = req.principal ?? resolveServerPrincipal(null);
+  app.post('/api/ai/crop-doctor', requirePermission('read_full_knowledge'), async (req: AuthenticatedRequest, res) => {
+    const principal = req.principal!;
     const validated = validateCropDoctorRequest(req.body);
     if (!validated.ok) {
       return res.status(400).json({ error: validated.error });

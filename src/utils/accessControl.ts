@@ -257,6 +257,26 @@ export function hasFullCropDetails(crop: Crop | null | undefined, isSignedIn: bo
   );
 }
 
+export function canDisplayUnlockedCropModal(params: {
+  crop: Crop | null | undefined;
+  isSignedIn: boolean;
+  catalogAccessTier?: CatalogAccessTier;
+}): boolean {
+  const { crop, isSignedIn, catalogAccessTier } = params;
+  if (!isSignedIn || !crop) return false;
+  if (hasFullCropDetails(crop, true)) return true;
+  if (catalogAccessTier === 'full') {
+    const desc = (crop.description || '').trim();
+    const isLikelyStrippedPreview =
+      desc.endsWith('...') &&
+      !crop.soilType &&
+      !crop.waterRequirement &&
+      !crop.growthDuration;
+    return !isLikelyStrippedPreview;
+  }
+  return false;
+}
+
 export function hasFullHorticultureDetails(
   profile: HorticultureCropProfile | null | undefined,
   isSignedIn: boolean
@@ -269,3 +289,44 @@ export function hasFullHorticultureDetails(
       profile.sections.harvestingAndMaturity
   );
 }
+
+export const MODULE_PREVIEW_LIMITS = {
+  glossary: 3,
+  farmerCornerCrops: 4,
+  farmerChecklist: 2,
+  govtSchemes: 2,
+  mspBenchmarks: 3,
+  studyNotes: 2,
+  practicals: 2,
+  quizQuestions: 2,
+  researchPapers: 2,
+  terminology: 3,
+  cropIdKeys: 1,
+  internships: 2,
+  soilTypes: 2,
+  shcGroups: 1,
+  seedVarieties: 2,
+  starterPrompts: 2
+} as const;
+
+export function canAccessFullModuleContent(
+  isAuthenticated: boolean,
+  requiredTier: CatalogAccessTier = 'full'
+): boolean {
+  if (requiredTier === 'public') return true;
+  return Boolean(isAuthenticated);
+}
+
+export function slicePreviewItems<T>(
+  items: readonly T[],
+  isAuthenticated: boolean,
+  previewCount: number
+): T[] {
+  if (isAuthenticated) return [...items];
+  return items.slice(0, Math.max(0, previewCount));
+}
+
+export function isProtectedActionAllowed(isAuthenticated: boolean): boolean {
+  return Boolean(isAuthenticated);
+}
+

@@ -188,7 +188,7 @@ service cloud.firestore {
                'bookmarkedCrops', 'lastLoginAt', 'createdAt', 'updatedAt'
              ]) &&
              data.userId is string && isValidId(data.userId) && data.userId == request.auth.uid &&
-             data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
+             data.email is string && data.email.size() <= 200 &&
              (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
              (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
              (!('role' in data) || (data.role in ['farmer', 'student', 'researcher', 'owner'])) &&
@@ -372,17 +372,22 @@ service cloud.firestore {
       allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSignedIn() && isSelf(userId) && isValidId(userId) &&
                        isValidUserProfile(incoming()) &&
-                       (isAdmin() || (request.auth.token.email != null && incoming().email.lower() == request.auth.token.email.lower())) &&
+                       (isAdmin() || request.auth.token.email == null || incoming().email.lower() == request.auth.token.email.lower()) &&
                        (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student', 'researcher']);
       allow update: if isSignedIn() && isSelf(userId) && isValidId(userId) &&
                        isValidUserProfile(incoming()) &&
-                       incoming().userId == existing().userId &&
-                       (isAdmin() || incoming().email == existing().email) &&
+                       (!('userId' in existing()) || incoming().userId == existing().userId) &&
+                       (
+                         isAdmin() ||
+                         !('email' in existing()) ||
+                         incoming().email.lower() == existing().email.lower() ||
+                         (request.auth.token.email != null && incoming().email.lower() == request.auth.token.email.lower())
+                       ) &&
                        (isAdmin() || !('role' in incoming()) || incoming().role in ['farmer', 'student', 'researcher']) &&
                        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
-                         'email', 'displayName', 'photoURL', 'role',
-                         'bookmarkedCrops', 'lastLoginAt', 'updatedAt'
+                         'userId', 'email', 'displayName', 'photoURL', 'role',
+                         'bookmarkedCrops', 'lastLoginAt', 'createdAt', 'updatedAt'
                        ]);
       allow delete: if isSelf(userId) || isAdmin();
     }
@@ -409,8 +414,8 @@ service cloud.firestore {
     match /farmRecords/{recordId} {
       allow get: if isSignedIn() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(recordId) && isValidFarmRecord(incoming()) && incoming().id == recordId;
-      allow update: if isVerifiedUser() && isValidId(recordId) && isValidFarmRecord(incoming()) &&
+      allow create: if isSignedIn() && isValidId(recordId) && isValidFarmRecord(incoming()) && incoming().id == recordId;
+      allow update: if isSignedIn() && isValidId(recordId) && isValidFarmRecord(incoming()) &&
                        existing().userId == request.auth.uid &&
                        incoming().id == existing().id &&
                        incoming().userId == existing().userId &&
@@ -419,15 +424,15 @@ service cloud.firestore {
                          'recordType', 'title', 'cropName', 'season', 'date',
                          'status', 'amountInr', 'notes', 'metricsJson', 'updatedAt'
                        ]);
-      allow delete: if isVerifiedUser() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
     }
 
     // 10. USER-PRIVATE SOIL TEST REPORTS
     match /soilReports/{reportId} {
       allow get: if isSignedIn() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(reportId) && isValidSoilReport(incoming()) && incoming().id == reportId;
-      allow update: if isVerifiedUser() && isValidId(reportId) && isValidSoilReport(incoming()) &&
+      allow create: if isSignedIn() && isValidId(reportId) && isValidSoilReport(incoming()) && incoming().id == reportId;
+      allow update: if isSignedIn() && isValidId(reportId) && isValidSoilReport(incoming()) &&
                        existing().userId == request.auth.uid &&
                        incoming().id == existing().id &&
                        incoming().userId == existing().userId &&
@@ -437,15 +442,15 @@ service cloud.firestore {
                          'nitrogenKgHa', 'phosphorusKgHa', 'potassiumKgHa', 'organicCarbonPct',
                          'recommendationsSummary', 'updatedAt'
                        ]);
-      allow delete: if isVerifiedUser() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
     }
 
     // 11. USER-PRIVATE STUDENT RECORDS
     match /studentRecords/{recordId} {
       allow get: if isSignedIn() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(recordId) && isValidStudentRecord(incoming()) && incoming().id == recordId;
-      allow update: if isVerifiedUser() && isValidId(recordId) && isValidStudentRecord(incoming()) &&
+      allow create: if isSignedIn() && isValidId(recordId) && isValidStudentRecord(incoming()) && incoming().id == recordId;
+      allow update: if isSignedIn() && isValidId(recordId) && isValidStudentRecord(incoming()) &&
                        existing().userId == request.auth.uid &&
                        incoming().id == existing().id &&
                        incoming().userId == existing().userId &&
@@ -454,15 +459,15 @@ service cloud.firestore {
                          'recordType', 'title', 'subject', 'content',
                          'observationData', 'scorePct', 'topic', 'completedAt', 'updatedAt'
                        ]);
-      allow delete: if isVerifiedUser() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && isValidId(recordId) && (existing().userId == request.auth.uid || isAdmin());
     }
 
     // 12. USER-PRIVATE RESEARCH NOTES
     match /researchNotes/{noteId} {
       allow get: if isSignedIn() && isValidId(noteId) && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(noteId) && isValidResearchNote(incoming()) && incoming().id == noteId;
-      allow update: if isVerifiedUser() && isValidId(noteId) && isValidResearchNote(incoming()) &&
+      allow create: if isSignedIn() && isValidId(noteId) && isValidResearchNote(incoming()) && incoming().id == noteId;
+      allow update: if isSignedIn() && isValidId(noteId) && isValidResearchNote(incoming()) &&
                        existing().userId == request.auth.uid &&
                        incoming().id == existing().id &&
                        incoming().userId == existing().userId &&
@@ -471,7 +476,7 @@ service cloud.firestore {
                          'title', 'domain', 'citationRef', 'hypothesisOrSummary',
                          'tags', 'status', 'updatedAt'
                        ]);
-      allow delete: if isVerifiedUser() && isValidId(noteId) && (existing().userId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && isValidId(noteId) && (existing().userId == request.auth.uid || isAdmin());
     }
   }
 }

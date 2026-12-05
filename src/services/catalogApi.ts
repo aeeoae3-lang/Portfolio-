@@ -1,3 +1,4 @@
+import type { User } from 'firebase/auth';
 import {
   Crop,
   CropPhoto,
@@ -39,8 +40,8 @@ export interface ServerCatalogPayload {
   accessTier?: CatalogAccessTier;
 }
 
-async function optionalAuthHeaders(): Promise<Record<string, string>> {
-  const idToken = await getFirebaseIdToken();
+async function optionalAuthHeaders(userOverride?: User | null): Promise<Record<string, string>> {
+  const idToken = await getFirebaseIdToken(false, userOverride);
   return idToken ? { Authorization: `Bearer ${idToken}` } : {};
 }
 
@@ -63,9 +64,9 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
   return body as T;
 }
 
-export async function fetchServerSession(): Promise<ServerSessionStatus | null> {
+export async function fetchServerSession(userOverride?: User | null): Promise<ServerSessionStatus | null> {
   try {
-    const headers = await optionalAuthHeaders();
+    const headers = await optionalAuthHeaders(userOverride);
     const res = await fetch('/api/auth/me', { headers });
     if (!res.ok) return null;
     return (await res.json()) as ServerSessionStatus;
@@ -74,9 +75,9 @@ export async function fetchServerSession(): Promise<ServerSessionStatus | null> 
   }
 }
 
-export async function fetchServerCatalog(): Promise<ServerCatalogPayload | null> {
+export async function fetchServerCatalog(userOverride?: User | null): Promise<ServerCatalogPayload | null> {
   try {
-    const headers = await optionalAuthHeaders();
+    const headers = await optionalAuthHeaders(userOverride);
     const res = await fetch('/api/catalog', { headers });
     if (!res.ok) return null;
     return (await res.json()) as ServerCatalogPayload;
@@ -85,12 +86,12 @@ export async function fetchServerCatalog(): Promise<ServerCatalogPayload | null>
   }
 }
 
-export async function fetchHorticultureCatalog(): Promise<{
+export async function fetchHorticultureCatalog(userOverride?: User | null): Promise<{
   profiles: HorticultureCropProfile[];
   accessTier: CatalogAccessTier;
 } | null> {
   try {
-    const headers = await optionalAuthHeaders();
+    const headers = await optionalAuthHeaders(userOverride);
     const res = await fetch('/api/horticulture', { headers });
     if (!res.ok) return null;
     const data = (await res.json()) as {
@@ -106,12 +107,12 @@ export async function fetchHorticultureCatalog(): Promise<{
   }
 }
 
-export async function fetchAgroArticles(): Promise<{
+export async function fetchAgroArticles(userOverride?: User | null): Promise<{
   articles: AgroArticle[];
   accessTier: CatalogAccessTier;
 } | null> {
   try {
-    const headers = await optionalAuthHeaders();
+    const headers = await optionalAuthHeaders(userOverride);
     const res = await fetch('/api/articles', { headers });
     if (!res.ok) return null;
     const data = (await res.json()) as {

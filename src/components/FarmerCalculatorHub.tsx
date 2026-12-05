@@ -38,6 +38,9 @@ import {
   ParsedCropPreset
 } from '../utils/farmerCropPresets';
 import { BrandLogo } from './BrandLogo';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import type { PendingUnlockTarget } from '../utils/accessControl';
 
 interface FarmerCalculatorHubProps {
   crops?: Crop[];
@@ -45,6 +48,8 @@ interface FarmerCalculatorHubProps {
   onChangeLanguage: (lang: AppLanguage) => void;
   onNavigate: (section: SectionType) => void;
   initialCategory?: CalculatorCategoryId | 'all';
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 const CATEGORY_ICONS: Record<
@@ -92,8 +97,13 @@ export const FarmerCalculatorHub: React.FC<FarmerCalculatorHubProps> = ({
   language,
   onChangeLanguage,
   onNavigate,
-  initialCategory = 'all'
+  initialCategory = 'all',
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const ui = getCalculatorHubUi(language);
   const initialCalcId: CalculatorId =
     initialCategory !== 'all'
@@ -529,8 +539,51 @@ export const FarmerCalculatorHub: React.FC<FarmerCalculatorHubProps> = ({
                 </div>
               </div>
 
-              {/* Configurable Crop-Specific Recommendation + Worked Examples */}
-              <div className="bg-agro-surface rounded-2xl p-4 border border-agro-border space-y-4">
+              {/* Guest Preview vs Full Interactive Calculator Workspace */}
+              {!effectiveSignedIn ? (
+                <div className="space-y-5" data-testid="calculator-guest-preview">
+                  <div className="bg-agro-surface rounded-2xl p-4 sm:p-5 border border-agro-border space-y-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
+                      Calculator Input Scope Preview ({activeCalculator.inputs.length} Parameters)
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {activeCalculator.inputs.map(field => (
+                        <span
+                          key={field.key}
+                          className="px-3 py-1.5 rounded-xl bg-agro-card border border-agro-border text-xs font-semibold text-agro-text"
+                        >
+                          {pickText(field.label, language)}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-xs text-agro-muted leading-relaxed">
+                      Includes crop-specific presets, unit conversions, step-by-step calculation formulas, and ICAR safety advisories after sign-in.
+                    </p>
+                  </div>
+
+                  <UnlockKnowledgePrompt
+                    contextLabel={pickText(activeCalculator.title, language)}
+                    testId="calculator-unlock-prompt"
+                    onLoginClick={() =>
+                      requestUnlock('signin', {
+                        type: 'section',
+                        section: 'calculators',
+                        title: pickText(activeCalculator.title, language)
+                      })
+                    }
+                    onCreateAccountClick={() =>
+                      requestUnlock('register', {
+                        type: 'section',
+                        section: 'calculators',
+                        title: pickText(activeCalculator.title, language)
+                      })
+                    }
+                  />
+                </div>
+              ) : (
+                <>
+                  {/* Configurable Crop-Specific Recommendation + Worked Examples */}
+                  <div className="bg-agro-surface rounded-2xl p-4 border border-agro-border space-y-4">
                 {cropPresets.length > 0 && (
                   <div className="space-y-2">
                     <label
@@ -844,6 +897,8 @@ export const FarmerCalculatorHub: React.FC<FarmerCalculatorHubProps> = ({
                     </div>
                   </div>
                 </div>
+              )}
+                </>
               )}
             </div>
           </div>

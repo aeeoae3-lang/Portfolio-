@@ -12,12 +12,14 @@ import {
   Tractor,
   Globe,
   Microscope,
-  LogIn
+  LogIn,
+  UserPlus
 } from 'lucide-react';
 import { SectionType, UserProfile, UserRole } from '../types';
 import { AppLanguage, SUPPORTED_LANGUAGES, getTranslations } from '../utils/i18n';
 import { UnifiedModulesGrid } from './UnifiedModulesGrid';
 import { BrandLogo } from './BrandLogo';
+import { useAuthAccess } from '../context/AuthAccessContext';
 
 interface HeaderProps {
   currentSection: SectionType;
@@ -30,6 +32,7 @@ interface HeaderProps {
   userProfile?: UserProfile | null;
   isOwner: boolean;
   onSignIn: () => void;
+  onCreateAccount?: () => void;
   onSignOut: () => void;
   onOpenSavedCrops?: () => void;
   onChangeStudyRole?: (role: UserRole) => void;
@@ -47,11 +50,14 @@ export const Header: React.FC<HeaderProps> = ({
   userProfile,
   isOwner,
   onSignIn,
+  onCreateAccount,
   onSignOut,
   onOpenSavedCrops,
   onChangeStudyRole,
   isSigningIn
 }) => {
+  const authCtx = useAuthAccess();
+  const handleCreateAccount = onCreateAccount ?? (() => authCtx.openAuthModal('register'));
   const [modulesDrawerOpen, setModulesDrawerOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const savedCount = userProfile?.bookmarkedCrops?.length || 0;
@@ -76,27 +82,27 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bg-agro-surface/85 backdrop-blur-xl text-agro-text border-b border-white/10 shadow-md">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-[70px] gap-2 sm:gap-4">
+      <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6">
+        <div className="flex items-center justify-between h-16 sm:h-[70px] gap-2 lg:gap-3">
           {/* Zone 1: Clean Agrovya Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
             data-testid="header-brand-btn"
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden rounded-xl"
+            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden rounded-xl"
           >
             <BrandLogo
               size="md"
               alt="AgroVya official brand logo"
               className="transition-transform group-hover:scale-105"
             />
-            <span className="text-lg sm:text-2xl font-display font-bold tracking-tight text-agro-text whitespace-nowrap shrink-0 leading-none">
+            <span className="text-lg sm:text-xl xl:text-2xl font-display font-bold tracking-tight text-agro-text whitespace-nowrap shrink-0 leading-none">
               Agro<span className="text-agro-gold">Vya</span>
             </span>
           </button>
 
           {/* Zone 2: Clean Desktop Primary Links */}
-          <nav className="hidden lg:flex items-center gap-1 shrink-0" aria-label="Main navigation">
+          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0" aria-label="Main navigation">
             {primaryBarLinks.map((link) => {
               const active = link.matchFn ? link.matchFn(currentSection) : currentSection === link.section;
               const isCropLibrary = link.section === 'crops';
@@ -107,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => handleNavClick(link.section)}
                   aria-current={active ? 'page' : undefined}
-                  className={`px-3.5 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  className={`px-2.5 2xl:px-3 py-1.5 2xl:py-2 rounded-xl text-[13px] 2xl:text-sm whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                     active
                       ? isCropLibrary
                         ? 'bg-agro-gold text-agro-bg font-bold shadow-sm ring-2 ring-agro-gold/50'
@@ -122,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Zone 3: Unified Modules Launcher, Search, Language & Account */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* Unified All-Modules Dashboard Launcher */}
             <button
               type="button"
@@ -130,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
               data-testid="header-modules-toggle-btn"
               aria-expanded={modulesDrawerOpen}
               aria-label="Open All Agrovya Modules Navigation Dashboard"
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-bold rounded-xl border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 2xl:py-2 text-xs 2xl:text-sm font-bold rounded-xl border whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 modulesDrawerOpen
                   ? 'bg-agro-gold text-agro-bg border-agro-gold'
                   : 'bg-agro-card hover:bg-agro-hover text-agro-text border-agro-border hover:border-agro-gold/70'
@@ -141,20 +147,20 @@ export const Header: React.FC<HeaderProps> = ({
               ) : (
                 <LayoutGrid className="w-4 h-4 text-agro-gold shrink-0" />
               )}
-              <span className="hidden sm:inline">All Modules</span>
-              <span className="sm:hidden">Modules</span>
+              <span className="hidden 2xl:inline">All Modules</span>
+              <span className="2xl:hidden">Modules</span>
             </button>
 
             {/* Compact Search Trigger */}
             <button
               type="button"
               onClick={onOpenSearch}
-              className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-agro-text bg-agro-card hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 2xl:py-2 text-xs 2xl:text-sm font-medium text-agro-text bg-agro-card hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 rounded-xl whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               title="Search crops, pests, diseases (or press /)"
               aria-label="Open Search"
             >
               <Search className="w-4 h-4 text-agro-gold shrink-0" />
-              <span className="hidden xl:inline text-agro-text/90">{t.hero.searchCta}</span>
+              <span className="hidden 2xl:inline text-agro-text/90">{t.hero.searchCta}</span>
             </button>
 
             {/* Language Selector: English, हिंदी, मराठी */}
@@ -177,16 +183,28 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* User / Owner Authentication */}
             {!user ? (
-              <button
-                type="button"
-                onClick={onSignIn}
-                disabled={isSigningIn}
-                data-testid="header-login-btn"
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-agro-text rounded-xl bg-agro-card hover:bg-agro-hover border border-agro-border hover:border-agro-gold/70 shadow-2xs transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
-              >
-                <LogIn className="w-3.5 h-3.5 text-agro-gold shrink-0" />
-                <span>{isSigningIn ? 'Connecting...' : 'Login'}</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={onSignIn}
+                  disabled={isSigningIn}
+                  data-testid="header-login-btn"
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 2xl:py-2 text-xs 2xl:text-sm font-semibold text-agro-text rounded-xl bg-agro-card hover:bg-agro-hover border border-agro-border hover:border-agro-gold/70 shadow-2xs transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+                >
+                  <LogIn className="w-3.5 h-3.5 text-agro-gold shrink-0" />
+                  <span>{isSigningIn ? 'Connecting...' : 'Login'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCreateAccount}
+                  disabled={isSigningIn}
+                  data-testid="header-register-btn"
+                  className="hidden sm:inline-flex items-center justify-center gap-1.5 px-2.5 2xl:px-3 py-1.5 2xl:py-2 text-xs 2xl:text-sm font-bold text-agro-bg rounded-xl bg-agro-gold hover:bg-agro-gold-hover shadow-2xs transition-all cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+                >
+                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span>Create Account</span>
+                </button>
+              </div>
             ) : (
               <div className="relative">
                 <button
@@ -412,6 +430,33 @@ export const Header: React.FC<HeaderProps> = ({
                   ))}
                 </div>
               </div>
+
+              {!user && (
+                <div className="flex sm:hidden items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModulesDrawerOpen(false);
+                      onSignIn();
+                    }}
+                    className="flex-1 py-2 px-3 rounded-xl bg-agro-card border border-agro-border text-agro-text text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <LogIn className="w-3.5 h-3.5 text-agro-gold" />
+                    <span>Login</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModulesDrawerOpen(false);
+                      handleCreateAccount();
+                    }}
+                    className="flex-1 py-2 px-3 rounded-xl bg-agro-gold text-agro-bg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Create Account</span>
+                  </button>
+                </div>
+              )}
 
               {user && isOwner && (
                 <button

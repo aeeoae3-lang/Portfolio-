@@ -27,6 +27,9 @@ import {
   VERIFIED_INTERNSHIP_PROGRAMS,
   VERIFIED_RESEARCH_PAPERS
 } from '../data/studentResearchData';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import { MODULE_PREVIEW_LIMITS, PendingUnlockTarget, slicePreviewItems } from '../utils/accessControl';
 
 interface StudentResearchHubProps {
   language: AppLanguage;
@@ -38,6 +41,8 @@ interface StudentResearchHubProps {
   onDeleteResearchNote: (noteId: string) => Promise<{ deletedRemote: boolean }>;
   onNavigate: (section: SectionType) => void;
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 type HubTab = 'notes' | 'practicals' | 'quiz' | 'research' | 'terminology' | 'internships';
@@ -51,10 +56,23 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
   onSaveResearchNote,
   onDeleteResearchNote,
   onNavigate,
-  onToast
+  onToast,
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
   const [activeTab, setActiveTab] = useState<HubTab>('notes');
+
+  const openStudentUnlock = (mode: 'signin' | 'register' = 'signin') => {
+    requestUnlock(mode, {
+      type: 'section',
+      section: 'student-research',
+      title: 'Student & Research Hub'
+    });
+  };
 
   // Study Note / Practical CRUD State
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
@@ -132,6 +150,10 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
 
   const handleSaveStudent = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!effectiveSignedIn) {
+      openStudentUnlock('signin');
+      return;
+    }
     if (!studentTitle.trim()) {
       onToast('error', 'Please enter a title for your practical or study note.');
       return;
@@ -161,6 +183,10 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
   };
 
   const handleSubmitQuiz = async () => {
+    if (!effectiveSignedIn) {
+      openStudentUnlock('signin');
+      return;
+    }
     if (visibleQuestions.length === 0) return;
     setQuizSubmitted(true);
     const scorePct = Math.round((currentQuizCorrectCount / visibleQuestions.length) * 100);
@@ -192,6 +218,10 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
 
   const handleSaveResearch = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!effectiveSignedIn) {
+      openStudentUnlock('signin');
+      return;
+    }
     if (!resTitle.trim()) {
       onToast('error', 'Please enter a research note title.');
       return;
@@ -303,26 +333,43 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
         {/* TAB 1: AGRICULTURE STUDY NOTES                               */}
         {/* ============================================================ */}
         {activeTab === 'notes' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {AGRICULTURE_STUDY_NOTES.map((note) => (
-              <article
-                key={note.id}
-                className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3"
-              >
-                <p className="text-xs font-semibold text-agro-gold">
-                  {note.subject} · {note.level}
-                </p>
-                <h2 className="font-display text-xl font-bold text-agro-text">{note.title}</h2>
-                <ul className="space-y-1.5 text-xs sm:text-sm text-agro-muted list-disc pl-4 marker:text-agro-gold">
-                  {note.keyPoints.map((pt, i) => (
-                    <li key={i}>{pt}</li>
-                  ))}
-                </ul>
-                <p className="p-3.5 rounded-xl bg-agro-surface border border-agro-border text-xs font-semibold text-agro-text">
-                  {note.examFormulaOrTakeaway}
-                </p>
-              </article>
-            ))}
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {slicePreviewItems(
+                AGRICULTURE_STUDY_NOTES,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.studyNotes
+              ).map((note) => (
+                <article
+                  key={note.id}
+                  className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3"
+                >
+                  <p className="text-xs font-semibold text-agro-gold">
+                    {note.subject} · {note.level}
+                  </p>
+                  <h2 className="font-display text-xl font-bold text-agro-text">{note.title}</h2>
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-agro-muted list-disc pl-4 marker:text-agro-gold">
+                    {(effectiveSignedIn ? note.keyPoints : note.keyPoints.slice(0, 1)).map((pt, i) => (
+                      <li key={i}>{pt}</li>
+                    ))}
+                  </ul>
+                  {effectiveSignedIn && (
+                    <p className="p-3.5 rounded-xl bg-agro-surface border border-agro-border text-xs font-semibold text-agro-text">
+                      {note.examFormulaOrTakeaway}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+
+            {!effectiveSignedIn && (
+              <UnlockKnowledgePrompt
+                contextLabel={`Complete B.Sc. Agriculture Notes & Exam Takeaways (${AGRICULTURE_STUDY_NOTES.length} Modules)`}
+                testId="student-notes-unlock-prompt"
+                onLoginClick={() => openStudentUnlock('signin')}
+                onCreateAccountClick={() => openStudentUnlock('register')}
+              />
+            )}
           </div>
         )}
 
@@ -332,7 +379,11 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
         {activeTab === 'practicals' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {PRACTICAL_TEMPLATES.map((prac) => (
+              {slicePreviewItems(
+                PRACTICAL_TEMPLATES,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.practicals
+              ).map((prac) => (
                 <div
                   key={prac.id}
                   className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-2"
@@ -344,16 +395,28 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                   <p className="text-xs text-agro-muted">
                     <strong className="text-agro-text">Aim:</strong> {prac.aim}
                   </p>
-                  <p className="text-xs text-agro-muted">
-                    <strong className="text-agro-text">Method:</strong> {prac.apparatusOrMethod}
-                  </p>
-                  <p className="text-xs font-semibold text-agro-gold bg-agro-surface border border-agro-border p-2.5 rounded-xl">
-                    {prac.formulaOrObservationGuide}
-                  </p>
+                  {effectiveSignedIn && (
+                    <>
+                      <p className="text-xs text-agro-muted">
+                        <strong className="text-agro-text">Method:</strong> {prac.apparatusOrMethod}
+                      </p>
+                      <p className="text-xs font-semibold text-agro-gold bg-agro-surface border border-agro-border p-2.5 rounded-xl">
+                        {prac.formulaOrObservationGuide}
+                      </p>
+                    </>
+                  )}
                 </div>
               ))}
             </div>
 
+            {!effectiveSignedIn ? (
+              <UnlockKnowledgePrompt
+                contextLabel={`Full Lab Manuals & Personal Practical Logbook (${PRACTICAL_TEMPLATES.length} Templates)`}
+                testId="student-practicals-unlock-prompt"
+                onLoginClick={() => openStudentUnlock('signin')}
+                onCreateAccountClick={() => openStudentUnlock('register')}
+              />
+            ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <form
                 onSubmit={(e) => void handleSaveStudent(e)}
@@ -516,6 +579,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 )}
               </div>
             </div>
+            )}
           </div>
         )}
 
@@ -524,7 +588,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
         {/* ============================================================ */}
         {activeTab === 'quiz' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-8 space-y-4">
+            <div className={effectiveSignedIn ? 'lg:col-span-8 space-y-4' : 'lg:col-span-12 space-y-4'}>
               <div className="bg-agro-card rounded-2xl p-4 border border-agro-border flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {quizTopics.map((topic) => (
@@ -545,7 +609,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     </button>
                   ))}
                 </div>
-                {quizSubmitted && (
+                {effectiveSignedIn && quizSubmitted && (
                   <span className="text-sm font-bold text-agro-gold tabular-nums" data-testid="quiz-score-banner">
                     Score: {currentQuizCorrectCount}/{visibleQuestions.length} (
                     {Math.round((currentQuizCorrectCount / Math.max(1, visibleQuestions.length)) * 100)}%)
@@ -553,7 +617,11 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 )}
               </div>
 
-              {visibleQuestions.map((q, idx) => {
+              {slicePreviewItems(
+                visibleQuestions,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.quizQuestions
+              ).map((q, idx) => {
                 const chosen = selectedAnswers[q.id];
                 return (
                   <div
@@ -566,10 +634,10 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                     <h3 className="text-sm sm:text-base font-bold text-agro-text">{q.question}</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {q.options.map((opt, optIdx) => {
-                        const isSelected = chosen === optIdx;
+                        const isSelected = effectiveSignedIn && chosen === optIdx;
                         const isCorrect = optIdx === q.correctIndex;
                         let cls = 'bg-agro-surface border-agro-border text-agro-text hover:bg-agro-hover hover:border-agro-gold/60';
-                        if (quizSubmitted) {
+                        if (effectiveSignedIn && quizSubmitted) {
                           if (isCorrect) cls = 'bg-agro-gold text-agro-bg border-agro-gold font-bold';
                           else if (isSelected) cls = 'bg-red-950/70 border-red-400 text-red-100';
                         } else if (isSelected) {
@@ -579,10 +647,14 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                           <button
                             key={optIdx}
                             type="button"
-                            disabled={quizSubmitted}
-                            onClick={() =>
-                              setSelectedAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                            }
+                            disabled={effectiveSignedIn && quizSubmitted}
+                            onClick={() => {
+                              if (!effectiveSignedIn) {
+                                openStudentUnlock('signin');
+                                return;
+                              }
+                              setSelectedAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
+                            }}
                             data-testid={`quiz-opt-${q.id}-${optIdx}`}
                             className={`text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors cursor-pointer ${cls}`}
                           >
@@ -592,7 +664,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                       })}
                     </div>
 
-                    {quizSubmitted && (
+                    {effectiveSignedIn && quizSubmitted && (
                       <div className="p-3 rounded-xl bg-agro-surface border border-agro-border text-xs text-agro-muted flex items-start gap-2">
                         {chosen === q.correctIndex ? (
                           <CheckCircle2 className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
@@ -606,57 +678,68 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 );
               })}
 
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  disabled={savingQuiz || quizSubmitted}
-                  onClick={() => void handleSubmitQuiz()}
-                  data-testid="submit-quiz-btn"
-                  className="px-6 py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-sm font-bold transition-colors cursor-pointer"
-                >
-                  {savingQuiz ? 'Recording Score...' : 'Submit Quiz & Save Progress'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedAnswers({});
-                    setQuizSubmitted(false);
-                  }}
-                  className="px-5 py-3 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-sm font-bold transition-colors cursor-pointer"
-                >
-                  Reset Answers
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-4 bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4">
-              <h3 className="font-display text-lg font-bold text-agro-text flex items-center gap-2">
-                <ClipboardList className="w-5 h-5 text-agro-gold" />
-                <span>Learning Progress History</span>
-              </h3>
-              {quizHistory.length === 0 ? (
-                <p className="text-xs text-agro-muted">
-                  Complete any agronomy quiz to record your score history here.
-                </p>
-              ) : (
-                <div className="space-y-2.5" data-testid="quiz-history-list">
-                  {quizHistory.slice(0, 6).map((attempt) => (
-                    <div
-                      key={attempt.id}
-                      className="rounded-xl p-3 bg-agro-surface border border-agro-border flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div>
-                        <p className="font-bold text-agro-text">{attempt.title}</p>
-                        <p className="text-agro-muted">{attempt.completedAt}</p>
-                      </div>
-                      <span className="font-bold text-sm text-agro-gold tabular-nums">
-                        {attempt.scorePct}%
-                      </span>
-                    </div>
-                  ))}
+              {effectiveSignedIn ? (
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    disabled={savingQuiz || quizSubmitted}
+                    onClick={() => void handleSubmitQuiz()}
+                    data-testid="submit-quiz-btn"
+                    className="px-6 py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover disabled:opacity-60 text-agro-bg text-sm font-bold transition-colors cursor-pointer"
+                  >
+                    {savingQuiz ? 'Recording Score...' : 'Submit Quiz & Save Progress'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAnswers({});
+                      setQuizSubmitted(false);
+                    }}
+                    className="px-5 py-3 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-sm font-bold transition-colors cursor-pointer"
+                  >
+                    Reset Answers
+                  </button>
                 </div>
+              ) : (
+                <UnlockKnowledgePrompt
+                  contextLabel={`Interactive Agronomy MCQ Quiz Bank (${visibleQuestions.length} Questions & Explanations)`}
+                  testId="student-quiz-unlock-prompt"
+                  onLoginClick={() => openStudentUnlock('signin')}
+                  onCreateAccountClick={() => openStudentUnlock('register')}
+                />
               )}
             </div>
+
+            {effectiveSignedIn && (
+              <div className="lg:col-span-4 bg-agro-card rounded-3xl p-5 sm:p-6 border border-agro-border space-y-4">
+                <h3 className="font-display text-lg font-bold text-agro-text flex items-center gap-2">
+                  <ClipboardList className="w-5 h-5 text-agro-gold" />
+                  <span>Learning Progress History</span>
+                </h3>
+                {quizHistory.length === 0 ? (
+                  <p className="text-xs text-agro-muted">
+                    Complete any agronomy quiz to record your score history here.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5" data-testid="quiz-history-list">
+                    {quizHistory.slice(0, 6).map((attempt) => (
+                      <div
+                        key={attempt.id}
+                        className="rounded-xl p-3 bg-agro-surface border border-agro-border flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <p className="font-bold text-agro-text">{attempt.title}</p>
+                          <p className="text-agro-muted">{attempt.completedAt}</p>
+                        </div>
+                        <span className="font-bold text-sm text-agro-gold tabular-nums">
+                          {attempt.scorePct}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -666,7 +749,11 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
         {activeTab === 'research' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {VERIFIED_RESEARCH_PAPERS.map((paper) => (
+              {slicePreviewItems(
+                VERIFIED_RESEARCH_PAPERS,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.researchPapers
+              ).map((paper) => (
                 <article
                   key={paper.id}
                   className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-2"
@@ -676,23 +763,35 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                   </p>
                   <h2 className="font-display text-lg font-bold text-agro-text">{paper.title}</h2>
                   <p className="text-xs font-semibold text-agro-gold/90">{paper.authorsAndInstitution}</p>
-                  <p className="text-xs text-agro-muted leading-relaxed">{paper.summary}</p>
-                  <p className="text-xs text-agro-muted pt-1">
-                    <strong className="text-agro-text">Field Implication:</strong> {paper.fieldImplication}
-                  </p>
-                  <a
-                    href={paper.doiOrUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-agro-gold hover:underline pt-1"
-                  >
-                    <span>Open Institutional Archive</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  {effectiveSignedIn && (
+                    <>
+                      <p className="text-xs text-agro-muted leading-relaxed">{paper.summary}</p>
+                      <p className="text-xs text-agro-muted pt-1">
+                        <strong className="text-agro-text">Field Implication:</strong> {paper.fieldImplication}
+                      </p>
+                      <a
+                        href={paper.doiOrUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-agro-gold hover:underline pt-1"
+                      >
+                        <span>Open Institutional Archive</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </>
+                  )}
                 </article>
               ))}
             </div>
 
+            {!effectiveSignedIn ? (
+              <UnlockKnowledgePrompt
+                contextLabel="Institutional Research Digests & Personal Literature Review Workspace"
+                testId="student-research-unlock-prompt"
+                onLoginClick={() => openStudentUnlock('signin')}
+                onCreateAccountClick={() => openStudentUnlock('register')}
+              />
+            ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <form
                 onSubmit={(e) => void handleSaveResearch(e)}
@@ -859,6 +958,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 )}
               </div>
             </div>
+            )}
           </div>
         )}
 
@@ -882,7 +982,11 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {filteredTerms.map((item) => (
+              {slicePreviewItems(
+                filteredTerms,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.terminology
+              ).map((item) => (
                 <article
                   key={item.term}
                   className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-2"
@@ -899,7 +1003,11 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 Botanical Crop Identification Resources
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {CROP_ID_KEYS.map((keyItem) => (
+                {slicePreviewItems(
+                  CROP_ID_KEYS,
+                  effectiveSignedIn,
+                  MODULE_PREVIEW_LIMITS.cropIdKeys
+                ).map((keyItem) => (
                   <div
                     key={keyItem.id}
                     className="bg-agro-card rounded-2xl p-5 border border-agro-border space-y-1.5"
@@ -912,6 +1020,15 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 ))}
               </div>
             </div>
+
+            {!effectiveSignedIn && (
+              <UnlockKnowledgePrompt
+                contextLabel={`Complete Scientific Terminology (${SCIENTIFIC_TERMS_EXTENDED.length} Terms) & Botanical ID Keys`}
+                testId="student-terminology-unlock-prompt"
+                onLoginClick={() => openStudentUnlock('signin')}
+                onCreateAccountClick={() => openStudentUnlock('register')}
+              />
+            )}
           </div>
         )}
 
@@ -919,32 +1036,61 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
         {/* TAB 6: OFFICIAL INTERNSHIPS & RAWE OPPORTUNITIES             */}
         {/* ============================================================ */}
         {activeTab === 'internships' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5" data-testid="internships-panel">
-            {VERIFIED_INTERNSHIP_PROGRAMS.map((prog) => (
-              <article
-                key={prog.id}
-                className="bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold text-agro-gold">{prog.organization}</p>
-                  <h2 className="font-display text-xl font-bold text-agro-text">{prog.title}</h2>
-                  <p className="text-xs font-semibold text-agro-gold/90">Eligible: {prog.targetStudents}</p>
-                  <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">{prog.focusAreas}</p>
-                  <p className="text-xs text-agro-muted/90 pt-2 border-t border-agro-border">
-                    {prog.verificationNote}
-                  </p>
-                </div>
-                <a
-                  href={prog.officialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold self-start transition-colors"
+          <div className="space-y-6" data-testid="internships-panel">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {slicePreviewItems(
+                VERIFIED_INTERNSHIP_PROGRAMS,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.internships
+              ).map((prog) => (
+                <article
+                  key={prog.id}
+                  className="bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between gap-4"
                 >
-                  <span>Visit Official Organization Portal</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </article>
-            ))}
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-agro-gold">{prog.organization}</p>
+                    <h2 className="font-display text-xl font-bold text-agro-text">{prog.title}</h2>
+                    <p className="text-xs font-semibold text-agro-gold/90">Eligible: {prog.targetStudents}</p>
+                    {effectiveSignedIn && (
+                      <>
+                        <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">{prog.focusAreas}</p>
+                        <p className="text-xs text-agro-muted/90 pt-2 border-t border-agro-border">
+                          {prog.verificationNote}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                  {effectiveSignedIn ? (
+                    <a
+                      href={prog.officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold self-start transition-colors"
+                    >
+                      <span>Visit Official Organization Portal</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openStudentUnlock('signin')}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-agro-surface hover:bg-agro-hover text-agro-gold border border-agro-border hover:border-agro-gold/60 text-xs font-bold self-start transition-colors cursor-pointer"
+                    >
+                      <span>Login to View Program Details</span>
+                    </button>
+                  )}
+                </article>
+              ))}
+            </div>
+
+            {!effectiveSignedIn && (
+              <UnlockKnowledgePrompt
+                contextLabel="Verified ICAR / SAUs / RAWE Internship Directory"
+                testId="student-internships-unlock-prompt"
+                onLoginClick={() => openStudentUnlock('signin')}
+                onCreateAccountClick={() => openStudentUnlock('register')}
+              />
+            )}
           </div>
         )}
       </div>

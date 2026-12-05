@@ -17,6 +17,10 @@ import {
   SOIL_HEALTH_CARD_PARAMS,
   analyzeSoilParameters
 } from '../utils/soilHealthLogic';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import { MODULE_PREVIEW_LIMITS, slicePreviewItems } from '../utils/accessControl';
+import type { PendingUnlockTarget } from '../utils/accessControl';
 
 interface SoilHealthHubProps {
   language: AppLanguage;
@@ -25,6 +29,8 @@ interface SoilHealthHubProps {
   onDeleteSoilReport: (reportId: string) => Promise<{ deletedRemote: boolean }>;
   onNavigate: (section: SectionType) => void;
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 type SoilTab = 'reports' | 'chemistry' | 'shc' | 'soil-types';
@@ -35,8 +41,13 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
   onSaveSoilReport,
   onDeleteSoilReport,
   onNavigate,
-  onToast
+  onToast,
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
   const [activeTab, setActiveTab] = useState<SoilTab>('reports');
 
@@ -208,7 +219,49 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
         {/* ============================================================ */}
         {/* TAB 1: INTERACTIVE ANALYZER + SAVED REPORTS                  */}
         {/* ============================================================ */}
-        {activeTab === 'reports' && (
+        {activeTab === 'reports' && !effectiveSignedIn && (
+          <div className="space-y-6" data-testid="soil-reports-guest-preview">
+            <div className="bg-agro-card rounded-3xl p-6 sm:p-8 border border-agro-border space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
+                ICAR Soil Fertility &amp; Salinity Screening Preview
+              </p>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-agro-text">
+                Evaluate Soil pH, EC, Organic Carbon &amp; NPK Plot Reports
+              </h2>
+              <p className="text-xs sm:text-sm text-agro-muted max-w-2xl leading-relaxed">
+                Sign in to enter laboratory soil test readings, compute an ICAR Fertility Index (0–100), receive lime/gypsum/micronutrient reclamation advice, and save plot histories securely.
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                {['Soil pH', 'EC (dS/m)', 'Organic Carbon %', 'Available N', 'Available P', 'Available K'].map(
+                  (param) => (
+                    <div key={param} className="p-3 rounded-xl bg-agro-surface border border-agro-border font-semibold text-agro-text">
+                      {param}
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+            <UnlockKnowledgePrompt
+              contextLabel="ICAR Soil Test Analyzer & Plot Reports"
+              testId="soil-reports-unlock-prompt"
+              onLoginClick={() =>
+                requestUnlock('signin', {
+                  type: 'section',
+                  section: 'soil-health',
+                  title: 'Soil Health Hub'
+                })
+              }
+              onCreateAccountClick={() =>
+                requestUnlock('register', {
+                  type: 'section',
+                  section: 'soil-health',
+                  title: 'Soil Health Hub'
+                })
+              }
+            />
+          </div>
+        )}
+        {activeTab === 'reports' && effectiveSignedIn && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Form */}
@@ -521,43 +574,73 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
         {/* TAB 2: SOIL pH, EC & NPK REFERENCE GUIDE                     */}
         {/* ============================================================ */}
         {activeTab === 'chemistry' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
-              <h2 className="font-display text-xl font-bold text-agro-gold">Soil Reaction (pH)</h2>
-              <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
-                pH governs microbial activity and mineral solubility. Optimal availability of N, P, K, Ca, Mg, and S occurs between pH 6.5 and 7.5.
-              </p>
-              <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
-                <li><strong className="text-agro-gold">&lt; 5.5:</strong> Strongly Acidic — Aluminium toxicity risk; reclaim with Lime.</li>
-                <li><strong className="text-agro-gold">6.5 – 7.5:</strong> Neutral — Best balance for pulses, cereals &amp; oilseeds.</li>
-                <li><strong className="text-agro-gold">&gt; 8.5:</strong> Sodic / Alkaline — Iron &amp; Zinc lock-up; reclaim with Gypsum.</li>
-              </ul>
-            </article>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
+                <h2 className="font-display text-xl font-bold text-agro-gold">Soil Reaction (pH)</h2>
+                <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
+                  pH governs microbial activity and mineral solubility. Optimal availability of N, P, K, Ca, Mg, and S occurs between pH 6.5 and 7.5.
+                </p>
+                {effectiveSignedIn && (
+                  <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
+                    <li><strong className="text-agro-gold">&lt; 5.5:</strong> Strongly Acidic — Aluminium toxicity risk; reclaim with Lime.</li>
+                    <li><strong className="text-agro-gold">6.5 – 7.5:</strong> Neutral — Best balance for pulses, cereals &amp; oilseeds.</li>
+                    <li><strong className="text-agro-gold">&gt; 8.5:</strong> Sodic / Alkaline — Iron &amp; Zinc lock-up; reclaim with Gypsum.</li>
+                  </ul>
+                )}
+              </article>
 
-            <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
-              <h2 className="font-display text-xl font-bold text-agro-gold">Electrical Conductivity (EC)</h2>
-              <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
-                Measures dissolved soluble salts in the root zone (dS/m). Excess salinity restricts osmotic water uptake even in moist fields.
-              </p>
-              <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
-                <li><strong className="text-agro-gold">&lt; 1.0 dS/m:</strong> Normal (safe for all crops including pulses).</li>
-                <li><strong className="text-agro-gold">1.0 – 2.0 dS/m:</strong> Slight hazard for sensitive seedlings.</li>
-                <li><strong className="text-agro-gold">&gt; 4.0 dS/m:</strong> Saline soil requiring leaching &amp; salt-tolerant crops.</li>
-              </ul>
-            </article>
+              {effectiveSignedIn && (
+                <>
+                  <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
+                    <h2 className="font-display text-xl font-bold text-agro-gold">Electrical Conductivity (EC)</h2>
+                    <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
+                      Measures dissolved soluble salts in the root zone (dS/m). Excess salinity restricts osmotic water uptake even in moist fields.
+                    </p>
+                    <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
+                      <li><strong className="text-agro-gold">&lt; 1.0 dS/m:</strong> Normal (safe for all crops including pulses).</li>
+                      <li><strong className="text-agro-gold">1.0 – 2.0 dS/m:</strong> Slight hazard for sensitive seedlings.</li>
+                      <li><strong className="text-agro-gold">&gt; 4.0 dS/m:</strong> Saline soil requiring leaching &amp; salt-tolerant crops.</li>
+                    </ul>
+                  </article>
 
-            <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
-              <h2 className="font-display text-xl font-bold text-agro-gold">Primary NPK Benchmarks</h2>
-              <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
-                Standard ICAR laboratory rating limits used across Indian Soil Testing Laboratories (kg/ha).
-              </p>
-              <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
-                <li><strong className="text-agro-gold">Nitrogen (N):</strong> Low &lt; 280 · Medium 280–560 · High &gt; 560</li>
-                <li><strong className="text-agro-gold">Phosphorus (P):</strong> Low &lt; 10 · Medium 10–25 · High &gt; 25</li>
-                <li><strong className="text-agro-gold">Potassium (K):</strong> Low &lt; 110 · Medium 110–280 · High &gt; 280</li>
-                <li><strong className="text-agro-gold">Organic Carbon:</strong> Low &lt; 0.50% · Med 0.50–0.75% · High &gt; 0.75%</li>
-              </ul>
-            </article>
+                  <article className="bg-agro-card rounded-3xl p-6 border border-agro-border space-y-3">
+                    <h2 className="font-display text-xl font-bold text-agro-gold">Primary NPK Benchmarks</h2>
+                    <p className="text-xs sm:text-sm text-agro-muted leading-relaxed">
+                      Standard ICAR laboratory rating limits used across Indian Soil Testing Laboratories (kg/ha).
+                    </p>
+                    <ul className="space-y-1.5 text-xs text-agro-text/90 tabular-nums">
+                      <li><strong className="text-agro-gold">Nitrogen (N):</strong> Low &lt; 280 · Medium 280–560 · High &gt; 560</li>
+                      <li><strong className="text-agro-gold">Phosphorus (P):</strong> Low &lt; 10 · Medium 10–25 · High &gt; 25</li>
+                      <li><strong className="text-agro-gold">Potassium (K):</strong> Low &lt; 110 · Medium 110–280 · High &gt; 280</li>
+                      <li><strong className="text-agro-gold">Organic Carbon:</strong> Low &lt; 0.50% · Med 0.50–0.75% · High &gt; 0.75%</li>
+                    </ul>
+                  </article>
+                </>
+              )}
+            </div>
+
+            {!effectiveSignedIn && (
+              <UnlockKnowledgePrompt
+                compact
+                contextLabel="EC Salinity & ICAR NPK Laboratory Benchmarks"
+                testId="soil-chemistry-unlock-prompt"
+                onLoginClick={() =>
+                  requestUnlock('signin', {
+                    type: 'section',
+                    section: 'soil-health',
+                    title: 'Soil Chemistry & NPK Guide'
+                  })
+                }
+                onCreateAccountClick={() =>
+                  requestUnlock('register', {
+                    type: 'section',
+                    section: 'soil-health',
+                    title: 'Soil Chemistry & NPK Guide'
+                  })
+                }
+              />
+            )}
           </div>
         )}
 
@@ -565,32 +648,60 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
         {/* TAB 3: SOIL HEALTH CARD 12 PARAMETERS                        */}
         {/* ============================================================ */}
         {activeTab === 'shc' && (
-          <div className="bg-agro-card rounded-3xl p-6 sm:p-8 border border-agro-border space-y-6">
-            <div>
-              <h2 className="font-display text-2xl font-bold text-agro-text">
-                National Soil Health Card — 12 Standard Parameters
-              </h2>
-              <p className="text-xs sm:text-sm text-agro-muted mt-1">
-                Collect representative 15 cm V-shaped soil cores from 6–8 points per plot, shade-dry, and submit to your nearest KVK or State Soil Testing Lab every 2 years.
-              </p>
+          <div className="space-y-6">
+            <div className="bg-agro-card rounded-3xl p-6 sm:p-8 border border-agro-border space-y-6">
+              <div>
+                <h2 className="font-display text-2xl font-bold text-agro-text">
+                  National Soil Health Card — 12 Standard Parameters
+                </h2>
+                <p className="text-xs sm:text-sm text-agro-muted mt-1">
+                  Collect representative 15 cm V-shaped soil cores from 6–8 points per plot, shade-dry, and submit to your nearest KVK or State Soil Testing Lab every 2 years.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {slicePreviewItems(
+                  SOIL_HEALTH_CARD_PARAMS,
+                  effectiveSignedIn,
+                  MODULE_PREVIEW_LIMITS.shcGroups
+                ).map((group) => (
+                  <div key={group.group} className="rounded-2xl p-4 bg-agro-surface border border-agro-border space-y-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-agro-gold">
+                      {group.group}
+                    </h3>
+                    <ul className="space-y-1.5 text-xs sm:text-sm text-agro-text">
+                      {group.items.map((item) => (
+                        <li key={item} className="flex items-center gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-agro-gold shrink-0" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {SOIL_HEALTH_CARD_PARAMS.map((group) => (
-                <div key={group.group} className="rounded-2xl p-4 bg-agro-surface border border-agro-border space-y-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-agro-gold">
-                    {group.group}
-                  </h3>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-agro-text">
-                    {group.items.map((item) => (
-                      <li key={item} className="flex items-center gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-agro-gold shrink-0" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+
+            {!effectiveSignedIn && (
+              <UnlockKnowledgePrompt
+                compact
+                contextLabel="All 12 National Soil Health Card Parameters"
+                testId="soil-shc-unlock-prompt"
+                onLoginClick={() =>
+                  requestUnlock('signin', {
+                    type: 'section',
+                    section: 'soil-health',
+                    title: 'Soil Health Card (12 Params)'
+                  })
+                }
+                onCreateAccountClick={() =>
+                  requestUnlock('register', {
+                    type: 'section',
+                    section: 'soil-health',
+                    title: 'Soil Health Card (12 Params)'
+                  })
+                }
+              />
+            )}
           </div>
         )}
 
@@ -598,26 +709,58 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
         {/* TAB 4: INDIAN SOIL TYPES                                     */}
         {/* ============================================================ */}
         {activeTab === 'soil-types' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {INDIAN_SOIL_TYPES.map((soil) => (
-              <article
-                key={soil.name}
-                className="bg-agro-card rounded-2xl p-5 sm:p-6 border border-agro-border space-y-2.5"
-              >
-                <p className="text-xs font-semibold text-agro-gold">pH Range: {soil.typicalPhRange}</p>
-                <h2 className="font-display text-lg font-bold text-agro-text">{soil.name}</h2>
-                <p className="text-xs text-agro-muted">
-                  <strong className="text-agro-text">Regions:</strong> {soil.regions}
-                </p>
-                <p className="text-xs text-agro-muted leading-relaxed">{soil.textureAndRetention}</p>
-                <p className="text-xs text-agro-muted">
-                  <strong className="text-agro-gold">Key Crops:</strong> {soil.majorCrops}
-                </p>
-                <p className="text-xs text-agro-text/90 pt-2 border-t border-agro-border">
-                  <strong className="text-agro-gold">Management:</strong> {soil.managementTip}
-                </p>
-              </article>
-            ))}
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {slicePreviewItems(
+                INDIAN_SOIL_TYPES,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.soilTypes
+              ).map((soil) => (
+                <article
+                  key={soil.name}
+                  className="bg-agro-card rounded-2xl p-5 sm:p-6 border border-agro-border space-y-2.5"
+                >
+                  <p className="text-xs font-semibold text-agro-gold">pH Range: {soil.typicalPhRange}</p>
+                  <h2 className="font-display text-lg font-bold text-agro-text">{soil.name}</h2>
+                  <p className="text-xs text-agro-muted">
+                    <strong className="text-agro-text">Regions:</strong> {soil.regions}
+                  </p>
+                  <p className="text-xs text-agro-muted leading-relaxed">{soil.textureAndRetention}</p>
+                  {effectiveSignedIn && (
+                    <>
+                      <p className="text-xs text-agro-muted">
+                        <strong className="text-agro-gold">Key Crops:</strong> {soil.majorCrops}
+                      </p>
+                      <p className="text-xs text-agro-text/90 pt-2 border-t border-agro-border">
+                        <strong className="text-agro-gold">Management:</strong> {soil.managementTip}
+                      </p>
+                    </>
+                  )}
+                </article>
+              ))}
+            </div>
+
+            {!effectiveSignedIn && (
+              <UnlockKnowledgePrompt
+                compact
+                contextLabel={`Complete Indian Soil Types Reference (${INDIAN_SOIL_TYPES.length} Soil Orders)`}
+                testId="soil-types-unlock-prompt"
+                onLoginClick={() =>
+                  requestUnlock('signin', {
+                    type: 'section',
+                    section: 'soil-health',
+                    title: 'Indian Soil Types'
+                  })
+                }
+                onCreateAccountClick={() =>
+                  requestUnlock('register', {
+                    type: 'section',
+                    section: 'soil-health',
+                    title: 'Indian Soil Types'
+                  })
+                }
+              />
+            )}
           </div>
         )}
       </div>

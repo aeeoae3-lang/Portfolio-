@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { Crop, SectionType } from '../types';
 import { AppLanguage, getTranslations } from '../utils/i18n';
 import discoverSoybeanImg from '../assets/images/discover_soybean_crop_1794716663927.jpg';
+import { useAuthAccess } from '../context/AuthAccessContext';
 
 interface FeatureSectionsProps {
   currentSection?: SectionType;
@@ -22,6 +23,7 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
   cropCount,
   isSignedIn = false
 }) => {
+  const { openAuthModal } = useAuthAccess();
   const t = getTranslations(language);
 
   const sectionDestinations: Array<{
@@ -224,8 +226,20 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
                       </div>
                       <div>
                         <dt className="text-agro-muted font-medium">Cultivation Guide</dt>
-                        <dd className="font-semibold text-agro-gold mt-0.5">
-                          Login to unlock full specs
+                        <dd className="mt-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openAuthModal('signin', {
+                                type: 'crop',
+                                cropId: soybeanCrop.id,
+                                title: soybeanCrop.commonName
+                              })
+                            }
+                            className="font-semibold text-agro-gold hover:underline cursor-pointer text-left"
+                          >
+                            Login to unlock full specs
+                          </button>
                         </dd>
                       </div>
                     </>
@@ -239,7 +253,7 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
                     data-testid="discover-soybean-details-btn"
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-sm font-bold transition-colors duration-200 cursor-pointer whitespace-nowrap"
                   >
-                    <span>{t.discover.viewDetails}</span>
+                    <span>{isSignedIn ? t.discover.viewDetails : 'Preview & Unlock'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <button

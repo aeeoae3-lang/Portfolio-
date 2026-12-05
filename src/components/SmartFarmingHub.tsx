@@ -23,6 +23,9 @@ import {
   evaluateCropRotationSequence,
   summarizeFarmRecords
 } from '../utils/smartFarmingLogic';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import { MODULE_PREVIEW_LIMITS, PendingUnlockTarget, slicePreviewItems } from '../utils/accessControl';
 
 interface SmartFarmingHubProps {
   language: AppLanguage;
@@ -32,6 +35,8 @@ interface SmartFarmingHubProps {
   onDeleteRecord: (recordId: string) => Promise<{ deletedRemote: boolean }>;
   onNavigate: (section: SectionType) => void;
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 type SmartTab =
@@ -50,8 +55,13 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
   onSaveRecord,
   onDeleteRecord,
   onNavigate,
-  onToast
+  onToast,
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
   const [activeTab, setActiveTab] = useState<SmartTab>('diary');
 
@@ -160,8 +170,20 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
     else setActiveTab('records');
   };
 
+  const openSmartUnlock = (mode: 'signin' | 'register' = 'signin') => {
+    requestUnlock(mode, {
+      type: 'section',
+      section: 'smart-farming',
+      title: 'Smart Farming Hub'
+    });
+  };
+
   const handleSaveForm = async (e: React.FormEvent, forcedType?: FarmRecordType) => {
     e.preventDefault();
+    if (!effectiveSignedIn) {
+      openSmartUnlock('signin');
+      return;
+    }
     const effectiveType = forcedType || recordType;
     if (!title.trim()) {
       onToast('error', 'Please enter a title or activity description.');
@@ -197,6 +219,10 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
   };
 
   const handleDeleteRecord = async (rec: FarmRecord) => {
+    if (!effectiveSignedIn) {
+      openSmartUnlock('signin');
+      return;
+    }
     try {
       await onDeleteRecord(rec.id);
       if (editingId === rec.id) resetRecordForm();
@@ -207,6 +233,10 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
   };
 
   const handleSaveProfitPlan = async () => {
+    if (!effectiveSignedIn) {
+      openSmartUnlock('signin');
+      return;
+    }
     setSaving(true);
     try {
       const res = await onSaveRecord({
@@ -229,6 +259,10 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
   };
 
   const handleSaveRotationPlan = async () => {
+    if (!effectiveSignedIn) {
+      openSmartUnlock('signin');
+      return;
+    }
     setSaving(true);
     try {
       const seqLabel = [kharifCrop, rabiCrop, zaidCrop].filter(Boolean).join(' -> ');
@@ -386,14 +420,14 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
             <div>
               <span className="text-agro-muted block">Total Expenses</span>
               <span className="font-bold text-sm text-agro-gold">
-                ₹{summary.totalExpenseInr.toLocaleString('en-IN')}
+                ₹{effectiveSignedIn ? summary.totalExpenseInr.toLocaleString('en-IN') : '0'}
               </span>
             </div>
             <div className="h-7 w-px bg-agro-border" />
             <div>
               <span className="text-agro-muted block">Saved Records</span>
               <span className="font-bold text-sm text-agro-text">
-                {farmRecords.filter((r) => r.recordType !== 'mandi_log').length}
+                {effectiveSignedIn ? farmRecords.filter((r) => r.recordType !== 'mandi_log').length : 0}
               </span>
             </div>
           </div>
@@ -442,7 +476,49 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
         {/* ============================================================ */}
         {/* TAB 1, 2, 5: FARM DIARY / EXPENSE TRACKER / ACTIVITY CALENDAR */}
         {/* ============================================================ */}
-        {(activeTab === 'diary' || activeTab === 'expenses' || activeTab === 'calendar') && (
+        {(activeTab === 'diary' || activeTab === 'expenses' || activeTab === 'calendar') &&
+          !effectiveSignedIn && (
+            <div className="space-y-6" data-testid="smart-farming-guest-preview">
+              <div className="bg-agro-card rounded-3xl p-6 sm:p-8 border border-agro-border space-y-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
+                  Smart Farming Operations Preview
+                </p>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-agro-text">
+                  {activeTab === 'diary'
+                    ? 'Plot-Level Farm Diary & Field Observation Logbook'
+                    : activeTab === 'expenses'
+                      ? 'Input Cost & Per-Crop Expense Breakdown Tracker'
+                      : 'Seasonal Crop Activity Scheduler & Spray Calendar'}
+                </h2>
+                <p className="text-xs sm:text-sm text-agro-muted max-w-2xl leading-relaxed">
+                  Sign in with your AgroVya account to record daily sowing, irrigation, and fertilizer operations, track plot costs in INR, and sync field schedules safely across sessions.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="p-3.5 rounded-2xl bg-agro-surface border border-agro-border">
+                    <span className="font-bold text-agro-gold block">Plot Attribution</span>
+                    <span className="text-agro-muted mt-1 block">Tag Kharif, Rabi &amp; Zaid crops</span>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-agro-surface border border-agro-border">
+                    <span className="font-bold text-agro-gold block">Cost Ledger</span>
+                    <span className="text-agro-muted mt-1 block">Automatic per-crop ₹ analytics</span>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-agro-surface border border-agro-border">
+                    <span className="font-bold text-agro-gold block">Cloud Sync</span>
+                    <span className="text-agro-muted mt-1 block">Saved securely to your profile</span>
+                  </div>
+                </div>
+              </div>
+              <UnlockKnowledgePrompt
+                contextLabel="Smart Farming Diary, Expense Ledger & Activity Scheduler"
+                testId="smart-farming-unlock-prompt"
+                onLoginClick={() => openSmartUnlock('signin')}
+                onCreateAccountClick={() => openSmartUnlock('register')}
+              />
+            </div>
+          )}
+
+        {(activeTab === 'diary' || activeTab === 'expenses' || activeTab === 'calendar') &&
+          effectiveSignedIn && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={(e) =>
@@ -645,7 +721,29 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
         {/* ============================================================ */}
         {/* TAB 3: CROP PROFIT CALCULATOR                                */}
         {/* ============================================================ */}
-        {activeTab === 'profit' && (
+        {activeTab === 'profit' && !effectiveSignedIn && (
+          <div className="space-y-6" data-testid="smart-profit-guest-preview">
+            <div className="bg-agro-card rounded-3xl p-6 sm:p-8 border border-agro-border space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
+                Farm Economics &amp; Benefit-Cost Preview
+              </p>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-agro-text">
+                Seasonal Crop Profit &amp; Benefit-Cost Calculator
+              </h2>
+              <p className="text-xs sm:text-sm text-agro-muted max-w-2xl leading-relaxed">
+                Evaluate seed, fertilizer, irrigation, plant protection, and labour expenses against expected yield and market rates to compute net profit, break-even yield, ROI %, and Benefit-Cost Ratio.
+              </p>
+            </div>
+            <UnlockKnowledgePrompt
+              contextLabel="Crop Profit & Benefit-Cost Ratio (BCR) Calculator"
+              testId="smart-farming-unlock-prompt"
+              onLoginClick={() => openSmartUnlock('signin')}
+              onCreateAccountClick={() => openSmartUnlock('register')}
+            />
+          </div>
+        )}
+
+        {activeTab === 'profit' && effectiveSignedIn && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-7 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
               <h2 className="font-display text-xl font-bold text-agro-text">
@@ -818,7 +916,29 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
         {/* ============================================================ */}
         {/* TAB 4: CROP ROTATION PLANNER                                 */}
         {/* ============================================================ */}
-        {activeTab === 'rotation' && (
+        {activeTab === 'rotation' && !effectiveSignedIn && (
+          <div className="space-y-6" data-testid="smart-rotation-guest-preview">
+            <div className="bg-agro-card rounded-3xl p-6 sm:p-8 border border-agro-border space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
+                Botanical Sequence Preview
+              </p>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-agro-text">
+                3-Season Botanical Crop Rotation Checker
+              </h2>
+              <p className="text-xs sm:text-sm text-agro-muted max-w-2xl leading-relaxed">
+                Sign in to score Kharif, Rabi, and Zaid crop sequences across {ROTATION_CROP_PROFILES.length} crop profiles for botanical family diversity, biological nitrogen fixation, and pest cycle breaking.
+              </p>
+            </div>
+            <UnlockKnowledgePrompt
+              contextLabel="3-Season Botanical Crop Rotation Planner"
+              testId="smart-farming-unlock-prompt"
+              onLoginClick={() => openSmartUnlock('signin')}
+              onCreateAccountClick={() => openSmartUnlock('register')}
+            />
+          </div>
+        )}
+
+        {activeTab === 'rotation' && effectiveSignedIn && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-5 bg-agro-card rounded-3xl p-6 border border-agro-border space-y-4">
               <h2 className="font-display text-xl font-bold text-agro-text">
@@ -940,7 +1060,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
               </p>
             </div>
 
-            {comparedVarieties.length > 0 && (
+            {effectiveSignedIn && comparedVarieties.length > 0 && (
               <div className="bg-agro-card rounded-3xl border border-agro-border overflow-x-auto">
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="bg-agro-bg text-agro-gold border-b border-agro-border">
@@ -972,8 +1092,12 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {visibleVarieties.map((v) => {
-                const selected = selectedVarietyIds.includes(v.id);
+              {slicePreviewItems(
+                visibleVarieties,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.seedVarieties
+              ).map((v) => {
+                const selected = effectiveSignedIn && selectedVarietyIds.includes(v.id);
                 return (
                   <div
                     key={v.id}
@@ -986,36 +1110,74 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
                         {v.crop} · {v.season}
                       </p>
                       <h3 className="font-bold text-base text-agro-text">{v.varietyName}</h3>
-                      <p className="text-xs text-agro-muted">
-                        <strong className="text-agro-text">Maturity:</strong> {v.maturityDays}
-                      </p>
-                      <p className="text-xs text-agro-muted">
-                        <strong className="text-agro-text">Yield:</strong> {v.potentialYieldQtlPerHa}
-                      </p>
-                      <p className="text-xs text-agro-muted">{v.suitableRegions}</p>
+                      {effectiveSignedIn ? (
+                        <>
+                          <p className="text-xs text-agro-muted">
+                            <strong className="text-agro-text">Maturity:</strong> {v.maturityDays}
+                          </p>
+                          <p className="text-xs text-agro-muted">
+                            <strong className="text-agro-text">Yield:</strong> {v.potentialYieldQtlPerHa}
+                          </p>
+                          <p className="text-xs text-agro-muted">{v.suitableRegions}</p>
+                        </>
+                      ) : (
+                        <p className="text-xs text-agro-muted">
+                          Sign in to view maturity days, yield potential, disease resistance &amp; agro-climatic suitability.
+                        </p>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleCompareVariety(v.id)}
-                      className={`w-full py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
-                        selected
-                          ? 'bg-agro-gold text-agro-bg border-agro-gold'
-                          : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
-                      }`}
-                    >
-                      {selected ? 'Selected for Comparison' : 'Compare Variety'}
-                    </button>
+                    {effectiveSignedIn ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleCompareVariety(v.id)}
+                        className={`w-full py-2 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                          selected
+                            ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                            : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
+                        }`}
+                      >
+                        {selected ? 'Selected for Comparison' : 'Compare Variety'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openSmartUnlock('signin')}
+                        className="w-full py-2 rounded-xl text-xs font-bold border bg-agro-surface text-agro-gold border-agro-border hover:border-agro-gold/60 cursor-pointer transition-colors"
+                      >
+                        Login to Compare Specs
+                      </button>
+                    )}
                   </div>
                 );
               })}
             </div>
+
+            {!effectiveSignedIn && (
+              <UnlockKnowledgePrompt
+                contextLabel={`All ${VERIFIED_SEED_VARIETIES.length} Verified Seed Varieties & Side-by-Side Comparison`}
+                testId="smart-varieties-unlock-prompt"
+                onLoginClick={() => openSmartUnlock('signin')}
+                onCreateAccountClick={() => openSmartUnlock('register')}
+              />
+            )}
           </div>
         )}
 
         {/* ============================================================ */}
         {/* TAB 7: ALL FARM RECORDS MANAGEMENT                           */}
         {/* ============================================================ */}
-        {activeTab === 'records' && (
+        {activeTab === 'records' && !effectiveSignedIn && (
+          <div className="space-y-6" data-testid="smart-records-guest-preview">
+            <UnlockKnowledgePrompt
+              contextLabel="Personal Farm Records, Diary, Expenses & Profit Archives"
+              testId="smart-farming-unlock-prompt"
+              onLoginClick={() => openSmartUnlock('signin')}
+              onCreateAccountClick={() => openSmartUnlock('register')}
+            />
+          </div>
+        )}
+
+        {activeTab === 'records' && effectiveSignedIn && (
           <div className="space-y-4">
             <div className="bg-agro-card rounded-2xl p-4 border border-agro-border flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">

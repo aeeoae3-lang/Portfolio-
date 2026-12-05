@@ -7,7 +7,8 @@ import {
   Database,
   Info,
   MapPin,
-  Sprout
+  Sprout,
+  Loader2
 } from 'lucide-react';
 import { HORTICULTURE_TEMPLATE_SECTIONS } from '../data/horticultureMeta';
 import type {
@@ -31,6 +32,7 @@ interface HorticultureCropDetailViewProps {
   libraryCategoryContext: 'Fruits' | 'Vegetables';
   linkedLibraryCrop: Crop | null;
   isSignedIn?: boolean;
+  isHydrating?: boolean;
   isBookmarked?: boolean;
   onBackToCatalog: () => void;
   onBackToAllLibrary?: () => void;
@@ -45,6 +47,7 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
   libraryCategoryContext,
   linkedLibraryCrop,
   isSignedIn = false,
+  isHydrating = false,
   isBookmarked = false,
   onBackToCatalog,
   onBackToAllLibrary,
@@ -255,12 +258,26 @@ export const HorticultureCropDetailView: React.FC<HorticultureCropDetailViewProp
       </div>
 
       {!canViewFull ? (
-        <UnlockKnowledgePrompt
-          contextLabel={`${crop.commonName} · Complete 23-Section Agronomy Guide`}
-          testId="horticulture-unlock-prompt"
-          onLoginClick={() => onRequestUnlock?.('signin', unlockTarget)}
-          onCreateAccountClick={() => onRequestUnlock?.('register', unlockTarget)}
-        />
+        isSignedIn ? (
+          <div
+            data-testid="horticulture-hydrating"
+            className="p-8 rounded-3xl bg-agro-card border border-agro-gold/40 flex items-center justify-center gap-3 text-sm font-semibold text-agro-gold"
+          >
+            <Loader2 className="w-5 h-5 animate-spin shrink-0" />
+            <span>
+              {isHydrating
+                ? `Loading complete 23-section guide for ${crop.commonName}...`
+                : `Unlocking full horticulture knowledge for ${crop.commonName}...`}
+            </span>
+          </div>
+        ) : (
+          <UnlockKnowledgePrompt
+            contextLabel={`${crop.commonName} · Complete 23-Section Agronomy Guide`}
+            testId="horticulture-unlock-prompt"
+            onLoginClick={() => onRequestUnlock?.('signin', unlockTarget)}
+            onCreateAccountClick={() => onRequestUnlock?.('register', unlockTarget)}
+          />
+        )
       ) : (
         <>
           {/* Chronological 3 Crop Growth Stages */}

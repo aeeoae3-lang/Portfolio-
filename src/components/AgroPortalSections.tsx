@@ -36,8 +36,9 @@ import {
   AgroArticle
 } from '../data/agroMeta';
 import { PUBLIC_ARTICLE_PREVIEWS } from '../data/publicPreviews';
-import { PendingUnlockTarget } from '../utils/accessControl';
+import { MODULE_PREVIEW_LIMITS, PendingUnlockTarget, slicePreviewItems } from '../utils/accessControl';
 import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
 import {
   AgroWeatherLocation,
   AgroWeatherSnapshot,
@@ -66,11 +67,18 @@ const FALLBACK_CROP_IMG =
 interface WeatherAdvisorySectionProps {
   embedded?: boolean;
   onOpenFullWeather?: () => void;
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
-  embedded = false
+  embedded = false,
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const [selectedLoc, setSelectedLoc] = useState<AgroWeatherLocation>(PRESET_AGRO_LOCATIONS[0]);
   const [snapshot, setSnapshot] = useState<AgroWeatherSnapshot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -365,10 +373,54 @@ export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
         )}
 
         {loading && !snapshot && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
-            <div className="lg:col-span-5 h-64 rounded-3xl bg-agro-card border border-agro-border" />
-            <div className="lg:col-span-7 h-64 rounded-3xl bg-agro-surface border border-agro-border" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-5 h-64 rounded-3xl bg-agro-card border border-agro-border animate-pulse" />
+            <div className="lg:col-span-7">
+              {effectiveSignedIn ? (
+                <div className="h-64 rounded-3xl bg-agro-surface border border-agro-border animate-pulse" />
+              ) : (
+                <UnlockKnowledgePrompt
+                  contextLabel="Field Spraying Alerts & 5-Day Forecast"
+                  testId="weather-unlock-prompt"
+                  onLoginClick={() =>
+                    requestUnlock('signin', {
+                      type: 'section',
+                      section: 'weather',
+                      title: 'Weather Advisory'
+                    })
+                  }
+                  onCreateAccountClick={() =>
+                    requestUnlock('register', {
+                      type: 'section',
+                      section: 'weather',
+                      title: 'Weather Advisory'
+                    })
+                  }
+                />
+              )}
+            </div>
           </div>
+        )}
+
+        {!loading && !snapshot && !effectiveSignedIn && (
+          <UnlockKnowledgePrompt
+            contextLabel="Field Spraying Alerts & 5-Day Forecast"
+            testId="weather-unlock-prompt"
+            onLoginClick={() =>
+              requestUnlock('signin', {
+                type: 'section',
+                section: 'weather',
+                title: 'Weather Advisory'
+              })
+            }
+            onCreateAccountClick={() =>
+              requestUnlock('register', {
+                type: 'section',
+                section: 'weather',
+                title: 'Weather Advisory'
+              })
+            }
+          />
         )}
 
         {snapshot && (
@@ -430,88 +482,111 @@ export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
 
             {/* Farming Weather Alerts + 5-Day Forecast */}
             <div className="lg:col-span-7 space-y-5">
-              <div
-                className="rounded-3xl p-5 sm:p-6 border border-agro-border bg-agro-card"
-                data-testid="farming-weather-alerts"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <h3 className="text-base sm:text-lg font-bold text-agro-text">
-                    Farming Weather Alerts
-                  </h3>
-                  <span
-                    className={`px-3 py-1 rounded-lg text-xs font-bold border ${
-                      condition?.spraySuitable && snapshot.windSpeedKmh <= 15
-                        ? 'bg-agro-surface text-agro-gold border-agro-gold/40'
-                        : 'bg-agro-gold/20 text-agro-gold border-agro-gold/50'
-                    }`}
+              {effectiveSignedIn ? (
+                <>
+                  <div
+                    className="rounded-3xl p-5 sm:p-6 border border-agro-border bg-agro-card"
+                    data-testid="farming-weather-alerts"
                   >
-                    {condition?.spraySuitable && snapshot.windSpeedKmh <= 15
-                      ? 'Spray Window Open'
-                      : 'Caution for Field Spraying'}
-                  </span>
-                </div>
-                <div className="space-y-2.5">
-                  {alerts.map((alert) => {
-                    const isWarn = alert.severity === 'warning';
-                    const isCaution = alert.severity === 'caution';
-                    return (
-                      <div
-                        key={alert.id}
-                        className={`rounded-2xl p-3.5 border flex items-start gap-2.5 text-xs sm:text-sm ${
-                          isWarn
-                            ? 'bg-red-950/45 border-red-400/40 text-agro-text'
-                            : isCaution
-                            ? 'bg-agro-surface border-agro-gold/45 text-agro-text'
-                            : 'bg-agro-surface border-agro-border text-agro-text'
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <h3 className="text-base sm:text-lg font-bold text-agro-text">
+                        Farming Weather Alerts
+                      </h3>
+                      <span
+                        className={`px-3 py-1 rounded-lg text-xs font-bold border ${
+                          condition?.spraySuitable && snapshot.windSpeedKmh <= 15
+                            ? 'bg-agro-surface text-agro-gold border-agro-gold/40'
+                            : 'bg-agro-gold/20 text-agro-gold border-agro-gold/50'
                         }`}
                       >
-                        {isWarn || isCaution ? (
-                          <AlertTriangle className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
-                        ) : (
-                          <ShieldCheck className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
-                        )}
-                        <div>
-                          <p className="font-bold text-agro-text">{alert.title}</p>
-                          <p className="text-xs text-agro-muted mt-0.5 leading-relaxed">{alert.message}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                        {condition?.spraySuitable && snapshot.windSpeedKmh <= 15
+                          ? 'Spray Window Open'
+                          : 'Caution for Field Spraying'}
+                      </span>
+                    </div>
+                    <div className="space-y-2.5">
+                      {alerts.map((alert) => {
+                        const isWarn = alert.severity === 'warning';
+                        const isCaution = alert.severity === 'caution';
+                        return (
+                          <div
+                            key={alert.id}
+                            className={`rounded-2xl p-3.5 border flex items-start gap-2.5 text-xs sm:text-sm ${
+                              isWarn
+                                ? 'bg-red-950/45 border-red-400/40 text-agro-text'
+                                : isCaution
+                                ? 'bg-agro-surface border-agro-gold/45 text-agro-text'
+                                : 'bg-agro-surface border-agro-border text-agro-text'
+                            }`}
+                          >
+                            {isWarn || isCaution ? (
+                              <AlertTriangle className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
+                            ) : (
+                              <ShieldCheck className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
+                            )}
+                            <div>
+                              <p className="font-bold text-agro-text">{alert.title}</p>
+                              <p className="text-xs text-agro-muted mt-0.5 leading-relaxed">{alert.message}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-              <div
-                className="rounded-3xl p-5 sm:p-6 border border-agro-border bg-agro-card"
-                data-testid="weather-5day-forecast"
-              >
-                <h3 className="text-base font-bold text-agro-text mb-4">5-Day Weather Forecast</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                  {snapshot.daily.map((day) => {
-                    const dayCond = describeWeatherCode(day.weatherCode);
-                    const dateLabel = new Date(day.date).toLocaleDateString(undefined, {
-                      weekday: 'short',
-                      day: 'numeric'
-                    });
-                    return (
-                      <div
-                        key={day.date}
-                        className="rounded-2xl bg-agro-surface border border-agro-border p-3 text-center"
-                      >
-                        <div className="text-xs font-bold text-agro-text">{dateLabel}</div>
-                        <div className="mt-1 text-base sm:text-lg font-bold text-agro-gold tabular-nums">
-                          {day.tempMax}° <span className="text-xs font-normal text-agro-muted">/ {day.tempMin}°</span>
-                        </div>
-                        <div className="mt-1 text-[11px] font-semibold text-agro-text/90 truncate" title={dayCond.label}>
-                          {dayCond.label}
-                        </div>
-                        <div className="mt-1 text-[11px] text-agro-muted tabular-nums">
-                          Rain: {day.precipitationMm} mm
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                  <div
+                    className="rounded-3xl p-5 sm:p-6 border border-agro-border bg-agro-card"
+                    data-testid="weather-5day-forecast"
+                  >
+                    <h3 className="text-base font-bold text-agro-text mb-4">5-Day Weather Forecast</h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                      {snapshot.daily.map((day) => {
+                        const dayCond = describeWeatherCode(day.weatherCode);
+                        const dateLabel = new Date(day.date).toLocaleDateString(undefined, {
+                          weekday: 'short',
+                          day: 'numeric'
+                        });
+                        return (
+                          <div
+                            key={day.date}
+                            className="rounded-2xl bg-agro-surface border border-agro-border p-3 text-center"
+                          >
+                            <div className="text-xs font-bold text-agro-text">{dateLabel}</div>
+                            <div className="mt-1 text-base sm:text-lg font-bold text-agro-gold tabular-nums">
+                              {day.tempMax}° <span className="text-xs font-normal text-agro-muted">/ {day.tempMin}°</span>
+                            </div>
+                            <div className="mt-1 text-[11px] font-semibold text-agro-text/90 truncate" title={dayCond.label}>
+                              {dayCond.label}
+                            </div>
+                            <div className="mt-1 text-[11px] text-agro-muted tabular-nums">
+                              Rain: {day.precipitationMm} mm
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <UnlockKnowledgePrompt
+                  contextLabel="Field Spraying Alerts & 5-Day Forecast"
+                  testId="weather-unlock-prompt"
+                  onLoginClick={() =>
+                    requestUnlock('signin', {
+                      type: 'section',
+                      section: 'weather',
+                      title: 'Weather Advisory'
+                    })
+                  }
+                  onCreateAccountClick={() =>
+                    requestUnlock('register', {
+                      type: 'section',
+                      section: 'weather',
+                      title: 'Weather Advisory'
+                    })
+                  }
+                />
+              )}
             </div>
           </div>
         )}
@@ -521,7 +596,18 @@ export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
 };
 
 /* 2. AGRICULTURAL GLOSSARY SECTION */
-export const GlossarySection: React.FC = () => {
+interface GlossarySectionProps {
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+}
+
+export const GlossarySection: React.FC<GlossarySectionProps> = ({
+  isSignedIn,
+  onRequestUnlock
+}) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const [query, setQuery] = useState('');
   const [discipline, setDiscipline] = useState<string>('All');
   const disciplines = ['All', 'Agronomy', 'Soil Science', 'Plant Pathology', 'Entomology', 'Botany'];
@@ -536,6 +622,12 @@ export const GlossarySection: React.FC = () => {
       (item.example || '').toLowerCase().includes(q);
     return matchDisc && matchQ;
   });
+
+  const visibleTerms = slicePreviewItems(
+    filtered,
+    effectiveSignedIn,
+    MODULE_PREVIEW_LIMITS.glossary
+  );
 
   return (
     <section className="py-10 sm:py-14 bg-agro-bg text-agro-text" aria-labelledby="glossary-heading">
@@ -583,7 +675,7 @@ export const GlossarySection: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filtered.map(item => (
+          {visibleTerms.map(item => (
             <article key={item.id} className="bg-agro-card rounded-2xl p-5 sm:p-6 border border-agro-border flex flex-col justify-between">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-agro-gold">
@@ -592,7 +684,7 @@ export const GlossarySection: React.FC = () => {
                 <h2 className="mt-1 text-lg font-bold text-agro-text">{item.term}</h2>
                 <p className="mt-2 text-sm text-agro-muted leading-relaxed">{item.definition}</p>
               </div>
-              {item.example && (
+              {effectiveSignedIn && item.example && (
                 <p className="mt-4 pt-3 border-t border-agro-border text-xs text-agro-muted">
                   <strong className="text-agro-gold">Field Example:</strong> {item.example}
                 </p>
@@ -600,6 +692,27 @@ export const GlossarySection: React.FC = () => {
             </article>
           ))}
         </div>
+
+        {!effectiveSignedIn && (
+          <UnlockKnowledgePrompt
+            contextLabel={`Complete Agricultural Glossary (${AGRICULTURAL_GLOSSARY.length} Terms & Field Examples)`}
+            testId="glossary-unlock-prompt"
+            onLoginClick={() =>
+              requestUnlock('signin', {
+                type: 'section',
+                section: 'glossary',
+                title: 'Agricultural Glossary'
+              })
+            }
+            onCreateAccountClick={() =>
+              requestUnlock('register', {
+                type: 'section',
+                section: 'glossary',
+                title: 'Agricultural Glossary'
+              })
+            }
+          />
+        )}
       </div>
     </section>
   );
@@ -746,10 +859,14 @@ interface CornerProps {
 
 export const FarmerCornerSection: React.FC<CornerProps> = ({
   crops,
-  isSignedIn = false,
+  isSignedIn,
   onSelectCrop,
-  onNavigate
+  onNavigate,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const [selectedSeason, setSelectedSeason] = useState<CropSeasonFilter>('Kharif');
   const [seasonSearchQuery, setSeasonSearchQuery] = useState('');
 
@@ -985,74 +1102,102 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="farmer-seasonal-crops-grid">
-                {filteredSeasonalCrops.map(crop => {
-                  const seasons = extractCropSeasons(crop);
-                  return (
-                    <button
-                      key={crop.id}
-                      type="button"
-                      onClick={() => onSelectCrop(crop)}
-                      className="group text-left bg-agro-card rounded-2xl border border-agro-border hover:border-agro-gold/60 overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col cursor-pointer"
-                    >
-                      <div className="aspect-[16/10] w-full bg-agro-surface overflow-hidden relative">
-                        <img
-                          src={crop.imageUrl || FALLBACK_CROP_IMG}
-                          alt={crop.commonName}
-                          loading="lazy"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = FALLBACK_CROP_IMG;
-                          }}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
-                          {seasons.map(s => (
-                            <span
-                              key={s}
-                              className="px-2 py-0.5 rounded-lg bg-agro-bg/90 border border-agro-border text-agro-gold text-[11px] font-bold"
-                            >
-                              {s}
-                            </span>
-                          ))}
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" data-testid="farmer-seasonal-crops-grid">
+                  {slicePreviewItems(
+                    filteredSeasonalCrops,
+                    effectiveSignedIn,
+                    MODULE_PREVIEW_LIMITS.farmerCornerCrops
+                  ).map(crop => {
+                    const seasons = extractCropSeasons(crop);
+                    return (
+                      <button
+                        key={crop.id}
+                        type="button"
+                        onClick={() => onSelectCrop(crop)}
+                        className="group text-left bg-agro-card rounded-2xl border border-agro-border hover:border-agro-gold/60 overflow-hidden shadow-2xs hover:shadow-md transition-all flex flex-col cursor-pointer"
+                      >
+                        <div className="aspect-[16/10] w-full bg-agro-surface overflow-hidden relative">
+                          <img
+                            src={crop.imageUrl || FALLBACK_CROP_IMG}
+                            alt={crop.commonName}
+                            loading="lazy"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = FALLBACK_CROP_IMG;
+                            }}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                          <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                            {seasons.map(s => (
+                              <span
+                                key={s}
+                                className="px-2 py-0.5 rounded-lg bg-agro-bg/90 border border-agro-border text-agro-gold text-[11px] font-bold"
+                              >
+                                {s}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                      <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
-                        <div>
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-agro-gold">
-                            {crop.cropCategory}
-                          </p>
-                          <h3 className="font-bold text-base text-agro-text group-hover:text-agro-gold mt-0.5 transition-colors">
-                            {crop.commonName}
-                          </h3>
-                          <p className="text-xs italic font-serif text-agro-muted">
-                            {crop.scientificName}
-                          </p>
-                          <dl className="mt-2.5 space-y-1 text-xs text-agro-muted">
-                            {crop.season && (
-                              <div className="line-clamp-1">
-                                <span className="font-semibold text-agro-text">Window:</span> {crop.season}
-                              </div>
-                            )}
-                            {isSignedIn && crop.waterRequirement && (
-                              <div className="line-clamp-1">
-                                <span className="font-semibold text-agro-text">Water:</span> {crop.waterRequirement}
-                              </div>
-                            )}
-                            {isSignedIn && crop.growthDuration && (
-                              <div className="line-clamp-1">
-                                <span className="font-semibold text-agro-text">Duration:</span> {crop.growthDuration}
-                              </div>
-                            )}
-                          </dl>
+                        <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-agro-gold">
+                              {crop.cropCategory}
+                            </p>
+                            <h3 className="font-bold text-base text-agro-text group-hover:text-agro-gold mt-0.5 transition-colors">
+                              {crop.commonName}
+                            </h3>
+                            <p className="text-xs italic font-serif text-agro-muted">
+                              {crop.scientificName}
+                            </p>
+                            <dl className="mt-2.5 space-y-1 text-xs text-agro-muted">
+                              {crop.season && (
+                                <div className="line-clamp-1">
+                                  <span className="font-semibold text-agro-text">Window:</span> {crop.season}
+                                </div>
+                              )}
+                              {effectiveSignedIn && crop.waterRequirement && (
+                                <div className="line-clamp-1">
+                                  <span className="font-semibold text-agro-text">Water:</span> {crop.waterRequirement}
+                                </div>
+                              )}
+                              {effectiveSignedIn && crop.growthDuration && (
+                                <div className="line-clamp-1">
+                                  <span className="font-semibold text-agro-text">Duration:</span> {crop.growthDuration}
+                                </div>
+                              )}
+                            </dl>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-agro-gold pt-1">
+                            <span>{effectiveSignedIn ? 'Open Crop Guide' : 'Preview Crop'}</span>
+                            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                          </span>
                         </div>
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-agro-gold pt-1">
-                          <span>{isSignedIn ? 'Open Crop Guide' : 'Preview Crop'}</span>
-                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!effectiveSignedIn && (
+                  <UnlockKnowledgePrompt
+                    compact
+                    contextLabel={`All ${filteredSeasonalCrops.length} ${selectedSeason} Crops, Irrigation Specs & Full Field Checklists`}
+                    testId="farmer-corner-unlock-prompt"
+                    onLoginClick={() =>
+                      requestUnlock('signin', {
+                        type: 'section',
+                        section: 'farmer',
+                        title: 'Farmer Corner'
+                      })
+                    }
+                    onCreateAccountClick={() =>
+                      requestUnlock('register', {
+                        type: 'section',
+                        section: 'farmer',
+                        title: 'Farmer Corner'
+                      })
+                    }
+                  />
+                )}
               </div>
             )}
           </div>
@@ -1069,13 +1214,33 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
               </p>
             </div>
             <ul className="space-y-3">
-              {activeChecklist.fieldChecklist.map((task, idx) => (
+              {slicePreviewItems(
+                activeChecklist.fieldChecklist,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.farmerChecklist
+              ).map((task, idx) => (
                 <li key={idx} className="flex items-start gap-2.5 text-sm text-agro-muted">
                   <CheckCircle2 className="w-4 h-4 text-agro-gold shrink-0 mt-0.5" />
                   <span>{task}</span>
                 </li>
               ))}
             </ul>
+
+            {!effectiveSignedIn && (
+              <button
+                type="button"
+                onClick={() =>
+                  requestUnlock('signin', {
+                    type: 'section',
+                    section: 'farmer',
+                    title: 'Farmer Corner'
+                  })
+                }
+                className="w-full py-2.5 rounded-xl bg-agro-surface hover:bg-agro-hover text-agro-gold border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+              >
+                Login to Unlock Full Checklist
+              </button>
+            )}
 
             <button
               type="button"
@@ -1225,7 +1390,9 @@ export const KnowledgeHubSection: React.FC<KnowledgeHubProps> = ({
           onRequestUnlock={onRequestUnlock}
         />
       )}
-      {tab === 'glossary' && <GlossarySection />}
+      {tab === 'glossary' && (
+        <GlossarySection isSignedIn={isSignedIn} onRequestUnlock={onRequestUnlock} />
+      )}
       {tab === 'articles' && (
         <ArticlesSection
           crops={crops}

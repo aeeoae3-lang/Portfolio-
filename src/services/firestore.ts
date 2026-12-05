@@ -697,6 +697,21 @@ export function subscribeToUserProfile(
   );
 }
 
+async function waitForMatchingAuthUser(uid: string): Promise<User | null> {
+  try {
+    if (typeof auth.authStateReady === 'function') {
+      await auth.authStateReady();
+    }
+  } catch {
+    // ignore authStateReady issues
+  }
+  const current = auth.currentUser;
+  if (!current || current.uid !== uid) {
+    return null;
+  }
+  return current;
+}
+
 export async function ensureUserProfileInFirestore(authUser: User): Promise<UserProfile> {
   const inFlight = profileSyncInFlight.get(authUser.uid);
   if (inFlight) return inFlight;
@@ -710,9 +725,8 @@ export async function ensureUserProfileInFirestore(authUser: User): Promise<User
     const path = `users/${authUser.uid}`;
     const isVerifiedOwner = checkIsOwner(authUser.email, authUser.emailVerified);
     const cached = getCachedUserProfile(authUser.uid);
-
-    if (quotaExhaustedForSession) {
-      const localProfile = buildUserProfilePayload(
+    const buildLocalFallback = () =>
+      buildUserProfilePayload(
         {
           uid: authUser.uid,
           email: authUser.email,
@@ -723,42 +737,54 @@ export async function ensureUserProfileInFirestore(authUser: User): Promise<User
         cached,
         isVerifiedOwner
       );
+
+    if (quotaExhaustedForSession) {
+      const localProfile = buildLocalFallback();
+      writeCachedUserProfile(localProfile);
+      return localProfile;
+    }
+
+    const activeUser = await waitForMatchingAuthUser(authUser.uid);
+    if (!activeUser) {
+      const localProfile = buildLocalFallback();
       writeCachedUserProfile(localProfile);
       return localProfile;
     }
 
     try {
-      const userRef = doc(db, 'users', authUser.uid);
+      const userRef = doc(db, 'users', activeUser.uid);
       const snap = await getDoc(userRef);
+
+      if (!auth.currentUser || auth.currentUser.uid !== activeUser.uid) {
+        const localProfile = buildLocalFallback();
+        writeCachedUserProfile(localProfile);
+        return localProfile;
+      }
+
       const existing = snap.exists() ? (snap.data() as Partial<UserProfile>) : cached;
       const payload = buildUserProfilePayload(
         {
-          uid: authUser.uid,
-          email: authUser.email,
-          displayName: authUser.displayName,
-          photoURL: authUser.photoURL,
-          emailVerified: authUser.emailVerified
+          uid: activeUser.uid,
+          email: activeUser.email,
+          displayName: activeUser.displayName,
+          photoURL: activeUser.photoURL,
+          emailVerified: activeUser.emailVerified
         },
         existing,
-        isVerifiedOwner
+        checkIsOwner(activeUser.email, activeUser.emailVerified)
       );
-      await setDoc(userRef, payload, { merge: true });
+      await setDoc(userRef, payload);
       writeCachedUserProfile(payload);
       return payload;
     } catch (error) {
+      if (!auth.currentUser || auth.currentUser.uid !== authUser.uid) {
+        const localProfile = buildLocalFallback();
+        writeCachedUserProfile(localProfile);
+        return localProfile;
+      }
       if (isFirestoreQuotaError(error)) {
         markFirestoreQuotaExhausted(path);
-        const fallbackProfile = buildUserProfilePayload(
-          {
-            uid: authUser.uid,
-            email: authUser.email,
-            displayName: authUser.displayName,
-            photoURL: authUser.photoURL,
-            emailVerified: authUser.emailVerified
-          },
-          cached,
-          isVerifiedOwner
-        );
+        const fallbackProfile = buildLocalFallback();
         writeCachedUserProfile(fallbackProfile);
         return fallbackProfile;
       }
@@ -802,10 +828,41 @@ export async function saveUserBookmarksToFirestore(
     return payload;
   }
 
-  try {
-    await setDoc(doc(db, 'users', authUser.uid), payload, { merge: true });
+  const activeUser = await waitForMatchingAuthUser(authUser.uid);
+  if (!activeUser) {
     return payload;
+  }
+
+  try {
+    const userRef = doc(db, 'users', activeUser.uid);
+    let mergedPayload = payload;
+    if (!baseProfile?.createdAt) {
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        const remote = snap.data() as Partial<UserProfile>;
+        mergedPayload = buildUserProfilePayload(
+          {
+            uid: activeUser.uid,
+            email: activeUser.email,
+            displayName: activeUser.displayName,
+            photoURL: activeUser.photoURL,
+            emailVerified: activeUser.emailVerified
+          },
+          {
+            ...remote,
+            bookmarkedCrops: sanitizeValidIdList(bookmarkedCrops)
+          },
+          checkIsOwner(activeUser.email, activeUser.emailVerified)
+        );
+      }
+    }
+    await setDoc(userRef, mergedPayload);
+    writeCachedUserProfile(mergedPayload);
+    return mergedPayload;
   } catch (error) {
+    if (!auth.currentUser || auth.currentUser.uid !== authUser.uid) {
+      return payload;
+    }
     if (isFirestoreQuotaError(error)) {
       markFirestoreQuotaExhausted(path);
       return payload;
@@ -840,10 +897,39 @@ export async function saveUserStudyRoleToFirestore(
     return payload;
   }
 
-  try {
-    await setDoc(doc(db, 'users', authUser.uid), payload, { merge: true });
+  const activeUser = await waitForMatchingAuthUser(authUser.uid);
+  if (!activeUser) {
     return payload;
+  }
+
+  try {
+    const userRef = doc(db, 'users', activeUser.uid);
+    let mergedPayload = payload;
+    if (!baseProfile?.createdAt) {
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        const remote = snap.data() as Partial<UserProfile>;
+        mergedPayload = buildUserProfilePayload(
+          {
+            uid: activeUser.uid,
+            email: activeUser.email,
+            displayName: activeUser.displayName,
+            photoURL: activeUser.photoURL,
+            emailVerified: activeUser.emailVerified
+          },
+          remote,
+          checkIsOwner(activeUser.email, activeUser.emailVerified),
+          preferredRole
+        );
+      }
+    }
+    await setDoc(userRef, mergedPayload);
+    writeCachedUserProfile(mergedPayload);
+    return mergedPayload;
   } catch (error) {
+    if (!auth.currentUser || auth.currentUser.uid !== authUser.uid) {
+      return payload;
+    }
     if (isFirestoreQuotaError(error)) {
       markFirestoreQuotaExhausted(path);
       return payload;

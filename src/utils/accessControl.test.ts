@@ -12,10 +12,15 @@ import {
   PUBLIC_TIP_PREVIEWS
 } from '../data/publicPreviews.ts';
 import {
+  MODULE_PREVIEW_LIMITS,
   PREVIEW_LIMITS,
   buildPublicPreviewCatalog,
+  canAccessFullModuleContent,
+  canDisplayUnlockedCropModal,
   hasFullCropDetails,
   hasFullHorticultureDetails,
+  isProtectedActionAllowed,
+  slicePreviewItems,
   toPublicArticlePreview,
   toPublicCropPreview,
   toPublicDiseasePreview,
@@ -189,4 +194,112 @@ test('PUBLIC_*_PREVIEWS bundle snapshot contains zero restricted cultivation dat
   });
   assert.equal(serverProjection.accessTier, 'public');
   assert.deepEqual(serverProjection.cropPhotos, {});
+});
+
+test('global module gating helpers restrict guests to preview slices and unlock full content after login', () => {
+  const sampleItems = ['a', 'b', 'c', 'd', 'e', 'f'];
+  assert.deepEqual(slicePreviewItems(sampleItems, false, MODULE_PREVIEW_LIMITS.glossary), ['a', 'b', 'c']);
+  assert.deepEqual(slicePreviewItems(sampleItems, true, MODULE_PREVIEW_LIMITS.glossary), sampleItems);
+  assert.deepEqual(slicePreviewItems(sampleItems, false, 0), []);
+
+  assert.equal(canAccessFullModuleContent(false, 'public'), true);
+  assert.equal(canAccessFullModuleContent(false, 'full'), false);
+  assert.equal(canAccessFullModuleContent(true, 'full'), true);
+
+  assert.equal(isProtectedActionAllowed(false), false);
+  assert.equal(isProtectedActionAllowed(true), true);
+});
+
+test('all 112 INITIAL_CROPS and all 55 HORTICULTURE_CROPS unlock complete details for authenticated users and stay within Firestore bounds', () => {
+  assert.equal(INITIAL_CROPS.length, 112);
+  for (const crop of INITIAL_CROPS) {
+    assert.equal(
+      hasFullCropDetails(crop, false),
+      false,
+      `Guest should never have full crop access for ${crop.id}`
+    );
+    assert.equal(
+      hasFullCropDetails(crop, true),
+      true,
+      `Signed-in user must have full agronomic access for ${crop.id} (${crop.commonName})`
+    );
+    assert.equal(
+      canDisplayUnlockedCropModal({ crop, isSignedIn: false, catalogAccessTier: 'public' }),
+      false
+    );
+    assert.equal(
+      canDisplayUnlockedCropModal({ crop, isSignedIn: true, catalogAccessTier: 'full' }),
+      true
+    );
+    assert.equal(
+      canDisplayUnlockedCropModal({
+        crop: toPublicCropPreview(crop),
+        isSignedIn: true,
+        catalogAccessTier: 'public'
+      }),
+      false
+    );
+
+    const firestoreLimits: Array<[keyof typeof crop, number]> = [
+      ['origin', 300],
+      ['climate', 400],
+      ['seedRate', 300],
+      ['seedTreatment', 400],
+      ['spacing', 250],
+      ['sowingTime', 200],
+      ['sowingMethod', 500],
+      ['landPreparation', 500],
+      ['fertilizerRequirements', 500],
+      ['irrigation', 400],
+      ['weedManagement', 500],
+      ['majorPests', 400],
+      ['majorDiseases', 400],
+      ['harvesting', 500],
+      ['yield', 300],
+      ['importantVarieties', 400],
+      ['uses', 600]
+    ];
+    for (const [field, maxLen] of firestoreLimits) {
+      const val = crop[field];
+      if (typeof val === 'string') {
+        assert.ok(
+          val.length <= maxLen,
+          `${crop.id}.${String(field)} exceeds Firestore clamp (${val.length} > ${maxLen})`
+        );
+      }
+    }
+  }
+
+  assert.equal(HORTICULTURE_CROPS.length, 55);
+  for (const profile of HORTICULTURE_CROPS) {
+    assert.equal(hasFullHorticultureDetails(profile, false), false);
+    assert.equal(
+      hasFullHorticultureDetails(profile, true),
+      true,
+      `Signed-in user must have full 23-section guide for ${profile.id}`
+    );
+  }
+
+  // Minimal owner-added custom crop should still unlock once full tier is active, whereas stripped preview stays locked until healed
+  const minimalCustomCrop = {
+    id: 'crop-custom-minimal',
+    commonName: 'Custom Millet',
+    scientificName: 'Panicum sumatrense',
+    family: 'Poaceae',
+    cropCategory: 'Cereals',
+    colour: 'Straw',
+    shape: 'Oval',
+    size: '2mm',
+    description: 'User created millet entry without optional extended fields',
+    imageUrl: 'https://example.com/custom.jpg',
+    soilType: 'Sandy loam'
+  };
+  assert.equal(
+    canDisplayUnlockedCropModal({
+      crop: minimalCustomCrop,
+      isSignedIn: true,
+      catalogAccessTier: 'full'
+    }),
+    true
+  );
 });

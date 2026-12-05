@@ -38,6 +38,10 @@ import {
 import { fetchAiServiceStatus, sendAgrovyaAiChat } from '../services/aiService';
 import { AiMarkdownContent } from './AiMarkdownContent';
 import { BrandLogo } from './BrandLogo';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import { MODULE_PREVIEW_LIMITS, slicePreviewItems } from '../utils/accessControl';
+import type { PendingUnlockTarget } from '../utils/accessControl';
 
 interface AgrovyaAiAssistantSectionProps {
   crops: Crop[];
@@ -45,6 +49,8 @@ interface AgrovyaAiAssistantSectionProps {
   onChangeLanguage: (lang: AppLanguage) => void;
   onSelectCrop: (crop: Crop) => void;
   onNavigate: (section: SectionType) => void;
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 const STARTER_PROMPTS: Record<AiLanguage, Array<{ title: string; prompt: string; tag: string }>> = {
@@ -121,8 +127,13 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
   language,
   onChangeLanguage,
   onSelectCrop,
-  onNavigate
+  onNavigate,
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const [sessions, setSessions] = useState<AiChatSession[]>(() => {
     const saved = loadSavedChatSessions();
     if (saved.length > 0) return saved;
@@ -158,6 +169,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
   }, [sessions]);
 
   useEffect(() => {
+    if (!effectiveSignedIn) return;
     let mounted = true;
     fetchAiServiceStatus().then((status) => {
       if (mounted && status) setAiStatus(status);
@@ -166,7 +178,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
       mounted = false;
       abortControllerRef.current?.abort();
     };
-  }, []);
+  }, [effectiveSignedIn]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -208,6 +220,14 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
   };
 
   const handleSendMessage = async (overridePrompt?: string) => {
+    if (!effectiveSignedIn) {
+      requestUnlock('signin', {
+        type: 'section',
+        section: 'ai-assistant',
+        title: 'AgroVya AI Assistant'
+      });
+      return;
+    }
     const prompt = (overridePrompt ?? inputText).trim();
     if (!prompt || isSending) return;
 
@@ -392,7 +412,64 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
           </div>
         </div>
 
-        {/* Main Chat Layout: History Sidebar + Conversation Thread */}
+        {/* Guest Preview vs Full Interactive AI Workspace */}
+        {!effectiveSignedIn ? (
+          <div className="space-y-6" data-testid="ai-assistant-guest-preview">
+            <div className="bg-agro-card rounded-3xl border border-agro-border p-5 sm:p-7 space-y-4">
+              <div className="text-center max-w-2xl mx-auto space-y-2">
+                <div className="w-12 h-12 rounded-2xl bg-agro-surface border border-agro-border text-agro-gold flex items-center justify-center mx-auto">
+                  <Bot className="w-6 h-6" />
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold text-agro-text">
+                  Sample Agronomy Assistant Topics
+                </h2>
+                <p className="text-xs sm:text-sm text-agro-muted">
+                  Sign in to start grounded conversations in English, हिंदी, or मराठी with verified AgroVya crop, fertilizer, and pest records.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl mx-auto">
+                {slicePreviewItems(prompts, false, MODULE_PREVIEW_LIMITS.starterPrompts).map((item, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() =>
+                      requestUnlock('signin', {
+                        type: 'section',
+                        section: 'ai-assistant',
+                        title: item.title
+                      })
+                    }
+                    className="text-left p-4 rounded-2xl bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 transition-all cursor-pointer"
+                  >
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-agro-gold mb-1">
+                      {item.tag}
+                    </p>
+                    <p className="text-sm font-bold text-agro-text">{item.title}</p>
+                    <p className="text-xs text-agro-muted mt-1 line-clamp-2">{item.prompt}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <UnlockKnowledgePrompt
+              contextLabel="AgroVya AI Agronomy Assistant"
+              testId="ai-assistant-unlock-prompt"
+              onLoginClick={() =>
+                requestUnlock('signin', {
+                  type: 'section',
+                  section: 'ai-assistant',
+                  title: 'AgroVya AI Assistant'
+                })
+              }
+              onCreateAccountClick={() =>
+                requestUnlock('register', {
+                  type: 'section',
+                  section: 'ai-assistant',
+                  title: 'AgroVya AI Assistant'
+                })
+              }
+            />
+          </div>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Mobile History Toggle */}
           <div className="lg:hidden flex items-center justify-between gap-2">
@@ -708,6 +785,7 @@ export const AgrovyaAiAssistantSection: React.FC<AgrovyaAiAssistantSectionProps>
             </form>
           </div>
         </div>
+        )}
       </div>
     </section>
   );

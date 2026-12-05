@@ -3,6 +3,7 @@ import { Clock, Users, ChevronDown, ChevronUp, Plus, Edit3, Trash2, Check, Lock 
 import { FarmingTip } from '../types';
 import { PendingUnlockTarget } from '../utils/accessControl';
 import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
 
 interface FarmingTipsSectionProps {
   tips: FarmingTip[];
@@ -17,13 +18,16 @@ interface FarmingTipsSectionProps {
 export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
   tips,
   isOwner,
-  isSignedIn = false,
+  isSignedIn,
   onAddTip,
   onEditTip,
   onDeleteTip,
   onRequestUnlock
 }) => {
-  const [expandedId, setExpandedId] = useState<string | null>(() => (isSignedIn ? tips[0]?.id || null : null));
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
+  const [expandedId, setExpandedId] = useState<string | null>(() => (effectiveSignedIn ? tips[0]?.id || null : null));
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedAudience, setSelectedAudience] = useState<'All' | 'Farmers' | 'Students'>('All');
 
@@ -112,7 +116,7 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
         <div className="space-y-4">
           {filteredTips.map(tip => {
             const isExpanded = expandedId === tip.id;
-            const hasFullGuide = isSignedIn && Boolean(tip.fullGuide);
+            const hasFullGuide = effectiveSignedIn && Boolean(tip.fullGuide);
             const unlockTarget: PendingUnlockTarget = {
               type: 'tip',
               tipId: tip.id,
@@ -160,7 +164,7 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                     </div>
 
                     <div className="p-2 rounded-xl bg-agro-surface border border-agro-border text-agro-muted shrink-0 flex items-center gap-1.5">
-                      {!isSignedIn && <Lock className="w-3.5 h-3.5 text-agro-gold" />}
+                      {!effectiveSignedIn && <Lock className="w-3.5 h-3.5 text-agro-gold" />}
                       {isExpanded ? (
                         <ChevronUp className="w-5 h-5 text-agro-gold" />
                       ) : (
@@ -230,8 +234,8 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
                         compact
                         contextLabel={tip.title}
                         testId={`tip-unlock-prompt-${tip.id}`}
-                        onLoginClick={() => onRequestUnlock?.('signin', unlockTarget)}
-                        onCreateAccountClick={() => onRequestUnlock?.('register', unlockTarget)}
+                        onLoginClick={() => requestUnlock('signin', unlockTarget)}
+                        onCreateAccountClick={() => requestUnlock('register', unlockTarget)}
                       />
                     )}
                   </div>
@@ -240,6 +244,30 @@ export const FarmingTipsSection: React.FC<FarmingTipsSectionProps> = ({
             );
           })}
         </div>
+
+        {!effectiveSignedIn && (
+          <div className="mt-6">
+            <UnlockKnowledgePrompt
+              compact
+              contextLabel="Complete Step-by-Step Farming Guides"
+              testId="tips-unlock-prompt"
+              onLoginClick={() =>
+                requestUnlock('signin', {
+                  type: 'section',
+                  section: 'tips',
+                  title: 'Farming Guide & Field Practices'
+                })
+              }
+              onCreateAccountClick={() =>
+                requestUnlock('register', {
+                  type: 'section',
+                  section: 'tips',
+                  title: 'Farming Guide & Field Practices'
+                })
+              }
+            />
+          </div>
+        )}
       </div>
     </section>
   );

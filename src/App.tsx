@@ -177,6 +177,7 @@ import { StudentResearchHub } from './components/StudentResearchHub';
 import { LegalModal, LegalDocTab } from './components/LegalModal';
 import { BrandLogo } from './components/BrandLogo';
 import { AuthModal, AuthModalMode } from './components/AuthModal';
+import { AuthAccessProvider } from './context/AuthAccessContext';
 import {
   subscribeToFarmRecords,
   saveFarmRecord,
@@ -294,11 +295,13 @@ export default function App() {
   );
   const [agroArticles, setAgroArticles] = useState<readonly AgroArticle[]>(PUBLIC_ARTICLE_PREVIEWS);
   const [catalogAccessTier, setCatalogAccessTier] = useState<CatalogAccessTier>('public');
+  const [isCatalogHydrating, setIsCatalogHydrating] = useState<boolean>(false);
 
   // Auth & Permissions State (Strictly verified via Firebase Auth)
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isOwner, setIsOwner] = useState<boolean>(false);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('signin');
@@ -306,8 +309,13 @@ export default function App() {
   const [unlockModalTitle, setUnlockModalTitle] = useState<string | null>(null);
   const pendingBookmarkCropRef = React.useRef<Crop | null>(null);
   const pendingUnlockTargetRef = React.useRef<PendingUnlockTarget | null>(null);
+  const authEpochRef = React.useRef<number>(0);
+  const activeAuthUidRef = React.useRef<string | null>(null);
+  const catalogAccessTierRef = React.useRef<CatalogAccessTier>('public');
+  const fullSeedCropsRef = React.useRef<Crop[] | null>(null);
+  const hydrationInFlightRef = React.useRef<{ uid: string; epoch: number; promise: Promise<void> } | null>(null);
 
-  // User-Scoped Ecosystem Records (Firestore when signed in, local scratchpad when guest)
+  // User-Scoped Ecosystem Records (Firestore when signed in, empty [] when guest)
   const [farmRecords, setFarmRecords] = useState<FarmRecord[]>([]);
   const [soilReports, setSoilReports] = useState<SoilReport[]>([]);
   const [studentRecords, setStudentRecords] = useState<StudentRecord[]>([]);
@@ -365,6 +373,8 @@ export default function App() {
       return new Set();
     }
   });
+  const deletedCropPhotoIdsRef = React.useRef<Set<string>>(deletedCropPhotoIds);
+  deletedCropPhotoIdsRef.current = deletedCropPhotoIds;
   const [legalTab, setLegalTab] = useState<LegalDocTab | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
@@ -945,7 +955,10 @@ export default function App() {
   const resetCatalogToPublicPreviews = React.useCallback(() => {
     clearRestrictedLocalCaches();
     hasHydratedIdbRef.current = false;
+    hydrationInFlightRef.current = null;
+    catalogAccessTierRef.current = 'public';
     setCatalogAccessTier('public');
+    setIsCatalogHydrating(false);
     setCrops(
       mergeAndNormalizeCrops([], PUBLIC_CROP_PREVIEWS).filter(
         (c) => !deletedCropIdsRef.current.has(c.id)
@@ -957,157 +970,235 @@ export default function App() {
     setHorticultureCrops(PUBLIC_HORTICULTURE_PREVIEWS);
     setAgroArticles(PUBLIC_ARTICLE_PREVIEWS);
     setCropPhotosMap({});
+    setFarmRecords([]);
+    setSoilReports([]);
+    setStudentRecords([]);
+    setResearchNotes([]);
     setSelectedCrop((prev) => (prev ? toPublicCropPreview(prev) : null));
+    setZoomState((prev) =>
+      prev ? { ...prev, crop: toPublicCropPreview(prev.crop) } : null
+    );
   }, [clearRestrictedLocalCaches]);
 
-  const hydrateFullCatalogForUser = React.useCallback(async () => {
-    if (!auth.currentUser) return;
+  const hydrateFullCatalogForUser = React.useCallback(async (targetUser?: User | null) => {
+    const activeUser = targetUser ?? auth.currentUser;
+    if (!activeUser) return;
 
-    const [serverCatalog, hortiRes, articlesRes] = await Promise.all([
-      fetchServerCatalog(),
-      fetchHorticultureCatalog(),
-      fetchAgroArticles()
-    ]);
+    const uid = activeUser.uid;
+    const epoch = authEpochRef.current;
 
-    let resolvedCrops: Crop[] = [];
-    let resolvedPests: Pest[] = [];
-    let resolvedDiseases: Disease[] = [];
-    let resolvedTips: FarmingTip[] = [];
-    let resolvedPhotos: Record<string, CropPhoto[]> = {};
-    let resolvedHorticulture: readonly HorticultureCropProfile[] = PUBLIC_HORTICULTURE_PREVIEWS;
-    let resolvedArticles: readonly AgroArticle[] = PUBLIC_ARTICLE_PREVIEWS;
+    if (
+      hydrationInFlightRef.current &&
+      hydrationInFlightRef.current.uid === uid &&
+      hydrationInFlightRef.current.epoch === epoch
+    ) {
+      return hydrationInFlightRef.current.promise;
+    }
 
-    const needsStaticFallback =
-      !serverCatalog ||
-      serverCatalog.accessTier !== 'full' ||
-      !hortiRes ||
-      hortiRes.accessTier !== 'full' ||
-      !articlesRes ||
-      articlesRes.accessTier !== 'full';
+    setIsCatalogHydrating(true);
 
-    if (needsStaticFallback) {
-      // Dynamically code-split restricted datasets strictly for authenticated sessions when running on static hosting (e.g. Netlify)
-      const [seedMod, hortiMod, agroMod] = await Promise.all([
-        import('./data/seedData'),
-        import('./data/horticulture'),
-        import('./data/agroContent')
+    const runHydration = async () => {
+      const [serverCatalog, hortiRes, articlesRes, seedMod] = await Promise.all([
+        fetchServerCatalog(activeUser),
+        fetchHorticultureCatalog(activeUser),
+        fetchAgroArticles(activeUser),
+        import('./data/seedData')
       ]);
 
-      resolvedCrops = mergeAndNormalizeCrops([], seedMod.INITIAL_CROPS).filter(
+      fullSeedCropsRef.current = seedMod.INITIAL_CROPS;
+
+      let resolvedCrops: Crop[] = mergeAndNormalizeCrops([], seedMod.INITIAL_CROPS).filter(
         (c) => !deletedCropIdsRef.current.has(c.id)
       );
-      resolvedPests = seedMod.INITIAL_PESTS.filter((p) => !deletedPestIdsRef.current.has(p.id));
-      resolvedDiseases = seedMod.INITIAL_DISEASES.filter(
+      let resolvedPests: Pest[] = seedMod.INITIAL_PESTS.filter(
+        (p) => !deletedPestIdsRef.current.has(p.id)
+      );
+      let resolvedDiseases: Disease[] = seedMod.INITIAL_DISEASES.filter(
         (d) => !deletedDiseaseIdsRef.current.has(d.id)
       );
-      resolvedTips = seedMod.INITIAL_TIPS.filter((t) => !deletedTipIdsRef.current.has(t.id));
-      resolvedHorticulture = hortiMod.HORTICULTURE_CROPS;
-      resolvedArticles = agroMod.LATEST_AGRO_ARTICLES;
-    }
-
-    if (serverCatalog?.accessTier === 'full') {
-      resolvedCrops = mergeAndNormalizeCrops(serverCatalog.crops, resolvedCrops).filter(
-        (c) => !deletedCropIdsRef.current.has(c.id)
+      let resolvedTips: FarmingTip[] = seedMod.INITIAL_TIPS.filter(
+        (t) => !deletedTipIdsRef.current.has(t.id)
       );
-      resolvedPests = mergeEntitiesByTimestamp(
-        serverCatalog.pests,
-        resolvedPests,
-        deletedPestIdsRef.current
-      );
-      resolvedDiseases = mergeEntitiesByTimestamp(
-        serverCatalog.diseases,
-        resolvedDiseases,
-        deletedDiseaseIdsRef.current
-      );
-      resolvedTips = mergeEntitiesByTimestamp(
-        serverCatalog.tips,
-        resolvedTips,
-        deletedTipIdsRef.current
-      );
-      resolvedPhotos = serverCatalog.cropPhotos || {};
-    }
+      let resolvedPhotos: Record<string, CropPhoto[]> = {};
+      let resolvedHorticulture: readonly HorticultureCropProfile[] = PUBLIC_HORTICULTURE_PREVIEWS;
+      let resolvedArticles: readonly AgroArticle[] = PUBLIC_ARTICLE_PREVIEWS;
 
-    if (hortiRes?.accessTier === 'full' && hortiRes.profiles.length > 0) {
-      resolvedHorticulture = hortiRes.profiles;
-    }
-    if (articlesRes?.accessTier === 'full' && articlesRes.articles.length > 0) {
-      resolvedArticles = articlesRes.articles;
-    }
+      const needsHortiFallback = !hortiRes || hortiRes.accessTier !== 'full' || hortiRes.profiles.length === 0;
+      const needsArticlesFallback = !articlesRes || articlesRes.accessTier !== 'full' || articlesRes.articles.length === 0;
 
-    setCrops((prev) =>
-      mergeAndNormalizeCrops(resolvedCrops, prev).filter(
-        (c) => !deletedCropIdsRef.current.has(c.id)
-      )
-    );
-    setPests((prev) => mergeEntitiesByTimestamp(resolvedPests, prev, deletedPestIdsRef.current));
-    setDiseases((prev) =>
-      mergeEntitiesByTimestamp(resolvedDiseases, prev, deletedDiseaseIdsRef.current)
-    );
-    setTips((prev) => mergeEntitiesByTimestamp(resolvedTips, prev, deletedTipIdsRef.current));
-    setHorticultureCrops(resolvedHorticulture);
-    setAgroArticles(resolvedArticles);
-    if (Object.keys(resolvedPhotos).length > 0) {
-      setCropPhotosMap((prev) => mergeCropPhotosMaps(prev, resolvedPhotos, deletedCropPhotoIds));
-    }
-    setCatalogAccessTier('full');
-
-    // Resolve any crop or horticulture page that triggered sign-in (redirect back & unlock immediately)
-    const pendingTarget = pendingUnlockTargetRef.current;
-    pendingUnlockTargetRef.current = null;
-    setUnlockModalTitle(null);
-
-    if (pendingTarget) {
-      if (pendingTarget.type === 'crop') {
-        const unlockedCrop = resolvedCrops.find((c) => c.id === pendingTarget.cropId) || null;
-        if (unlockedCrop) {
-          if (currentNavRef.current.cropId === unlockedCrop.id) {
-            setSelectedCrop(unlockedCrop);
-          } else {
-            openCropDetail(unlockedCrop);
-          }
+      if (needsHortiFallback || needsArticlesFallback) {
+        const [hortiMod, agroMod] = await Promise.all([
+          needsHortiFallback ? import('./data/horticulture') : Promise.resolve(null),
+          needsArticlesFallback ? import('./data/agroContent') : Promise.resolve(null)
+        ]);
+        if (hortiMod) {
+          resolvedHorticulture = hortiMod.HORTICULTURE_CROPS;
         }
-      } else if (pendingTarget.type === 'horticulture') {
-        const unlockedProfile = findHorticultureCropById(
-          pendingTarget.profileId,
-          resolvedHorticulture
-        );
-        if (unlockedProfile && currentNavRef.current.horticultureCropId !== unlockedProfile.id) {
-          openHorticultureCrop(unlockedProfile, pendingTarget.libraryCategory);
-        }
-      } else if (pendingTarget.type === 'pest') {
-        if (currentNavRef.current.section !== 'knowledge' && currentNavRef.current.section !== 'pests') {
-          navigateToSection('pests');
-        }
-      } else if (pendingTarget.type === 'disease') {
-        if (currentNavRef.current.section !== 'knowledge' && currentNavRef.current.section !== 'diseases') {
-          navigateToSection('diseases');
-        }
-      } else if (pendingTarget.type === 'tip') {
-        if (currentNavRef.current.section !== 'knowledge' && currentNavRef.current.section !== 'tips') {
-          navigateToSection('tips');
-        }
-      } else if (pendingTarget.type === 'article') {
-        if (currentNavRef.current.section !== 'knowledge' && currentNavRef.current.section !== 'articles') {
-          navigateToSection('articles');
-        }
-      } else if (pendingTarget.type === 'section') {
-        if (currentNavRef.current.section !== pendingTarget.section) {
-          navigateToSection(pendingTarget.section);
+        if (agroMod) {
+          resolvedArticles = agroMod.LATEST_AGRO_ARTICLES;
         }
       }
-    }
-  }, [deletedCropPhotoIds, navigateToSection, openCropDetail, openHorticultureCrop]);
 
-  // Initialize Firebase Auth, Confirm Server-Verified Role & Hydrate Full Knowledge for Signed-In Users
+      if (serverCatalog?.accessTier === 'full') {
+        resolvedCrops = mergeAndNormalizeCrops(serverCatalog.crops, seedMod.INITIAL_CROPS).filter(
+          (c) => !deletedCropIdsRef.current.has(c.id)
+        );
+        resolvedPests = mergeEntitiesByTimestamp(
+          serverCatalog.pests,
+          resolvedPests,
+          deletedPestIdsRef.current
+        );
+        resolvedDiseases = mergeEntitiesByTimestamp(
+          serverCatalog.diseases,
+          resolvedDiseases,
+          deletedDiseaseIdsRef.current
+        );
+        resolvedTips = mergeEntitiesByTimestamp(
+          serverCatalog.tips,
+          resolvedTips,
+          deletedTipIdsRef.current
+        );
+        resolvedPhotos = serverCatalog.cropPhotos || {};
+      }
+
+      if (hortiRes?.accessTier === 'full' && hortiRes.profiles.length > 0) {
+        resolvedHorticulture = hortiRes.profiles;
+      }
+      if (articlesRes?.accessTier === 'full' && articlesRes.articles.length > 0) {
+        resolvedArticles = articlesRes.articles;
+      }
+
+      // Guard against stale async completion after logout or user switch
+      const currentUid = auth.currentUser?.uid ?? activeAuthUidRef.current;
+      if (!currentUid || currentUid !== uid || authEpochRef.current !== epoch) {
+        return;
+      }
+
+      const nextCropsSnapshot = (prev: Crop[]) => {
+        const merged =
+          catalogAccessTierRef.current === 'full'
+            ? mergeAndNormalizeCrops(resolvedCrops, prev)
+            : resolvedCrops;
+        return merged.filter((c) => !deletedCropIdsRef.current.has(c.id));
+      };
+
+      setCrops((prev) => nextCropsSnapshot(prev));
+      setPests((prev) => mergeEntitiesByTimestamp(resolvedPests, prev, deletedPestIdsRef.current));
+      setDiseases((prev) =>
+        mergeEntitiesByTimestamp(resolvedDiseases, prev, deletedDiseaseIdsRef.current)
+      );
+      setTips((prev) => mergeEntitiesByTimestamp(resolvedTips, prev, deletedTipIdsRef.current));
+      setHorticultureCrops(resolvedHorticulture);
+      setAgroArticles(resolvedArticles);
+      if (Object.keys(resolvedPhotos).length > 0) {
+        setCropPhotosMap((prev) =>
+          mergeCropPhotosMaps(prev, resolvedPhotos, deletedCropPhotoIdsRef.current)
+        );
+      }
+      catalogAccessTierRef.current = 'full';
+      setCatalogAccessTier('full');
+
+      // Always upgrade any currently open crop modal or zoom view so login unlocks immediately
+      setSelectedCrop((prev) =>
+        prev ? resolvedCrops.find((c) => c.id === prev.id) || prev : null
+      );
+      setZoomState((prev) =>
+        prev
+          ? {
+              ...prev,
+              crop: resolvedCrops.find((c) => c.id === prev.crop.id) || prev.crop
+            }
+          : null
+      );
+
+      // Resolve any crop or module view that triggered sign-in (redirect back & unlock immediately)
+      const pendingTarget = pendingUnlockTargetRef.current;
+      pendingUnlockTargetRef.current = null;
+      setUnlockModalTitle(null);
+
+      if (pendingTarget) {
+        if (pendingTarget.type === 'crop') {
+          const unlockedCrop = resolvedCrops.find((c) => c.id === pendingTarget.cropId) || null;
+          if (unlockedCrop) {
+            if (currentNavRef.current.cropId === unlockedCrop.id) {
+              setSelectedCrop(unlockedCrop);
+            } else {
+              openCropDetail(unlockedCrop);
+            }
+          }
+        } else if (pendingTarget.type === 'horticulture') {
+          const unlockedProfile = findHorticultureCropById(
+            pendingTarget.profileId,
+            resolvedHorticulture
+          );
+          if (unlockedProfile && currentNavRef.current.horticultureCropId !== unlockedProfile.id) {
+            openHorticultureCrop(unlockedProfile, pendingTarget.libraryCategory);
+          }
+        } else if (pendingTarget.type === 'pest') {
+          if (currentNavRef.current.section !== 'knowledge' && currentNavRef.current.section !== 'pests') {
+            navigateToSection('pests');
+          }
+        } else if (pendingTarget.type === 'disease') {
+          if (currentNavRef.current.section !== 'knowledge' && currentNavRef.current.section !== 'diseases') {
+            navigateToSection('diseases');
+          }
+        } else if (pendingTarget.type === 'tip') {
+          if (currentNavRef.current.section !== 'knowledge' && currentNavRef.current.section !== 'tips') {
+            navigateToSection('tips');
+          }
+        } else if (pendingTarget.type === 'article') {
+          if (currentNavRef.current.section !== 'knowledge' && currentNavRef.current.section !== 'articles') {
+            navigateToSection('articles');
+          }
+        } else if (pendingTarget.type === 'section') {
+          if (currentNavRef.current.section !== pendingTarget.section) {
+            navigateToSection(pendingTarget.section);
+          }
+        }
+      }
+    };
+
+    const promise = runHydration().finally(() => {
+      if (hydrationInFlightRef.current?.promise === promise) {
+        hydrationInFlightRef.current = null;
+        setIsCatalogHydrating(false);
+      }
+    });
+    hydrationInFlightRef.current = { uid, epoch, promise };
+    return promise;
+  }, [navigateToSection, openCropDetail, openHorticultureCrop]);
+
+  const hydrateFullCatalogForUserRef = React.useRef(hydrateFullCatalogForUser);
+  hydrateFullCatalogForUserRef.current = hydrateFullCatalogForUser;
+  const resetCatalogToPublicPreviewsRef = React.useRef(resetCatalogToPublicPreviews);
+  resetCatalogToPublicPreviewsRef.current = resetCatalogToPublicPreviews;
+
+  // Initialize Firebase Auth once, confirm Server-Verified Role & Hydrate Full Knowledge for Signed-In Users
   useEffect(() => {
+    let mounted = true;
+    auth.authStateReady().finally(() => {
+      if (mounted) {
+        setIsAuthLoading(false);
+      }
+    });
+
     const unsubscribe = initAuth(
       async (authUser, _token, clientOwnerCheck) => {
+        if (!mounted) return;
+        const isNewUid = activeAuthUidRef.current !== authUser.uid;
+        if (isNewUid) {
+          authEpochRef.current += 1;
+          activeAuthUidRef.current = authUser.uid;
+        }
+        const epoch = authEpochRef.current;
+        setIsAuthLoading(false);
         setUser(authUser);
         setIsOwner(clientOwnerCheck);
 
-        void hydrateFullCatalogForUser();
+        void hydrateFullCatalogForUserRef.current(authUser);
 
-        const serverSession = await fetchServerSession();
+        const serverSession = await fetchServerSession(authUser);
+        if (!mounted || authEpochRef.current !== epoch) return;
         const verifiedOwner = Boolean(
           clientOwnerCheck && (serverSession ? serverSession.isOwner : clientOwnerCheck)
         );
@@ -1117,16 +1208,24 @@ export default function App() {
         }
       },
       () => {
+        if (!mounted) return;
+        authEpochRef.current += 1;
+        activeAuthUidRef.current = null;
+        hydrationInFlightRef.current = null;
+        setIsAuthLoading(false);
         setUser(null);
         setUserProfile(null);
         setIsOwner(false);
         setIsFirestoreModalOpen(false);
         setShowSavedOnly(false);
-        resetCatalogToPublicPreviews();
+        resetCatalogToPublicPreviewsRef.current();
       }
     );
-    return () => unsubscribe();
-  }, [hydrateFullCatalogForUser, resetCatalogToPublicPreviews]);
+    return () => {
+      mounted = false;
+      unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     if (!user?.uid || !auth.currentUser || auth.currentUser.uid !== user.uid) {
@@ -1176,9 +1275,16 @@ export default function App() {
     };
   }, [user?.uid]);
 
-  // Subscribe to user-scoped Ecosystem Collections (Farm Records, Soil Reports, Student Logs, Research Notes)
-  const ecosystemUid = user?.uid || 'guest';
+  // Subscribe to user-scoped Ecosystem Collections strictly when signed in
+  const ecosystemUid = user?.uid || '';
   useEffect(() => {
+    if (!ecosystemUid) {
+      setFarmRecords([]);
+      setSoilReports([]);
+      setStudentRecords([]);
+      setResearchNotes([]);
+      return;
+    }
     const onSubErr = (label: string) => (err: Error) => {
       if (!isFirestoreQuotaError(err)) {
         console.warn(`Ecosystem ${label} subscription fallback:`, err.message);
@@ -1196,53 +1302,76 @@ export default function App() {
     };
   }, [ecosystemUid]);
 
+  const requireSignedInForEcosystem = () => {
+    if (!user?.uid) {
+      openAuthModal('signin');
+      throw new Error('Please sign in to save personal farm, soil, or study records.');
+    }
+    return user.uid;
+  };
+
   const handleSaveFarmRecord = async (raw: Partial<FarmRecord>) => {
-    const res = await saveFarmRecord(ecosystemUid, raw);
+    const activeUid = requireSignedInForEcosystem();
+    const res = await saveFarmRecord(activeUid, raw);
     setFarmRecords(prev => [res.item, ...prev.filter(x => x.id !== res.item.id)]);
     return res;
   };
 
   const handleDeleteFarmRecord = async (recordId: string) => {
-    const res = await deleteFarmRecord(ecosystemUid, recordId);
+    const activeUid = requireSignedInForEcosystem();
+    const res = await deleteFarmRecord(activeUid, recordId);
     setFarmRecords(prev => prev.filter(x => x.id !== recordId));
     return res;
   };
 
   const handleSaveSoilReport = async (raw: Partial<SoilReport>) => {
-    const res = await saveSoilReport(ecosystemUid, raw);
+    const activeUid = requireSignedInForEcosystem();
+    const res = await saveSoilReport(activeUid, raw);
     setSoilReports(prev => [res.item, ...prev.filter(x => x.id !== res.item.id)]);
     return res;
   };
 
   const handleDeleteSoilReport = async (reportId: string) => {
-    const res = await deleteSoilReport(ecosystemUid, reportId);
+    const activeUid = requireSignedInForEcosystem();
+    const res = await deleteSoilReport(activeUid, reportId);
     setSoilReports(prev => prev.filter(x => x.id !== reportId));
     return res;
   };
 
   const handleSaveStudentRecord = async (raw: Partial<StudentRecord>) => {
-    const res = await saveStudentRecord(ecosystemUid, raw);
+    const activeUid = requireSignedInForEcosystem();
+    const res = await saveStudentRecord(activeUid, raw);
     setStudentRecords(prev => [res.item, ...prev.filter(x => x.id !== res.item.id)]);
     return res;
   };
 
   const handleDeleteStudentRecord = async (recordId: string) => {
-    const res = await deleteStudentRecord(ecosystemUid, recordId);
+    const activeUid = requireSignedInForEcosystem();
+    const res = await deleteStudentRecord(activeUid, recordId);
     setStudentRecords(prev => prev.filter(x => x.id !== recordId));
     return res;
   };
 
   const handleSaveResearchNote = async (raw: Partial<ResearchNote>) => {
-    const res = await saveResearchNote(ecosystemUid, raw);
+    const activeUid = requireSignedInForEcosystem();
+    const res = await saveResearchNote(activeUid, raw);
     setResearchNotes(prev => [res.item, ...prev.filter(x => x.id !== res.item.id)]);
     return res;
   };
 
   const handleDeleteResearchNote = async (noteId: string) => {
-    const res = await deleteResearchNote(ecosystemUid, noteId);
+    const activeUid = requireSignedInForEcosystem();
+    const res = await deleteResearchNote(activeUid, noteId);
     setResearchNotes(prev => prev.filter(x => x.id !== noteId));
     return res;
   };
+
+  // Guarantee authenticated sessions never remain stuck in 'public' preview tier
+  useEffect(() => {
+    if (user?.uid && catalogAccessTier !== 'full' && !isCatalogHydrating) {
+      void hydrateFullCatalogForUserRef.current(user);
+    }
+  }, [user, catalogAccessTier, isCatalogHydrating]);
 
   // Initialize Firestore Connection & Realtime Subscriptions strictly for signed-in users
   // (Public visitors receive authoritative read-only catalog from `/api/catalog` + IndexedDB without burning Firestore quota)
@@ -1258,10 +1387,25 @@ export default function App() {
     const unsubCrops = subscribeToCrops(
       (firestoreCrops) => {
         if (firestoreCrops.length > 0) {
-          setCrops(currentLocal => {
-            const merged = mergeAndNormalizeCrops(firestoreCrops, currentLocal);
-            return merged.filter(c => !deletedCropIdsRef.current.has(c.id));
-          });
+          const applyFirestoreCrops = (seedFallback: Crop[] | null) => {
+            setCrops((currentLocal) => {
+              const baseLocal = seedFallback
+                ? mergeAndNormalizeCrops(currentLocal, seedFallback)
+                : currentLocal;
+              return mergeAndNormalizeCrops(firestoreCrops, baseLocal).filter(
+                (c) => !deletedCropIdsRef.current.has(c.id)
+              );
+            });
+          };
+
+          if (fullSeedCropsRef.current) {
+            applyFirestoreCrops(fullSeedCropsRef.current);
+          } else {
+            void import('./data/seedData').then((seedMod) => {
+              fullSeedCropsRef.current = seedMod.INITIAL_CROPS;
+              applyFirestoreCrops(seedMod.INITIAL_CROPS);
+            });
+          }
         }
       },
       handleListenerFallback('crops')
@@ -1322,11 +1466,12 @@ export default function App() {
 
   // Refresh sanitized public previews from backend API only when logged out
   useEffect(() => {
-    if (user?.uid) return;
+    if (user?.uid || isAuthLoading) return;
     let active = true;
+    const epoch = authEpochRef.current;
     Promise.all([fetchServerCatalog(), fetchHorticultureCatalog(), fetchAgroArticles()]).then(
       ([serverData, hortiRes, articlesRes]) => {
-        if (!active || auth.currentUser) return;
+        if (!active || auth.currentUser || authEpochRef.current !== epoch) return;
         if (serverData && serverData.accessTier !== 'full') {
           if (Array.isArray(serverData.crops) && serverData.crops.length > 0) {
             setCrops(
@@ -1358,7 +1503,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [user?.uid]);
+  }, [user?.uid, isAuthLoading]);
 
   const openAuthModal = (mode: AuthModalMode = 'signin', target?: PendingUnlockTarget) => {
     pendingUnlockTargetRef.current = target ?? null;
@@ -1374,12 +1519,17 @@ export default function App() {
     preferredRole?: UserRole,
     customWelcome?: string
   ) => {
+    if (activeAuthUidRef.current !== authUser.uid) {
+      authEpochRef.current += 1;
+      activeAuthUidRef.current = authUser.uid;
+    }
+    setIsAuthLoading(false);
     setUser(authUser);
     setIsOwner(clientOwnerCheck);
     setIsAuthModalOpen(false);
 
     // Unlock and hydrate full agricultural knowledge immediately
-    const catalogPromise = hydrateFullCatalogForUser();
+    const catalogPromise = hydrateFullCatalogForUser(authUser);
 
     let latestProfile: UserProfile | null = null;
     try {
@@ -1511,6 +1661,8 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
+    authEpochRef.current += 1;
+    activeAuthUidRef.current = null;
     await logoutUser();
     pendingUnlockTargetRef.current = null;
     pendingBookmarkCropRef.current = null;
@@ -2232,36 +2384,50 @@ export default function App() {
   const t = getTranslations(language);
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-agro-bg text-agro-text font-sans antialiased selection:bg-agro-gold/25 selection:text-agro-text">
-      
-      {/* 1. Header with Deep Forest Green Bar, Agrovya Brand, Navigation, Language & Auth */}
-      <Header
-        currentSection={currentSection}
-        language={language}
-        onChangeLanguage={handleChangeLanguage}
-        onNavigate={navigateToSection}
-        onOpenSearch={() => {
-          setSearchInitialQuery('');
-          setIsSearchOpen(true);
-        }}
-        onOpenFirestoreModal={() => setIsFirestoreModalOpen(true)}
-        user={user}
-        userProfile={userProfile}
-        isOwner={isOwner}
-        onSignIn={() => openAuthModal('signin')}
-        onSignOut={handleSignOut}
-        onOpenSavedCrops={() => {
-          navigateToCropsFilter({
-            category: 'All',
-            vegetableSubcategory: 'All',
-            showSavedOnly: true,
-            resetCropSearch: true,
-            scrollBehavior: 'top'
-          });
-        }}
-        onChangeStudyRole={handleChangeStudyRole}
-        isSigningIn={isSigningIn}
-      />
+    <AuthAccessProvider
+      value={{
+        user,
+        userProfile,
+        isAuthenticated: Boolean(user),
+        isOwner,
+        isAuthLoading,
+        isSigningIn,
+        catalogAccessTier,
+        openAuthModal,
+        signOut: handleSignOut,
+        changeStudyRole: handleChangeStudyRole
+      }}
+    >
+      <div className="min-h-screen flex flex-col overflow-x-hidden bg-agro-bg text-agro-text font-sans antialiased selection:bg-agro-gold/25 selection:text-agro-text">
+        {/* 1. Header with Deep Forest Green Bar, Agrovya Brand, Navigation, Language & Auth */}
+        <Header
+          currentSection={currentSection}
+          language={language}
+          onChangeLanguage={handleChangeLanguage}
+          onNavigate={navigateToSection}
+          onOpenSearch={() => {
+            setSearchInitialQuery('');
+            setIsSearchOpen(true);
+          }}
+          onOpenFirestoreModal={() => setIsFirestoreModalOpen(true)}
+          user={user}
+          userProfile={userProfile}
+          isOwner={isOwner}
+          onSignIn={() => openAuthModal('signin')}
+          onCreateAccount={() => openAuthModal('register')}
+          onSignOut={handleSignOut}
+          onOpenSavedCrops={() => {
+            navigateToCropsFilter({
+              category: 'All',
+              vegetableSubcategory: 'All',
+              showSavedOnly: true,
+              resetCropSearch: true,
+              scrollBehavior: 'top'
+            });
+          }}
+          onChangeStudyRole={handleChangeStudyRole}
+          isSigningIn={isSigningIn}
+        />
 
       {/* Main Content Area */}
       <main className="flex-1">
@@ -2521,6 +2687,7 @@ export default function App() {
                       libraryCategoryContext={selectedCropCategory as 'Fruits' | 'Vegetables'}
                       linkedLibraryCrop={linkedDbCrop}
                       isSignedIn={Boolean(user)}
+                      isHydrating={isCatalogHydrating}
                       isBookmarked={
                         linkedDbCrop ? isCropBookmarked(bookmarkedCropIds, linkedDbCrop.id) : false
                       }
@@ -2749,10 +2916,20 @@ export default function App() {
         )}
 
         {/* WEATHER ADVISORY VIEW */}
-        {currentSection === 'weather' && <WeatherAdvisorySection />}
+        {currentSection === 'weather' && (
+          <WeatherAdvisorySection
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
+          />
+        )}
 
         {/* AGRICULTURAL GLOSSARY VIEW */}
-        {currentSection === 'glossary' && <GlossarySection />}
+        {currentSection === 'glossary' && (
+          <GlossarySection
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
+          />
+        )}
 
         {/* LATEST ARTICLES VIEW */}
         {currentSection === 'articles' && (
@@ -2841,6 +3018,8 @@ export default function App() {
             onSelectCrop={(c) => openCropDetail(c)}
             onChangeStudyRole={handleChangeStudyRole}
             onOpenCalculatorCategory={openCalculatorCategory}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
           />
         )}
 
@@ -2854,6 +3033,8 @@ export default function App() {
             onDeleteRecord={handleDeleteFarmRecord}
             onNavigate={navigateToSection}
             onToast={showToast}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
           />
         )}
 
@@ -2866,6 +3047,8 @@ export default function App() {
             onDeleteSoilReport={handleDeleteSoilReport}
             onNavigate={navigateToSection}
             onToast={showToast}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
           />
         )}
 
@@ -2878,6 +3061,8 @@ export default function App() {
             onDeleteRecord={handleDeleteFarmRecord}
             onNavigate={navigateToSection}
             onToast={showToast}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
           />
         )}
 
@@ -2893,6 +3078,8 @@ export default function App() {
             onDeleteResearchNote={handleDeleteResearchNote}
             onNavigate={navigateToSection}
             onToast={showToast}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
           />
         )}
 
@@ -2904,6 +3091,8 @@ export default function App() {
             onChangeLanguage={handleChangeLanguage}
             onSelectCrop={(c) => openCropDetail(c)}
             onNavigate={navigateToSection}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
           />
         )}
 
@@ -2915,6 +3104,8 @@ export default function App() {
             onChangeLanguage={handleChangeLanguage}
             onSelectCrop={(c) => openCropDetail(c)}
             onNavigate={navigateToSection}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
           />
         )}
 
@@ -2926,6 +3117,8 @@ export default function App() {
             onChangeLanguage={handleChangeLanguage}
             onNavigate={navigateToSection}
             initialCategory={selectedCalculatorCategory}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
           />
         )}
 
@@ -3113,6 +3306,8 @@ export default function App() {
               onZoom={(c, idx = 0) => openCropZoom(c, idx)}
               isOwner={isOwner}
               isSignedIn={Boolean(user)}
+              isHydrating={isCatalogHydrating}
+              catalogAccessTier={catalogAccessTier}
               isBookmarked={
                 activeSelectedCrop
                   ? isCropBookmarked(bookmarkedCropIds, activeSelectedCrop.id)
@@ -3266,6 +3461,7 @@ export default function App() {
         </div>
       )}
 
-    </div>
+      </div>
+    </AuthAccessProvider>
   );
 }

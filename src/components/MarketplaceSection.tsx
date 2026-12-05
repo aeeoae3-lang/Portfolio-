@@ -18,6 +18,9 @@ import {
   VERIFIED_MARKET_PORTALS
 } from '../data/marketplaceData';
 import { compareMandiPrices, parseMandiRecord } from '../utils/marketplaceLogic';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import { MODULE_PREVIEW_LIMITS, PendingUnlockTarget, slicePreviewItems, truncatePreviewText } from '../utils/accessControl';
 
 interface MarketplaceSectionProps {
   language: AppLanguage;
@@ -26,6 +29,8 @@ interface MarketplaceSectionProps {
   onDeleteRecord: (recordId: string) => Promise<{ deletedRemote: boolean }>;
   onNavigate: (section: SectionType) => void;
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 type MarketplaceTab = 'mandi' | 'schemes' | 'msp-portals';
@@ -36,8 +41,13 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
   onSaveRecord,
   onDeleteRecord,
   onNavigate,
-  onToast
+  onToast,
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
   const [activeTab, setActiveTab] = useState<MarketplaceTab>('mandi');
   const [schemeCategory, setSchemeCategory] = useState<string>('All');
@@ -120,8 +130,20 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
     setSourceLabel(entry.sourceLabel);
   };
 
+  const openMarketUnlock = (mode: 'signin' | 'register' = 'signin') => {
+    requestUnlock(mode, {
+      type: 'section',
+      section: 'marketplace',
+      title: 'Agri Marketplace'
+    });
+  };
+
   const handleSaveMandiRate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!effectiveSignedIn) {
+      openMarketUnlock('signin');
+      return;
+    }
     if (!marketName.trim()) {
       onToast('error', 'Please enter an APMC / Mandi market name.');
       return;
@@ -169,6 +191,10 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
   };
 
   const handleDeleteMandi = async (entryId: string, label: string) => {
+    if (!effectiveSignedIn) {
+      openMarketUnlock('signin');
+      return;
+    }
     try {
       await onDeleteRecord(entryId);
       if (editingId === entryId) resetMandiForm();
@@ -256,7 +282,29 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
         {/* ============================================================ */}
         {/* TAB 1: MANDI PRICE TRACKER & MARKET COMPARISON               */}
         {/* ============================================================ */}
-        {activeTab === 'mandi' && (
+        {activeTab === 'mandi' && !effectiveSignedIn && (
+          <div className="space-y-6" data-testid="marketplace-mandi-guest-preview">
+            <div className="bg-agro-card rounded-3xl p-6 sm:p-8 border border-agro-border space-y-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
+                APMC &amp; e-NAM Mandi Comparison Preview
+              </p>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-agro-text">
+                Track Auction Rates, Market Spreads &amp; Official MSP Deltas
+              </h2>
+              <p className="text-xs sm:text-sm text-agro-muted max-w-2xl leading-relaxed">
+                Sign in to log observed APMC mandi min/modal/max prices, compare nearby markets side by side, and view real-time differentials against CACP statutory Minimum Support Prices.
+              </p>
+            </div>
+            <UnlockKnowledgePrompt
+              contextLabel="APMC Mandi Rate Logger & Market Spread Comparison"
+              testId="marketplace-mandi-unlock-prompt"
+              onLoginClick={() => openMarketUnlock('signin')}
+              onCreateAccountClick={() => openMarketUnlock('register')}
+            />
+          </div>
+        )}
+
+        {activeTab === 'mandi' && effectiveSignedIn && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={(e) => void handleSaveMandiRate(e)}
@@ -544,7 +592,11 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {visibleSchemes.map((scheme) => (
+              {slicePreviewItems(
+                visibleSchemes,
+                effectiveSignedIn,
+                MODULE_PREVIEW_LIMITS.govtSchemes
+              ).map((scheme) => (
                 <article
                   key={scheme.id}
                   className="bg-agro-card rounded-3xl p-6 border border-agro-border flex flex-col justify-between gap-4"
@@ -561,30 +613,53 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                     </h2>
                     <p className="text-xs font-semibold text-agro-gold">{scheme.ministry}</p>
                     <p className="text-xs sm:text-sm text-agro-text/90 leading-relaxed">
-                      {scheme.benefitSummary}
+                      {effectiveSignedIn
+                        ? scheme.benefitSummary
+                        : truncatePreviewText(scheme.benefitSummary, 140)}
                     </p>
-                    <div className="pt-2 border-t border-agro-border space-y-1 text-xs text-agro-muted">
-                      <p>
-                        <strong className="text-agro-text">Eligibility:</strong> {scheme.eligibility}
-                      </p>
-                      <p>
-                        <strong className="text-agro-text">Required Documents:</strong> {scheme.requiredDocuments}
-                      </p>
-                    </div>
+                    {effectiveSignedIn && (
+                      <div className="pt-2 border-t border-agro-border space-y-1 text-xs text-agro-muted">
+                        <p>
+                          <strong className="text-agro-text">Eligibility:</strong> {scheme.eligibility}
+                        </p>
+                        <p>
+                          <strong className="text-agro-text">Required Documents:</strong> {scheme.requiredDocuments}
+                        </p>
+                      </div>
+                    )}
                   </div>
 
-                  <a
-                    href={scheme.officialPortalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold transition-colors self-start"
-                  >
-                    <span>Official Portal ({scheme.officialPortalLabel})</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  {effectiveSignedIn ? (
+                    <a
+                      href={scheme.officialPortalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs font-bold transition-colors self-start"
+                    >
+                      <span>Official Portal ({scheme.officialPortalLabel})</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openMarketUnlock('signin')}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-agro-surface hover:bg-agro-hover text-agro-gold border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors self-start cursor-pointer"
+                    >
+                      <span>Login for Eligibility &amp; Application Links</span>
+                    </button>
+                  )}
                 </article>
               ))}
             </div>
+
+            {!effectiveSignedIn && (
+              <UnlockKnowledgePrompt
+                contextLabel={`All ${VERIFIED_GOVT_SCHEMES.length} Verified Government Schemes, Eligibility & Official Portals`}
+                testId="marketplace-schemes-unlock-prompt"
+                onLoginClick={() => openMarketUnlock('signin')}
+                onCreateAccountClick={() => openMarketUnlock('register')}
+              />
+            )}
           </div>
         )}
 
@@ -615,7 +690,11 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {OFFICIAL_MSP_BENCHMARKS.map((m) => (
+                  {slicePreviewItems(
+                    OFFICIAL_MSP_BENCHMARKS,
+                    effectiveSignedIn,
+                    MODULE_PREVIEW_LIMITS.mspBenchmarks
+                  ).map((m) => (
                     <tr key={m.id} className="border-t border-agro-border bg-agro-card even:bg-agro-surface">
                       <td className="p-3.5 font-bold text-agro-text">{m.crop}</td>
                       <td className="p-3.5 text-agro-muted">{m.season}</td>
@@ -630,31 +709,40 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
               </table>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {VERIFIED_MARKET_PORTALS.map((portal) => (
-                <article
-                  key={portal.id}
-                  className="bg-agro-card rounded-2xl p-5 border border-agro-border flex flex-col justify-between gap-4"
-                >
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-agro-gold">
-                      {portal.source} · {portal.publishedDate}
-                    </p>
-                    <h3 className="font-display text-lg font-bold text-agro-text">{portal.title}</h3>
-                    <p className="text-xs text-agro-muted leading-relaxed">{portal.summary}</p>
-                  </div>
-                  <a
-                    href={portal.portalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-agro-gold hover:underline"
+            {effectiveSignedIn ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {VERIFIED_MARKET_PORTALS.map((portal) => (
+                  <article
+                    key={portal.id}
+                    className="bg-agro-card rounded-2xl p-5 border border-agro-border flex flex-col justify-between gap-4"
                   >
-                    <span>Open Official Market Feed</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </article>
-              ))}
-            </div>
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-agro-gold">
+                        {portal.source} · {portal.publishedDate}
+                      </p>
+                      <h3 className="font-display text-lg font-bold text-agro-text">{portal.title}</h3>
+                      <p className="text-xs text-agro-muted leading-relaxed">{portal.summary}</p>
+                    </div>
+                    <a
+                      href={portal.portalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-agro-gold hover:underline"
+                    >
+                      <span>Open Official Market Feed</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <UnlockKnowledgePrompt
+                contextLabel={`Full ${OFFICIAL_MSP_BENCHMARKS.length}-Crop CACP MSP Schedule & Official Govt Market Portals`}
+                testId="marketplace-msp-unlock-prompt"
+                onLoginClick={() => openMarketUnlock('signin')}
+                onCreateAccountClick={() => openMarketUnlock('register')}
+              />
+            )}
           </div>
         )}
       </div>

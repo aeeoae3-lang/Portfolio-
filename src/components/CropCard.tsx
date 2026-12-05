@@ -182,7 +182,7 @@ export const CropCard: React.FC<CropCardProps> = ({
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-agro-surface hover:bg-agro-gold text-agro-text hover:text-agro-bg border border-agro-border hover:border-agro-gold text-xs sm:text-sm font-bold transition-all cursor-pointer"
           >
             {isSignedIn ? <Eye className="w-4 h-4" /> : <Lock className="w-3.5 h-3.5 text-agro-gold" />}
-            <span>{isSignedIn ? 'View Details' : 'View Details'}</span>
+            <span>{isSignedIn ? 'View Details' : 'Preview & Unlock'}</span>
           </button>
 
           {onToggleBookmark && (

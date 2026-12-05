@@ -241,35 +241,60 @@ function countUploadedImages(crop: Crop): number {
   return count;
 }
 
+function pickNonEmptyField(primary?: string, fallback?: string): string | undefined {
+  if (typeof primary === 'string' && primary.trim().length > 0) {
+    return primary;
+  }
+  if (typeof fallback === 'string' && fallback.trim().length > 0) {
+    return fallback;
+  }
+  return primary ?? fallback;
+}
+
+function pickFullDescription(currentDesc?: string, seedDesc?: string): string {
+  const cur = typeof currentDesc === 'string' ? currentDesc.trim() : '';
+  const seed = typeof seedDesc === 'string' ? seedDesc.trim() : '';
+  if (!cur) return seedDesc || '';
+  if (cur.endsWith('...') && seed.length > cur.length && !seed.endsWith('...')) {
+    return seedDesc!;
+  }
+  return currentDesc!;
+}
+
 function mergeMissingCropFields(current: Crop, seed: Crop): Crop {
   return {
     ...seed,
     ...current,
-    imageUrl: current.imageUrl || seed.imageUrl,
-    seedImageUrl: current.seedImageUrl || seed.seedImageUrl,
-    floweringImageUrl: current.floweringImageUrl || seed.floweringImageUrl,
-    matureImageUrl: current.matureImageUrl || seed.matureImageUrl,
-    seedName: current.seedName || seed.seedName,
-    seedCaption: current.seedCaption || seed.seedCaption,
-    floweringCaption: current.floweringCaption || seed.floweringCaption,
-    matureCaption: current.matureCaption || seed.matureCaption,
-    origin: current.origin || seed.origin,
-    climate: current.climate || seed.climate,
-    landPreparation: current.landPreparation || seed.landPreparation,
-    seedRate: current.seedRate || seed.seedRate,
-    seedTreatment: current.seedTreatment || seed.seedTreatment,
-    spacing: current.spacing || seed.spacing,
-    sowingTime: current.sowingTime || seed.sowingTime,
-    sowingMethod: current.sowingMethod || seed.sowingMethod,
-    fertilizerRequirements: current.fertilizerRequirements || seed.fertilizerRequirements,
-    irrigation: current.irrigation || seed.irrigation,
-    weedManagement: current.weedManagement || seed.weedManagement,
-    majorPests: current.majorPests || seed.majorPests,
-    majorDiseases: current.majorDiseases || seed.majorDiseases,
-    harvesting: current.harvesting || seed.harvesting,
-    yield: current.yield || seed.yield,
-    uses: current.uses || seed.uses,
-    importantVarieties: current.importantVarieties || seed.importantVarieties
+    description: pickFullDescription(current.description, seed.description),
+    imageUrl: pickNonEmptyField(current.imageUrl, seed.imageUrl) || seed.imageUrl,
+    seedImageUrl: pickNonEmptyField(current.seedImageUrl, seed.seedImageUrl),
+    floweringImageUrl: pickNonEmptyField(current.floweringImageUrl, seed.floweringImageUrl),
+    matureImageUrl: pickNonEmptyField(current.matureImageUrl, seed.matureImageUrl),
+    seedName: pickNonEmptyField(current.seedName, seed.seedName),
+    seedCaption: pickNonEmptyField(current.seedCaption, seed.seedCaption),
+    floweringCaption: pickNonEmptyField(current.floweringCaption, seed.floweringCaption),
+    matureCaption: pickNonEmptyField(current.matureCaption, seed.matureCaption),
+    season: pickNonEmptyField(current.season, seed.season),
+    soilType: pickNonEmptyField(current.soilType, seed.soilType),
+    waterRequirement: pickNonEmptyField(current.waterRequirement, seed.waterRequirement),
+    growthDuration: pickNonEmptyField(current.growthDuration, seed.growthDuration),
+    origin: pickNonEmptyField(current.origin, seed.origin),
+    climate: pickNonEmptyField(current.climate, seed.climate),
+    landPreparation: pickNonEmptyField(current.landPreparation, seed.landPreparation),
+    seedRate: pickNonEmptyField(current.seedRate, seed.seedRate),
+    seedTreatment: pickNonEmptyField(current.seedTreatment, seed.seedTreatment),
+    spacing: pickNonEmptyField(current.spacing, seed.spacing),
+    sowingTime: pickNonEmptyField(current.sowingTime, seed.sowingTime),
+    sowingMethod: pickNonEmptyField(current.sowingMethod, seed.sowingMethod),
+    fertilizerRequirements: pickNonEmptyField(current.fertilizerRequirements, seed.fertilizerRequirements),
+    irrigation: pickNonEmptyField(current.irrigation, seed.irrigation),
+    weedManagement: pickNonEmptyField(current.weedManagement, seed.weedManagement),
+    majorPests: pickNonEmptyField(current.majorPests, seed.majorPests),
+    majorDiseases: pickNonEmptyField(current.majorDiseases, seed.majorDiseases),
+    harvesting: pickNonEmptyField(current.harvesting, seed.harvesting),
+    yield: pickNonEmptyField(current.yield, seed.yield),
+    uses: pickNonEmptyField(current.uses, seed.uses),
+    importantVarieties: pickNonEmptyField(current.importantVarieties, seed.importantVarieties)
   };
 }
 
@@ -307,7 +332,7 @@ export function mergeAndNormalizeCrops(existingCrops: Crop[], seedCrops: Crop[])
       const seedTs = parseTimestampMs(normalizedSeed.updatedAt);
       const currentTs = parseTimestampMs(current.updatedAt);
       if (seedTs > currentTs) {
-        byId.set(seed.id, normalizedSeed);
+        byId.set(seed.id, mergeMissingCropFields(normalizedSeed, current));
         if (seedScopedKey) existingScopedNames.add(seedScopedKey);
       } else if (seedTs === currentTs && countUploadedImages(normalizedSeed) > countUploadedImages(current)) {
         const merged = mergeMissingCropFields(current, normalizedSeed);

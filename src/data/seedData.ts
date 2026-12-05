@@ -1,7 +1,8 @@
 import type { Crop, Pest, Disease, FarmingTip } from '../types/index.ts';
 import { EXISTING_SPICE_ENRICHMENTS, SPICE_CONDIMENT_CROPS } from './spicesData.ts';
+import { CORE_CROP_ENRICHMENTS } from './coreCropEnrichments.ts';
 
-export const INITIAL_CROPS: Crop[] = [
+const BASE_INITIAL_CROPS: Crop[] = [
   // 1. CEREALS
   {
     id: 'crop-1',
@@ -899,6 +900,11 @@ export const INITIAL_CROPS: Crop[] = [
     featured: false
   }
 ];
+
+export const INITIAL_CROPS: Crop[] = BASE_INITIAL_CROPS.map((crop) => {
+  const enrichment = CORE_CROP_ENRICHMENTS[crop.id];
+  return enrichment ? { ...enrichment, ...crop } : crop;
+});
 
 export const INITIAL_PESTS: Pest[] = [
   {

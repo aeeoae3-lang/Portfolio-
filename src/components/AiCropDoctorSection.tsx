@@ -28,6 +28,9 @@ import { AppLanguage, SUPPORTED_LANGUAGES, getTranslations } from '../utils/i18n
 import { compressImageFile, formatFileSize, validateImageFile } from '../utils/imageUtils';
 import { analyzeCropPhotoWithDoctor, fetchAiServiceStatus } from '../services/aiService';
 import { BrandLogo } from './BrandLogo';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import type { PendingUnlockTarget } from '../utils/accessControl';
 
 interface AiCropDoctorSectionProps {
   crops: Crop[];
@@ -35,6 +38,8 @@ interface AiCropDoctorSectionProps {
   onChangeLanguage: (lang: AppLanguage) => void;
   onSelectCrop: (crop: Crop) => void;
   onNavigate: (section: SectionType) => void;
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
@@ -42,8 +47,13 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
   language,
   onChangeLanguage,
   onSelectCrop,
-  onNavigate
+  onNavigate,
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
   const [mode, setMode] = useState<CropIntelligenceMode>('disease');
   const [selectedImageUrl, setSelectedImageUrl] = useState<string>('');
@@ -105,6 +115,7 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    if (!effectiveSignedIn) return;
     let mounted = true;
     fetchAiServiceStatus().then((status) => {
       if (mounted && status) setAiStatus(status);
@@ -113,7 +124,7 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
       mounted = false;
       abortControllerRef.current?.abort();
     };
-  }, []);
+  }, [effectiveSignedIn]);
 
   const processSelectedFile = async (file: File) => {
     setErrorMsg(null);
@@ -157,6 +168,14 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
 
   const handleAnalyzePhoto = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!effectiveSignedIn) {
+      requestUnlock('signin', {
+        type: 'section',
+        section: 'crop-doctor',
+        title: activeModeSpec.label
+      });
+      return;
+    }
     if ((!selectedImageUrl && !canSubmitWithoutPhoto) || isAnalyzing) return;
 
     setErrorMsg(null);
@@ -319,7 +338,58 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
           })}
         </div>
 
-        {/* Two-Column Workspace: Left Upload/Capture Form + Right Structured Report */}
+        {/* Guest Preview vs Full AI Screening Workspace */}
+        {!effectiveSignedIn ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start" data-testid="crop-doctor-guest-preview">
+            <div className="lg:col-span-5 bg-agro-card rounded-3xl border border-agro-border p-5 sm:p-6 space-y-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-agro-gold">
+                  Active Screening Mode Preview
+                </p>
+                <h2 className="font-display text-xl font-bold text-agro-text mt-1">
+                  {activeModeSpec.label}
+                </h2>
+                <p className="text-xs sm:text-sm text-agro-muted mt-1 leading-relaxed">
+                  {activeModeSpec.hint}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 text-xs">
+                <div className="p-3 rounded-2xl bg-agro-surface border border-agro-border">
+                  <p className="font-bold text-agro-gold">1. Visual &amp; Field Input</p>
+                  <p className="text-agro-muted mt-0.5">Upload foliar lesions, insect damage, or weed specimens with optional crop context.</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-agro-surface border border-agro-border">
+                  <p className="font-bold text-agro-gold">2. Grounded AgroVya Matching</p>
+                  <p className="text-agro-muted mt-0.5">Cross-references visible symptoms with verified AgroVya pest, disease, and crop profiles.</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-agro-surface border border-agro-border">
+                  <p className="font-bold text-agro-gold">3. IPM &amp; Preventive Guidance</p>
+                  <p className="text-agro-muted mt-0.5">Structured causes, management actions, and preventive measures in English, हिंदी, or मराठी.</p>
+                </div>
+              </div>
+            </div>
+            <div className="lg:col-span-7">
+              <UnlockKnowledgePrompt
+                contextLabel={`Crop Intelligence · ${activeModeSpec.label}`}
+                testId="crop-doctor-unlock-prompt"
+                onLoginClick={() =>
+                  requestUnlock('signin', {
+                    type: 'section',
+                    section: 'crop-doctor',
+                    title: activeModeSpec.label
+                  })
+                }
+                onCreateAccountClick={() =>
+                  requestUnlock('register', {
+                    type: 'section',
+                    section: 'crop-doctor',
+                    title: activeModeSpec.label
+                  })
+                }
+              />
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left: Photo Capture & Context Form */}
           <form
@@ -742,6 +812,7 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
             )}
           </div>
         </div>
+        )}
       </div>
     </section>
   );

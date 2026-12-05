@@ -374,4 +374,48 @@ test('Spices and Condiments: every referenced local stage image asset exists on 
   }
 });
 
+test('mergeAndNormalizeCrops: heals truncated previews and preserves full agronomic fields even when incomplete remote doc has newer timestamp', () => {
+  const fullWheat = INITIAL_CROPS.find(c => c.id === 'crop-1');
+  assert.ok(fullWheat);
+
+  const staleIncompleteFirestoreWheat = {
+    id: 'crop-1',
+    commonName: 'Wheat',
+    scientificName: 'Triticum aestivum',
+    family: 'Poaceae',
+    cropCategory: 'Cereals',
+    colour: 'Golden Amber',
+    shape: 'Oval',
+    size: '6mm',
+    description: 'Wheat is a primary rabi cereal crop...',
+    imageUrl: 'https://example.com/wheat.jpg',
+    updatedAt: '2099-01-01T00:00:00.000Z'
+  } as unknown as Crop;
+
+  // Even if incomplete doc is newer or merged against full INITIAL_CROPS, all 17 agronomic fields and full description must be healed
+  const merged = mergeAndNormalizeCrops([staleIncompleteFirestoreWheat], INITIAL_CROPS);
+  const healedWheat = merged.find(c => c.id === 'crop-1');
+  assert.ok(healedWheat);
+  assert.equal(healedWheat.description, fullWheat.description);
+  assert.equal(healedWheat.origin, fullWheat.origin);
+  assert.equal(healedWheat.seedRate, fullWheat.seedRate);
+  assert.equal(healedWheat.fertilizerRequirements, fullWheat.fertilizerRequirements);
+  assert.equal(healedWheat.importantVarieties, fullWheat.importantVarieties);
+  assert.equal(healedWheat.harvesting, fullWheat.harvesting);
+  assert.equal(healedWheat.yield, fullWheat.yield);
+
+  // When full crop merges against a newer timestamped stripped preview in prev, full agronomic fields must survive
+  const strippedNewerPreview = {
+    ...staleIncompleteFirestoreWheat,
+    description: `${fullWheat.description.slice(0, 120)}...`,
+    updatedAt: '2099-02-01T00:00:00.000Z'
+  } as unknown as Crop;
+  const mergedWithNewerPreview = mergeAndNormalizeCrops([fullWheat], [strippedNewerPreview]);
+  const preservedWheat = mergedWithNewerPreview.find(c => c.id === 'crop-1');
+  assert.ok(preservedWheat);
+  assert.equal(preservedWheat.description, fullWheat.description);
+  assert.equal(preservedWheat.importantVarieties, fullWheat.importantVarieties);
+  assert.equal(preservedWheat.fertilizerRequirements, fullWheat.fertilizerRequirements);
+});
+
 

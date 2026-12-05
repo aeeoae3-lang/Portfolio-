@@ -1,8 +1,10 @@
-import { initializeApp, getApps } from 'firebase/app';
+import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
-  setPersistence,
+  initializeAuth,
+  indexedDBLocalPersistence,
   browserLocalPersistence,
+  browserPopupRedirectResolver,
   signInWithPopup,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
@@ -11,7 +13,8 @@ import {
   sendEmailVerification,
   updateProfile,
   onAuthStateChanged,
-  User,
+  type Auth,
+  type User,
   signOut
 } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
@@ -25,13 +28,20 @@ export const OWNER_EMAILS: readonly string[] = [
 ];
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-export const auth = getAuth(app);
-export const db = getFirestore(app, (firebaseConfig as any).firestoreDatabaseId); /* CRITICAL: The app will break without this line */
 
-// Persist login seamlessly across browser restarts
-setPersistence(auth, browserLocalPersistence).catch(() => {
-  // Ignore persistence configuration errors in restricted private browsing modes
-});
+function initFirebaseAuth(firebaseApp: FirebaseApp): Auth {
+  try {
+    return initializeAuth(firebaseApp, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver
+    });
+  } catch {
+    return getAuth(firebaseApp);
+  }
+}
+
+export const auth = initFirebaseAuth(app);
+export const db = getFirestore(app, (firebaseConfig as any).firestoreDatabaseId); /* CRITICAL: The app will break without this line */
 
 // Standard public / Farmer / Agriculture Student / Owner Firebase Google sign-in provider
 const baseProvider = new GoogleAuthProvider();
@@ -198,10 +208,22 @@ export const resetUserPassword = async (email: string): Promise<void> => {
   }
 };
 
-export const getFirebaseIdToken = async (forceRefresh: boolean = false): Promise<string | null> => {
-  if (!auth.currentUser) return null;
+export const getFirebaseIdToken = async (
+  forceRefresh: boolean = false,
+  userOverride?: User | null
+): Promise<string | null> => {
+  let targetUser = userOverride ?? auth.currentUser;
+  if (!targetUser) {
+    try {
+      await auth.authStateReady();
+    } catch {
+      // ignore authStateReady errors
+    }
+    targetUser = auth.currentUser;
+  }
+  if (!targetUser) return null;
   try {
-    return await auth.currentUser.getIdToken(forceRefresh);
+    return await targetUser.getIdToken(forceRefresh);
   } catch {
     return null;
   }

@@ -15,7 +15,8 @@ import {
   Camera,
   Bookmark,
   BookOpen,
-  Calendar
+  Calendar,
+  Loader2
 } from 'lucide-react';
 import { Crop, CropPhoto, HorticultureCropProfile } from '../types';
 import { resolveCropCategory, resolveVegetableSubcategory } from '../utils/cropCategories';
@@ -26,7 +27,12 @@ import {
   isUsableStageImageUrl
 } from '../utils/horticultureStageCore';
 import { resolveStudentCropRow } from '../utils/studentAgronomy';
-import { hasFullCropDetails, PendingUnlockTarget } from '../utils/accessControl';
+import {
+  CatalogAccessTier,
+  canDisplayUnlockedCropModal,
+  hasFullCropDetails,
+  PendingUnlockTarget
+} from '../utils/accessControl';
 import { CropGallerySection } from './CropGallerySection';
 import { HorticultureGrowthStagesSection } from './HorticultureGrowthStagesSection';
 import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
@@ -40,6 +46,8 @@ interface CropDetailModalProps {
   onZoom?: (crop: Crop, photoIndex?: number) => void;
   isOwner: boolean;
   isSignedIn?: boolean;
+  isHydrating?: boolean;
+  catalogAccessTier?: CatalogAccessTier;
   isBookmarked?: boolean;
   onToggleBookmark?: (crop: Crop) => void;
   onEdit?: (crop: Crop) => void;
@@ -65,6 +73,8 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
   onZoom,
   isOwner,
   isSignedIn = false,
+  isHydrating = false,
+  catalogAccessTier,
   isBookmarked = false,
   onToggleBookmark,
   onEdit,
@@ -83,7 +93,11 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
 
   if (!crop) return null;
 
-  const canViewFull = hasFullCropDetails(crop, isSignedIn);
+  const canViewFull = canDisplayUnlockedCropModal({
+    crop,
+    isSignedIn,
+    catalogAccessTier: catalogAccessTier ?? (hasFullCropDetails(crop, isSignedIn) ? 'full' : 'public')
+  });
   const category = resolveCropCategory(crop);
   const isFruitOrVeg = isFruitOrVegetableCategory(category);
   const vegetableSubcategory = category === 'Vegetables' ? resolveVegetableSubcategory(crop) : null;
@@ -265,12 +279,26 @@ export const CropDetailModal: React.FC<CropDetailModalProps> = ({
                 </p>
               </div>
 
-              <UnlockKnowledgePrompt
-                contextLabel={`${crop.commonName} · Full Cultivation & Agronomy`}
-                testId="crop-modal-unlock-prompt"
-                onLoginClick={() => onRequestUnlock?.('signin', unlockTarget)}
-                onCreateAccountClick={() => onRequestUnlock?.('register', unlockTarget)}
-              />
+              {isSignedIn ? (
+                <div
+                  data-testid="crop-modal-hydrating"
+                  className="p-6 rounded-2xl bg-agro-surface border border-agro-gold/40 flex items-center justify-center gap-3 text-sm font-semibold text-agro-gold"
+                >
+                  <Loader2 className="w-5 h-5 animate-spin shrink-0" />
+                  <span>
+                    {isHydrating
+                      ? `Loading complete crop information for ${crop.commonName}...`
+                      : `Unlocking full agronomic guide for ${crop.commonName}...`}
+                  </span>
+                </div>
+              ) : (
+                <UnlockKnowledgePrompt
+                  contextLabel={`${crop.commonName} · Full Cultivation & Agronomy`}
+                  testId="crop-modal-unlock-prompt"
+                  onLoginClick={() => onRequestUnlock?.('signin', unlockTarget)}
+                  onCreateAccountClick={() => onRequestUnlock?.('register', unlockTarget)}
+                />
+              )}
             </>
           ) : (
             <>

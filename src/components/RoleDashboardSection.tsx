@@ -65,6 +65,9 @@ import { DEFAULT_CROP_FALLBACK_IMAGE, resolveCropCardImageSrc } from '../utils/c
 import { CALCULATOR_CATEGORIES } from '../utils/farmerCalculators';
 import type { CalculatorCategoryId } from '../utils/farmerCalculatorI18n';
 import { BrandLogo } from './BrandLogo';
+import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import type { PendingUnlockTarget } from '../utils/accessControl';
 
 interface RoleDashboardSectionProps {
   language: AppLanguage;
@@ -80,6 +83,8 @@ interface RoleDashboardSectionProps {
   onSelectCrop: (crop: Crop) => void;
   onChangeStudyRole?: (role: UserRole) => void;
   onOpenCalculatorCategory?: (category: CalculatorCategoryId) => void;
+  isSignedIn?: boolean;
+  onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
 
 type DashboardPersona = 'farmer' | 'student' | 'researcher';
@@ -97,8 +102,13 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
   onNavigate,
   onSelectCrop,
   onChangeStudyRole,
-  onOpenCalculatorCategory
+  onOpenCalculatorCategory,
+  isSignedIn,
+  onRequestUnlock
 }) => {
+  const authCtx = useAuthAccess();
+  const effectiveSignedIn = isSignedIn ?? (Boolean(user) || authCtx.isAuthenticated);
+  const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
 
   const initialPersona: DashboardPersona =
@@ -139,8 +149,12 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
   };
 
   useEffect(() => {
+    if (!effectiveSignedIn) {
+      setWeatherLoading(false);
+      return;
+    }
     loadQuickWeather();
-  }, []);
+  }, [effectiveSignedIn]);
 
   const farmSummary = useMemo(() => summarizeFarmRecords(farmRecords), [farmRecords]);
   const mandiEntries = useMemo(
@@ -522,8 +536,30 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
           </div>
         </div>
 
-        {/* 4. Responsive Visual Analytics & Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch" data-testid="dashboard-analytics-row">
+        {/* 4-7. Authenticated Workspace Analytics, Notifications, Role Records & Seasonal Tools */}
+        {!effectiveSignedIn ? (
+          <UnlockKnowledgePrompt
+            contextLabel="Personalized Role Workspace, Live Microclimate Chart & Field Records"
+            testId="dashboard-unlock-prompt"
+            onLoginClick={() =>
+              requestUnlock('signin', {
+                type: 'section',
+                section: 'dashboard',
+                title: 'Role Workspace Dashboard'
+              })
+            }
+            onCreateAccountClick={() =>
+              requestUnlock('register', {
+                type: 'section',
+                section: 'dashboard',
+                title: 'Role Workspace Dashboard'
+              })
+            }
+          />
+        ) : (
+          <>
+            {/* 4. Responsive Visual Analytics & Charts Row */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch" data-testid="dashboard-analytics-row">
           {/* Analytics Chart 1: 5-Day Live Weather & Rainfall Forecast */}
           <div className="lg:col-span-7 agro-glass-panel rounded-3xl p-6 flex flex-col justify-between space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1473,6 +1509,8 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
             </div>
           </div>
         </div>
+          </>
+        )}
       </div>
     </section>
   );
