@@ -2996,7 +2996,6 @@ export default function App() {
         {currentSection === 'about' && (
           <AboutSection
             isOwner={isOwner}
-            currentUserEmail={user?.email}
             onOpenFirestoreModal={() => setIsFirestoreModalOpen(true)}
             onOpenLegal={(tab) => setLegalTab(tab)}
           />

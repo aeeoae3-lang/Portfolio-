@@ -2,7 +2,7 @@ import React from 'react';
 
 export const AGROVYA_LOGO_SRC = '/agrovya-logo.webp';
 
-export type BrandLogoSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type BrandLogoSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'header';
 
 interface BrandLogoProps {
   size?: BrandLogoSize;
@@ -16,7 +16,8 @@ const SIZE_CLASSES: Record<BrandLogoSize, string> = {
   sm: 'w-7 h-7',
   md: 'w-9 h-9 sm:w-10 sm:h-10',
   lg: 'w-12 h-12',
-  xl: 'w-14 h-14 sm:w-16 sm:h-16'
+  xl: 'w-14 h-14 sm:w-16 sm:h-16',
+  header: 'w-[46px] h-[46px] sm:w-12 sm:h-12 xl:w-[52px] xl:h-[52px]'
 };
 
 const PIXEL_SIZES: Record<BrandLogoSize, number> = {
@@ -24,7 +25,8 @@ const PIXEL_SIZES: Record<BrandLogoSize, number> = {
   sm: 28,
   md: 40,
   lg: 48,
-  xl: 64
+  xl: 64,
+  header: 52
 };
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({

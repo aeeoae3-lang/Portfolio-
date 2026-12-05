@@ -83,20 +83,23 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-agro-surface/85 backdrop-blur-xl text-agro-text border-b border-white/10 shadow-md">
       <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6">
-        <div className="flex items-center justify-between h-16 sm:h-[70px] gap-2 lg:gap-3">
-          {/* Zone 1: Clean Agrovya Brand Wordmark */}
+        <div className="flex items-center justify-between h-[68px] sm:h-[74px] xl:h-[78px] gap-2 lg:gap-3">
+          {/* Zone 1: Prominent AgroVya Brand Logo & Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('home')}
             data-testid="header-brand-btn"
-            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden rounded-xl"
+            className="inline-flex items-center gap-2.5 sm:gap-3 xl:gap-3.5 cursor-pointer group min-w-0 text-left shrink-0 focus:outline-hidden rounded-xl py-1"
           >
             <BrandLogo
-              size="md"
+              size="header"
               alt="AgroVya official brand logo"
-              className="transition-transform group-hover:scale-105"
+              className="transition-transform group-hover:scale-105 shadow-xs"
             />
-            <span className="text-lg sm:text-xl xl:text-2xl font-display font-bold tracking-tight text-agro-text whitespace-nowrap shrink-0 leading-none">
+            <span
+              data-testid="header-brand-wordmark"
+              className="text-[22px] sm:text-[26px] xl:text-[30px] min-[1360px]:text-[32px] font-display font-bold tracking-[-0.015em] text-agro-text whitespace-nowrap shrink-0 leading-none"
+            >
               Agro<span className="text-agro-gold">Vya</span>
             </span>
           </button>
