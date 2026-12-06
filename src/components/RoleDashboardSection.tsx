@@ -16,6 +16,7 @@ import {
   FileSpreadsheet,
   FlaskConical,
   GraduationCap,
+  Home,
   Landmark,
   Layers,
   Microscope,
@@ -68,6 +69,7 @@ import { BrandLogo } from './BrandLogo';
 import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 import { useAuthAccess } from '../context/AuthAccessContext';
 import type { PendingUnlockTarget } from '../utils/accessControl';
+import { ALL_ROLE_DASHBOARDS, getDashboardSectionForPersona } from '../utils/dashboardConfig';
 
 interface RoleDashboardSectionProps {
   language: AppLanguage;
@@ -235,6 +237,7 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
     if (user && !isOwner && onChangeStudyRole && userProfile?.role !== persona) {
       onChangeStudyRole(persona);
     }
+    onNavigate(getDashboardSectionForPersona(persona));
   };
 
   // Weather chart geometry calculation
@@ -360,40 +363,117 @@ export const RoleDashboardSection: React.FC<RoleDashboardSectionProps> = ({
             </p>
           </div>
 
-          <div
-            className="grid grid-cols-3 sm:inline-flex items-center gap-1 sm:gap-1.5 p-1.5 bg-agro-bg rounded-2xl border border-agro-border w-full sm:w-auto self-start lg:self-auto shrink-0"
-            role="tablist"
-            aria-label="Dashboard Role View"
-          >
-            {(
-              [
-                { id: 'farmer', label: t.auth.farmerRole, icon: Tractor },
-                { id: 'student', label: t.auth.studentRole, icon: GraduationCap },
-                { id: 'researcher', label: t.auth.researcherRole, icon: Microscope }
-              ] as const
-            ).map((tab) => {
-              const Icon = tab.icon;
-              const active = activePersona === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => handlePersonaSelect(tab.id)}
-                  data-testid={`dashboard-role-tab-${tab.id}`}
-                  className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
-                    active
-                      ? 'bg-agro-gold text-agro-bg font-bold shadow-sm'
-                      : 'text-agro-muted hover:text-agro-text hover:bg-agro-hover'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
+          <div className="flex flex-col items-stretch sm:items-end gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              data-testid="dashboard-back-home-btn"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-agro-surface hover:bg-agro-hover border border-agro-border hover:border-agro-gold/60 text-xs font-bold text-agro-text transition-colors cursor-pointer self-start sm:self-end"
+            >
+              <Home className="w-3.5 h-3.5 text-agro-gold" />
+              <span>Back to Home</span>
+            </button>
+
+            <div
+              className="grid grid-cols-3 sm:inline-flex items-center gap-1 sm:gap-1.5 p-1.5 bg-agro-bg rounded-2xl border border-agro-border w-full sm:w-auto self-start lg:self-auto shrink-0"
+              role="navigation"
+              aria-label="Dedicated Role Dashboards"
+            >
+              {(
+                [
+                  { id: 'farmer', mobileLabel: t.auth.farmerRole, label: `${t.auth.farmerRole} Dashboard`, icon: Tractor },
+                  { id: 'student', mobileLabel: t.auth.studentRole, label: `${t.auth.studentRole} Dashboard`, icon: GraduationCap },
+                  { id: 'researcher', mobileLabel: t.auth.researcherRole, label: `${t.auth.researcherRole} Dashboard`, icon: Microscope }
+                ] as const
+              ).map((tab) => {
+                const Icon = tab.icon;
+                const active = activePersona === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-label={tab.label}
+                    onClick={() => handlePersonaSelect(tab.id)}
+                    data-testid={`dashboard-role-tab-${tab.id}`}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-200 cursor-pointer ${
+                      active
+                        ? 'bg-agro-gold text-agro-bg font-bold shadow-sm'
+                        : 'text-agro-muted hover:text-agro-text hover:bg-agro-hover'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <span className="sm:hidden">{tab.mobileLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+        </div>
+
+        {/* 1b. Dedicated Role Dashboard Selector Cards */}
+        <div
+          className="grid grid-cols-1 md:grid-cols-3 gap-4"
+          data-testid="role-dashboard-hub-cards"
+        >
+          {ALL_ROLE_DASHBOARDS.map((dash) => {
+            const RoleIcon =
+              dash.role === 'farmer'
+                ? Tractor
+                : dash.role === 'student'
+                  ? GraduationCap
+                  : Microscope;
+            const isPreferred = activePersona === dash.role;
+
+            return (
+              <button
+                key={dash.id}
+                type="button"
+                onClick={() => onNavigate(dash.id)}
+                data-testid={`hub-card-${dash.id}`}
+                className={`group text-left agro-glass-panel-soft agro-glass-widget-interactive rounded-2xl p-5 flex flex-col justify-between gap-4 border transition-all cursor-pointer ${
+                  isPreferred
+                    ? 'border-agro-gold/75 ring-1 ring-agro-gold/30'
+                    : 'border-agro-border hover:border-agro-gold/70'
+                }`}
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="w-10 h-10 rounded-xl bg-agro-surface border border-agro-border group-hover:border-agro-gold/60 flex items-center justify-center shrink-0">
+                      <RoleIcon className="w-5 h-5 text-agro-gold" />
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-agro-surface border border-agro-border text-[11px] font-bold text-agro-gold uppercase tracking-wider">
+                      {dash.cards.length} Modules
+                    </span>
+                  </div>
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-agro-text group-hover:text-agro-gold transition-colors">
+                    {dash.title}
+                  </h2>
+                  <p className="text-xs text-agro-muted leading-relaxed line-clamp-2">
+                    {dash.subtitle}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {dash.cards.slice(0, 3).map((previewCard) => (
+                      <span
+                        key={previewCard.id}
+                        className="px-2 py-0.5 rounded-md bg-agro-surface/90 border border-agro-border text-[11px] font-medium text-agro-text/90"
+                      >
+                        {previewCard.title}
+                      </span>
+                    ))}
+                    <span className="px-2 py-0.5 rounded-md bg-agro-surface/90 border border-agro-border text-[11px] font-semibold text-agro-gold">
+                      +{dash.cards.length - 3} more
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-agro-border/80 flex items-center justify-between text-xs sm:text-sm font-bold text-agro-gold">
+                  <span>Open {dash.title}</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* 2. Role-Adaptive Summary KPI Cards */}

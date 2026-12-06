@@ -170,6 +170,12 @@ import { AgrovyaAiAssistantSection } from './components/AgrovyaAiAssistantSectio
 import { AiCropDoctorSection } from './components/AiCropDoctorSection';
 import { FarmerCalculatorHub } from './components/FarmerCalculatorHub';
 import { RoleDashboardSection } from './components/RoleDashboardSection';
+import { RoleWorkspacePage } from './components/RoleWorkspacePage';
+import {
+  DashboardFeatureTarget,
+  getDashboardDefinition,
+  isDashboardSection
+} from './utils/dashboardConfig';
 import { SmartFarmingHub } from './components/SmartFarmingHub';
 import { SoilHealthHub } from './components/SoilHealthHub';
 import { MarketplaceSection } from './components/MarketplaceSection';
@@ -263,6 +269,12 @@ export default function App() {
 
   // Navigation State (Hydrated from History / URL)
   const [currentSection, setCurrentSection] = useState<SectionType>(initialNav.section);
+  const [activeSubTab, setActiveSubTab] = useState<string | null>(initialNav.tab);
+  const [lastDashboardSection, setLastDashboardSection] = useState<SectionType>(
+    initialNav.section === 'dashboard' || isDashboardSection(initialNav.section)
+      ? initialNav.section
+      : 'dashboard'
+  );
 
   const deletedCropIdsRef = React.useRef<Set<string>>(loadDeletedIdSet(DELETED_CROPS_KEY));
   const deletedPestIdsRef = React.useRef<Set<string>>(loadDeletedIdSet(DELETED_PESTS_KEY));
@@ -403,6 +415,9 @@ export default function App() {
     const sectionTitles: Record<SectionType, string> = {
       home: baseTitle,
       dashboard: `Role Dashboard | ${baseTitle}`,
+      'farmer-dashboard': `Farmer Dashboard | ${baseTitle}`,
+      'student-dashboard': `Student Dashboard | ${baseTitle}`,
+      'researcher-dashboard': `Researcher Dashboard | ${baseTitle}`,
       'smart-farming': `Smart Farming Hub | ${baseTitle}`,
       'soil-health': `Soil Health Hub | ${baseTitle}`,
       marketplace: `Agri Marketplace | ${baseTitle}`,
@@ -427,6 +442,12 @@ export default function App() {
     const sectionDescriptions: Record<SectionType, string> = {
       home: baseDescription,
       dashboard: 'Access personalized AgroVya tools, saved crops, and field intelligence.',
+      'farmer-dashboard':
+        'Dedicated Farmer Dashboard with AI Crop Doctor, seasonal Kharif/Rabi/Zaid crops, fertilizer and irrigation calculators, weather alerts, and modern practices.',
+      'student-dashboard':
+        'Dedicated Student Dashboard with Crop Library, agriculture study materials, subject-wise notes, MCQs, practicals, plant identification, terminology, and saved resources.',
+      'researcher-dashboard':
+        'Dedicated Researcher Dashboard with agricultural research library, institutional papers, field experiment records, crop and soil datasets, and documentation tools.',
       'smart-farming': 'Explore AgroVya smart farming techniques, precision agronomy, and seasonal advisory.',
       'soil-health': 'Analyze soil nutrients, organic matter, pH balance, and fertilizer recommendations on AgroVya.',
       marketplace: 'Discover agricultural inputs, seeds, and smart farming equipment insights on AgroVya.',
@@ -513,6 +534,10 @@ export default function App() {
   const applyNavigationSnapshot = React.useCallback((snap: NavigationSnapshot) => {
     currentNavRef.current = snap;
     setCurrentSection(snap.section);
+    setActiveSubTab(snap.tab);
+    if (snap.section === 'dashboard' || isDashboardSection(snap.section)) {
+      setLastDashboardSection(snap.section);
+    }
     setSelectedCropCategory(snap.category);
     setSelectedVegetableSubcategory(snap.vegetableSubcategory);
     setShowSavedOnly(snap.showSavedOnly);
@@ -600,6 +625,7 @@ export default function App() {
       commitNavigation(
         {
           section,
+          tab: null,
           cropId: null,
           horticultureCropId: null,
           zoomCropId: null,
@@ -618,6 +644,7 @@ export default function App() {
       commitNavigation(
         {
           section: 'calculators',
+          tab: null,
           cropId: null,
           horticultureCropId: null,
           zoomCropId: null,
@@ -629,6 +656,24 @@ export default function App() {
     },
     [commitNavigation]
   );
+
+  const handleSubTabChange = React.useCallback(
+    (tabId: string) => {
+      commitNavigation(
+        { tab: tabId },
+        { mode: 'replace', scrollBehavior: 'none' }
+      );
+    },
+    [commitNavigation]
+  );
+
+  const dashboardBackSection: SectionType =
+    lastDashboardSection === 'dashboard' || isDashboardSection(lastDashboardSection)
+      ? lastDashboardSection
+      : 'dashboard';
+  const dashboardBackLabel = isDashboardSection(dashboardBackSection)
+    ? getDashboardDefinition(dashboardBackSection).title
+    : 'Dashboard';
 
   const navigateToCropsFilter = React.useCallback(
     (filters: {
@@ -1547,6 +1592,52 @@ export default function App() {
     setAuthModalMode(mode);
     setAuthModalError(null);
     setIsAuthModalOpen(true);
+  };
+
+  const navigateToDashboardTarget = (target: DashboardFeatureTarget) => {
+    if (target.savedOnly) {
+      if (!user) {
+        openAuthModal('signin', {
+          type: 'section',
+          section: 'crops',
+          title: 'Saved Resources'
+        });
+        return;
+      }
+      commitNavigation(
+        {
+          section: 'crops',
+          category: 'All',
+          vegetableSubcategory: 'All',
+          showSavedOnly: true,
+          tab: null,
+          cropId: null,
+          horticultureCropId: null,
+          zoomCropId: null,
+          zoomIndex: 0
+        },
+        { mode: 'push', scrollBehavior: 'top', resetCropSearch: true }
+      );
+      return;
+    }
+
+    if (target.calculatorCategory) {
+      openCalculatorCategory(target.calculatorCategory);
+      return;
+    }
+
+    commitNavigation(
+      {
+        section: target.section,
+        tab: target.tab ?? null,
+        cropId: null,
+        horticultureCropId: null,
+        zoomCropId: null,
+        zoomIndex: 0,
+        showSavedOnly: false
+      },
+      { mode: 'push', scrollBehavior: 'top' }
+    );
   };
 
   const completeAuthenticatedSession = async (
@@ -2530,6 +2621,16 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                  {isDashboardSection(dashboardBackSection) && (
+                    <button
+                      type="button"
+                      onClick={() => navigateToSection(dashboardBackSection)}
+                      data-testid="crops-back-dashboard-btn"
+                      className="flex items-center gap-1.5 px-3.5 py-2.5 bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer"
+                    >
+                      <span>Back to {dashboardBackLabel}</span>
+                    </button>
+                  )}
                   {user && (
                     <button
                       type="button"
@@ -2948,6 +3049,8 @@ export default function App() {
             onSelectCrop={(c) => openCropDetail(c)}
             onNavigate={navigateToSection}
             onRequestUnlock={openAuthModal}
+            backSection={isDashboardSection(dashboardBackSection) ? dashboardBackSection : 'student-dashboard'}
+            backLabel={isDashboardSection(dashboardBackSection) ? dashboardBackLabel : 'Student Dashboard'}
           />
         )}
 
@@ -2956,6 +3059,9 @@ export default function App() {
           <WeatherAdvisorySection
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
+            onNavigate={navigateToSection}
+            backSection={dashboardBackSection}
+            backLabel={dashboardBackLabel}
           />
         )}
 
@@ -2964,6 +3070,9 @@ export default function App() {
           <GlossarySection
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
+            onNavigate={navigateToSection}
+            backSection={dashboardBackSection}
+            backLabel={dashboardBackLabel}
           />
         )}
 
@@ -2976,6 +3085,9 @@ export default function App() {
             onSelectCrop={(c) => openCropDetail(c)}
             onOpenTips={() => navigateToSection('tips')}
             onRequestUnlock={openAuthModal}
+            onNavigate={navigateToSection}
+            backSection={dashboardBackSection}
+            backLabel={dashboardBackLabel}
           />
         )}
 
@@ -3058,6 +3170,27 @@ export default function App() {
           />
         )}
 
+        {/* DEDICATED ROLE WORKSPACE PAGES (FARMER / STUDENT / RESEARCHER) */}
+        {isDashboardSection(currentSection) && (
+          <RoleWorkspacePage
+            dashboardId={currentSection}
+            language={language}
+            user={user}
+            userProfile={userProfile}
+            isOwner={isOwner}
+            crops={crops}
+            farmRecords={farmRecords}
+            soilReports={soilReports}
+            studentRecords={studentRecords}
+            researchNotes={researchNotes}
+            onNavigate={navigateToSection}
+            onNavigateTarget={navigateToDashboardTarget}
+            onSelectCrop={(c) => openCropDetail(c)}
+            isSignedIn={Boolean(user)}
+            onRequestUnlock={openAuthModal}
+          />
+        )}
+
         {/* SMART FARMING HUB VIEW */}
         {currentSection === 'smart-farming' && (
           <SmartFarmingHub
@@ -3070,6 +3203,10 @@ export default function App() {
             onToast={showToast}
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
+            initialTab={activeSubTab}
+            onTabChange={handleSubTabChange}
+            backSection={dashboardBackSection}
+            backLabel={dashboardBackLabel}
           />
         )}
 
@@ -3084,6 +3221,10 @@ export default function App() {
             onToast={showToast}
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
+            initialTab={activeSubTab}
+            onTabChange={handleSubTabChange}
+            backSection={dashboardBackSection}
+            backLabel={dashboardBackLabel}
           />
         )}
 
@@ -3098,6 +3239,8 @@ export default function App() {
             onToast={showToast}
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
+            backSection={dashboardBackSection}
+            backLabel={dashboardBackLabel}
           />
         )}
 
@@ -3115,6 +3258,10 @@ export default function App() {
             onToast={showToast}
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
+            initialTab={activeSubTab}
+            onTabChange={handleSubTabChange}
+            backSection={dashboardBackSection}
+            backLabel={dashboardBackLabel}
           />
         )}
 
@@ -3154,6 +3301,8 @@ export default function App() {
             initialCategory={selectedCalculatorCategory}
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
+            backSection={lastDashboardSection === 'farmer-dashboard' ? 'farmer-dashboard' : 'farmer'}
+            backLabel={lastDashboardSection === 'farmer-dashboard' ? 'Farmer Dashboard' : undefined}
           />
         )}
 

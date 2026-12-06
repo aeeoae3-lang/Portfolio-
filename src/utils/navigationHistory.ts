@@ -5,6 +5,7 @@ export interface NavigationSnapshot {
   agrovyaNav: true;
   agrovyaDepth: number;
   section: SectionType;
+  tab: string | null;
   category: string;
   vegetableSubcategory: string;
   showSavedOnly: boolean;
@@ -18,6 +19,9 @@ export interface NavigationSnapshot {
 const VALID_SECTIONS: ReadonlySet<SectionType> = new Set([
   'home',
   'dashboard',
+  'farmer-dashboard',
+  'student-dashboard',
+  'researcher-dashboard',
   'crops',
   'knowledge',
   'farmer',
@@ -67,6 +71,7 @@ export function createNavigationSnapshot(
       ? Math.floor(partial.agrovyaDepth)
       : 0;
   const section = normalizeNavSection(partial.section);
+  const tab = typeof partial.tab === 'string' && partial.tab.trim() ? partial.tab.trim() : null;
   const category = normalizeNavCategory(partial.category);
   const vegetableSubcategory =
     category === 'Vegetables' && typeof partial.vegetableSubcategory === 'string' && partial.vegetableSubcategory.trim()
@@ -93,6 +98,7 @@ export function createNavigationSnapshot(
     agrovyaNav: true,
     agrovyaDepth,
     section,
+    tab,
     category,
     vegetableSubcategory,
     showSavedOnly,
@@ -121,6 +127,7 @@ export function buildNavigationUrl(
   const params = new URLSearchParams(currentLocation.search || '');
 
   params.delete('section');
+  params.delete('tab');
   params.delete('category');
   params.delete('subcategory');
   params.delete('saved');
@@ -130,6 +137,9 @@ export function buildNavigationUrl(
 
   if (snapshot.section !== 'home') {
     params.set('section', snapshot.section);
+  }
+  if (snapshot.tab) {
+    params.set('tab', snapshot.tab);
   }
   if (snapshot.section === 'crops') {
     if (snapshot.category !== 'All') {
@@ -174,6 +184,7 @@ export function parseNavigationFromLocation(
 
   const params = new URLSearchParams(search || '');
   const rawSection = params.get('section');
+  const rawTab = params.get('tab');
   const rawCategory = params.get('category');
   const rawSubcategory = params.get('subcategory');
   const rawSaved = params.get('saved');
@@ -192,6 +203,7 @@ export function parseNavigationFromLocation(
 
   return createNavigationSnapshot({
     section: inferredSection,
+    tab: rawTab,
     category: rawCategory || 'All',
     vegetableSubcategory: rawSubcategory || 'All',
     showSavedOnly: rawSaved === '1',
@@ -209,6 +221,7 @@ export function areNavigationSnapshotsEqual(
 ): boolean {
   return (
     a.section === b.section &&
+    a.tab === b.tab &&
     a.category === b.category &&
     a.vegetableSubcategory === b.vegetableSubcategory &&
     a.showSavedOnly === b.showSavedOnly &&
@@ -231,6 +244,9 @@ export function getBackButtonLabel(
   }
   if (snapshot.section === 'home') return 'Back to Home';
   if (snapshot.section === 'dashboard') return 'Back to Dashboard';
+  if (snapshot.section === 'farmer-dashboard') return 'Back to Farmer Dashboard';
+  if (snapshot.section === 'student-dashboard') return 'Back to Student Dashboard';
+  if (snapshot.section === 'researcher-dashboard') return 'Back to Researcher Dashboard';
   if (snapshot.section === 'farmer') return 'Back to Farmer Corner';
   if (snapshot.section === 'student') return 'Back to Student Corner';
   if (snapshot.section === 'smart-farming') return 'Back to Smart Farming Hub';

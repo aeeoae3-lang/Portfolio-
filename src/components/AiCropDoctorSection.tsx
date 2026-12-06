@@ -231,15 +231,26 @@ export const AiCropDoctorSection: React.FC<AiCropDoctorSectionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Top Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <button
-              type="button"
-              onClick={() => onNavigate('home')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4 text-agro-gold" />
-              <span>Home</span>
-            </button>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('farmer-dashboard')}
+                data-testid="crop-doctor-back-dashboard-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4 text-agro-gold" />
+                <span>Farmer Dashboard</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                data-testid="crop-doctor-back-home-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <span>Home</span>
+              </button>
+            </div>
             <div>
               <div className="inline-flex items-center gap-2 mb-1">
                 <BrandLogo size="sm" alt="AgroVya official brand logo" />

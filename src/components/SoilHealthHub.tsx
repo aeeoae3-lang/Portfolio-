@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   Edit3,
   FlaskConical,
+  Home,
   Layers,
   Plus,
   Trash2
@@ -22,6 +23,10 @@ import { useAuthAccess } from '../context/AuthAccessContext';
 import { MODULE_PREVIEW_LIMITS, slicePreviewItems } from '../utils/accessControl';
 import type { PendingUnlockTarget } from '../utils/accessControl';
 
+export type SoilTab = 'reports' | 'chemistry' | 'shc' | 'soil-types';
+
+const VALID_SOIL_TABS: readonly SoilTab[] = ['reports', 'chemistry', 'shc', 'soil-types'];
+
 interface SoilHealthHubProps {
   language: AppLanguage;
   soilReports: SoilReport[];
@@ -31,9 +36,11 @@ interface SoilHealthHubProps {
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
   isSignedIn?: boolean;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  initialTab?: string | null;
+  onTabChange?: (tab: SoilTab) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
-
-type SoilTab = 'reports' | 'chemistry' | 'shc' | 'soil-types';
 
 export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
   language,
@@ -43,13 +50,32 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
   onNavigate,
   onToast,
   isSignedIn,
-  onRequestUnlock
+  onRequestUnlock,
+  initialTab,
+  onTabChange,
+  backSection = 'dashboard',
+  backLabel = 'Dashboard'
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
   const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
-  const [activeTab, setActiveTab] = useState<SoilTab>('reports');
+  const resolvedInitialTab: SoilTab =
+    initialTab && (VALID_SOIL_TABS as readonly string[]).includes(initialTab)
+      ? (initialTab as SoilTab)
+      : 'reports';
+  const [activeTab, setActiveTab] = useState<SoilTab>(resolvedInitialTab);
+
+  useEffect(() => {
+    if (initialTab && (VALID_SOIL_TABS as readonly string[]).includes(initialTab)) {
+      setActiveTab(initialTab as SoilTab);
+    }
+  }, [initialTab]);
+
+  const handleSelectTab = (tab: SoilTab) => {
+    setActiveTab(tab);
+    onTabChange?.(tab);
+  };
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [plotName, setPlotName] = useState('North Field Plot A');
@@ -157,15 +183,27 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <button
-              type="button"
-              onClick={() => onNavigate('dashboard')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4 text-agro-gold" />
-              <span>Dashboard</span>
-            </button>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate(backSection)}
+                data-testid="soil-back-dashboard-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4 text-agro-gold" />
+                <span>Back to {backLabel}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                data-testid="soil-back-home-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <Home className="w-4 h-4 text-agro-gold" />
+                <span>Home</span>
+              </button>
+            </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 ICAR Soil Health Card Standards
@@ -201,7 +239,7 @@ export const SoilHealthHub: React.FC<SoilHealthHubProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
                 data-testid={`soil-tab-${tab.id}`}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active

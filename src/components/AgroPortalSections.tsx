@@ -11,6 +11,7 @@ import {
   Tractor,
   GraduationCap,
   Search,
+  ArrowLeft,
   ArrowRight,
   Calendar,
   CheckCircle2,
@@ -24,6 +25,7 @@ import {
   Calculator,
   Sprout,
   FlaskConical,
+  Home,
   LayoutDashboard,
   NotebookPen,
   Store
@@ -69,12 +71,18 @@ interface WeatherAdvisorySectionProps {
   onOpenFullWeather?: () => void;
   isSignedIn?: boolean;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  onNavigate?: (section: SectionType) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
 
 export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
   embedded = false,
   isSignedIn,
-  onRequestUnlock
+  onRequestUnlock,
+  onNavigate,
+  backSection = 'dashboard',
+  backLabel = 'Dashboard'
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
@@ -216,6 +224,28 @@ export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
       data-testid="live-weather-section"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {!embedded && onNavigate && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate(backSection)}
+              data-testid="weather-back-dashboard-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
+              <span>Back to {backLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              data-testid="weather-back-home-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <Home className="w-4 h-4 text-agro-gold" />
+              <span>Home</span>
+            </button>
+          </div>
+        )}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 mb-1.5">
@@ -599,11 +629,17 @@ export const WeatherAdvisorySection: React.FC<WeatherAdvisorySectionProps> = ({
 interface GlossarySectionProps {
   isSignedIn?: boolean;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  onNavigate?: (section: SectionType) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
 
 export const GlossarySection: React.FC<GlossarySectionProps> = ({
   isSignedIn,
-  onRequestUnlock
+  onRequestUnlock,
+  onNavigate,
+  backSection = 'dashboard',
+  backLabel = 'Dashboard'
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
@@ -630,8 +666,30 @@ export const GlossarySection: React.FC<GlossarySectionProps> = ({
   );
 
   return (
-    <section className="py-10 sm:py-14 bg-agro-bg text-agro-text" aria-labelledby="glossary-heading">
+    <section className="py-10 sm:py-14 bg-agro-bg text-agro-text" aria-labelledby="glossary-heading" data-testid="glossary-section">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {onNavigate && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate(backSection)}
+              data-testid="glossary-back-dashboard-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
+              <span>Back to {backLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              data-testid="glossary-back-home-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <Home className="w-4 h-4 text-agro-gold" />
+              <span>Home</span>
+            </button>
+          </div>
+        )}
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1">
             Terminology Reference
@@ -726,6 +784,9 @@ interface ArticlesSectionProps {
   onSelectCrop: (crop: Crop) => void;
   onOpenTips: () => void;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  onNavigate?: (section: SectionType) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
 
 export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
@@ -734,7 +795,10 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
   isSignedIn = false,
   onSelectCrop,
   onOpenTips,
-  onRequestUnlock
+  onRequestUnlock,
+  onNavigate,
+  backSection = 'dashboard',
+  backLabel = 'Dashboard'
 }) => {
   const safeArticles = articles.length > 0 ? articles : PUBLIC_ARTICLE_PREVIEWS;
   const [selectedArticleId, setSelectedArticleId] = useState<string>(safeArticles[0].id);
@@ -751,8 +815,30 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
   };
 
   return (
-    <section className="py-10 sm:py-14 bg-agro-bg text-agro-text" aria-labelledby="articles-heading">
+    <section className="py-10 sm:py-14 bg-agro-bg text-agro-text" aria-labelledby="articles-heading" data-testid="articles-section">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {onNavigate && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate(backSection)}
+              data-testid="articles-back-dashboard-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
+              <span>Back to {backLabel}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              data-testid="articles-back-home-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <Home className="w-4 h-4 text-agro-gold" />
+              <span>Home</span>
+            </button>
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold mb-1">
@@ -855,6 +941,8 @@ interface CornerProps {
   onSelectCrop: (crop: Crop) => void;
   onNavigate: (section: SectionType) => void;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
 
 export const FarmerCornerSection: React.FC<CornerProps> = ({
@@ -916,11 +1004,12 @@ export const FarmerCornerSection: React.FC<CornerProps> = ({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onNavigate('dashboard')}
+              onClick={() => onNavigate('farmer-dashboard')}
+              data-testid="farmer-corner-back-dashboard-btn"
               className="px-4 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <LayoutDashboard className="w-4 h-4 text-agro-bg" />
-              <span>Role Dashboard</span>
+              <span>Farmer Dashboard</span>
             </button>
             <button
               type="button"
@@ -1263,7 +1352,9 @@ export const StudentCornerSection: React.FC<CornerProps> = ({
   isSignedIn = false,
   onSelectCrop,
   onNavigate,
-  onRequestUnlock
+  onRequestUnlock,
+  backSection,
+  backLabel
 }) => (
   <StudentCornerTable
     crops={crops}
@@ -1272,6 +1363,8 @@ export const StudentCornerSection: React.FC<CornerProps> = ({
     onSelectCrop={onSelectCrop}
     onNavigate={onNavigate}
     onRequestUnlock={onRequestUnlock}
+    backSection={backSection}
+    backLabel={backLabel}
   />
 );
 

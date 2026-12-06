@@ -31,6 +31,8 @@ interface MarketplaceSectionProps {
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
   isSignedIn?: boolean;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
 
 type MarketplaceTab = 'mandi' | 'schemes' | 'msp-portals';
@@ -43,7 +45,9 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
   onNavigate,
   onToast,
   isSignedIn,
-  onRequestUnlock
+  onRequestUnlock,
+  backSection = 'dashboard',
+  backLabel = 'Dashboard'
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
@@ -213,15 +217,26 @@ export const MarketplaceSection: React.FC<MarketplaceSectionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <button
-              type="button"
-              onClick={() => onNavigate('dashboard')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4 text-agro-gold" />
-              <span>Dashboard</span>
-            </button>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate(backSection)}
+                data-testid="marketplace-back-dashboard-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4 text-agro-gold" />
+                <span>Back to {backLabel}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                data-testid="marketplace-back-home-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <span>Home</span>
+              </button>
+            </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 Verified Public Portals &amp; Farmer Market Logs

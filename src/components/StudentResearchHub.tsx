@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpenText,
@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FlaskConical,
   GraduationCap,
+  Home,
   Microscope,
   Plus,
   Sprout,
@@ -31,6 +32,17 @@ import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 import { useAuthAccess } from '../context/AuthAccessContext';
 import { MODULE_PREVIEW_LIMITS, PendingUnlockTarget, slicePreviewItems } from '../utils/accessControl';
 
+export type HubTab = 'notes' | 'practicals' | 'quiz' | 'research' | 'terminology' | 'internships';
+
+const VALID_HUB_TABS: readonly HubTab[] = [
+  'notes',
+  'practicals',
+  'quiz',
+  'research',
+  'terminology',
+  'internships'
+];
+
 interface StudentResearchHubProps {
   language: AppLanguage;
   studentRecords: StudentRecord[];
@@ -43,9 +55,11 @@ interface StudentResearchHubProps {
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
   isSignedIn?: boolean;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  initialTab?: string | null;
+  onTabChange?: (tab: HubTab) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
-
-type HubTab = 'notes' | 'practicals' | 'quiz' | 'research' | 'terminology' | 'internships';
 
 export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
   language,
@@ -58,13 +72,33 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
   onNavigate,
   onToast,
   isSignedIn,
-  onRequestUnlock
+  onRequestUnlock,
+  initialTab,
+  onTabChange,
+  backSection = 'dashboard',
+  backLabel = 'Dashboard'
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
   const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
-  const [activeTab, setActiveTab] = useState<HubTab>('notes');
+  const resolvedInitialTab: HubTab =
+    initialTab && (VALID_HUB_TABS as readonly string[]).includes(initialTab)
+      ? (initialTab as HubTab)
+      : 'notes';
+  const [activeTab, setActiveTab] = useState<HubTab>(resolvedInitialTab);
+  const [noteSubjectFilter, setNoteSubjectFilter] = useState<string>('All');
+
+  useEffect(() => {
+    if (initialTab && (VALID_HUB_TABS as readonly string[]).includes(initialTab)) {
+      setActiveTab(initialTab as HubTab);
+    }
+  }, [initialTab]);
+
+  const handleSelectTab = (tab: HubTab) => {
+    setActiveTab(tab);
+    onTabChange?.(tab);
+  };
 
   const openStudentUnlock = (mode: 'signin' | 'register' = 'signin') => {
     requestUnlock(mode, {
@@ -259,15 +293,27 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <button
-              type="button"
-              onClick={() => onNavigate('dashboard')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4 text-agro-gold" />
-              <span>Dashboard</span>
-            </button>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate(backSection)}
+                data-testid="sr-back-dashboard-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4 text-agro-gold" />
+                <span>Back to {backLabel}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                data-testid="sr-back-home-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <Home className="w-4 h-4 text-agro-gold" />
+                <span>Home</span>
+              </button>
+            </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 Academic Study, Lab Practicals &amp; Research Workbench
@@ -314,7 +360,7 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
                 data-testid={`sr-tab-${tab.id}`}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   active
@@ -334,9 +380,32 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
         {/* ============================================================ */}
         {activeTab === 'notes' && (
           <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter notes by subject">
+              {['All', ...Array.from(new Set(AGRICULTURE_STUDY_NOTES.map((n) => n.subject)))].map((subj) => {
+                const active = noteSubjectFilter === subj;
+                return (
+                  <button
+                    key={subj}
+                    type="button"
+                    onClick={() => setNoteSubjectFilter(subj)}
+                    data-testid={`sr-note-subject-${subj.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                        : 'bg-agro-card text-agro-text border-agro-border hover:border-agro-gold/60 hover:bg-agro-hover'
+                    }`}
+                  >
+                    {subj === 'All' ? 'All Subjects' : subj}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {slicePreviewItems(
-                AGRICULTURE_STUDY_NOTES,
+                noteSubjectFilter === 'All'
+                  ? AGRICULTURE_STUDY_NOTES
+                  : AGRICULTURE_STUDY_NOTES.filter((n) => n.subject === noteSubjectFilter),
                 effectiveSignedIn,
                 MODULE_PREVIEW_LIMITS.studyNotes
               ).map((note) => (

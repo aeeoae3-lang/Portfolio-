@@ -66,9 +66,12 @@ export const Header: React.FC<HeaderProps> = ({
   const isKnowledgeActive = (section: SectionType) =>
     ['knowledge', 'pests', 'diseases', 'tips', 'glossary', 'articles', 'weather'].includes(section);
 
+  const isDashboardActive = (section: SectionType) =>
+    ['dashboard', 'farmer-dashboard', 'student-dashboard', 'researcher-dashboard'].includes(section);
+
   const primaryBarLinks: { label: string; section: SectionType; matchFn?: (s: SectionType) => boolean }[] = [
     { label: t.nav.home, section: 'home' },
-    { label: t.nav.dashboard, section: 'dashboard' },
+    { label: t.nav.dashboard, section: 'dashboard', matchFn: isDashboardActive },
     { label: t.nav.cropLibrary, section: 'crops' },
     { label: t.nav.knowledge, section: 'knowledge', matchFn: isKnowledgeActive },
     { label: t.nav.farmerCorner, section: 'farmer' },

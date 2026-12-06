@@ -54,7 +54,8 @@ export function getCanonicalModules(language: AppLanguage): AgrovyaModuleItem[] 
           : language === 'mr'
             ? 'शेतकरी, विद्यार्थी व संशोधक कार्यक्षेत्र'
             : 'Personalized Farmer, Student & Researcher workspace',
-      icon: LayoutDashboard
+      icon: LayoutDashboard,
+      matchSections: ['dashboard', 'farmer-dashboard', 'student-dashboard', 'researcher-dashboard']
     },
     {
       id: 'crops',

@@ -8,6 +8,7 @@ import {
   Droplets,
   FlaskConical,
   AlertTriangle,
+  Home,
   RotateCcw,
   Search,
   ShieldAlert,
@@ -50,6 +51,8 @@ interface FarmerCalculatorHubProps {
   initialCategory?: CalculatorCategoryId | 'all';
   isSignedIn?: boolean;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
 
 const CATEGORY_ICONS: Record<
@@ -99,7 +102,9 @@ export const FarmerCalculatorHub: React.FC<FarmerCalculatorHubProps> = ({
   onNavigate,
   initialCategory = 'all',
   isSignedIn,
-  onRequestUnlock
+  onRequestUnlock,
+  backSection = 'farmer',
+  backLabel
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
@@ -256,17 +261,28 @@ export const FarmerCalculatorHub: React.FC<FarmerCalculatorHubProps> = ({
       data-testid="farmer-calculator-hub"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
-        {/* Top Breadcrumb + Language Quick Switch + Back to Farmer Corner */}
+        {/* Top Breadcrumb + Language Quick Switch + Back to Dashboard/Farmer Corner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('farmer')}
-            data-testid="calc-back-farmer-btn"
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold self-start transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 text-agro-gold" />
-            <span>{ui.backToFarmerCorner}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate(backSection)}
+              data-testid="calc-back-farmer-btn"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 text-agro-gold" />
+              <span>{backLabel ? `Back to ${backLabel}` : ui.backToFarmerCorner}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              data-testid="calc-back-home-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+            >
+              <Home className="w-4 h-4 text-agro-gold" />
+              <span>Home</span>
+            </button>
+          </div>
 
           <div
             className="inline-flex items-center gap-1 bg-agro-card border border-agro-border rounded-xl p-1 self-start sm:self-auto"

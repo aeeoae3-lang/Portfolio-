@@ -135,3 +135,22 @@ test('navigationHistory roundtrips hcrop inside Crop Library Fruits & Vegetables
   assert.equal(parsed.category, 'Vegetables');
   assert.equal(parsed.horticultureCropId, 'tomato');
 });
+
+test('navigationHistory supports farmer-dashboard, student-dashboard, researcher-dashboard, and sub-tab persistence', () => {
+  for (const dash of ['farmer-dashboard', 'student-dashboard', 'researcher-dashboard'] as const) {
+    const snap = createNavigationSnapshot({ section: dash });
+    const url = buildNavigationUrl(snap, { pathname: '/', search: '' });
+    assert.equal(url, `/?section=${dash}`);
+    const parsed = parseNavigationFromLocation(url.split('?')[1] || '');
+    assert.equal(parsed.section, dash);
+    assert.equal(parsed.tab, null);
+  }
+
+  const quizSnap = createNavigationSnapshot({ section: 'student-research', tab: 'quiz' });
+  const quizUrl = buildNavigationUrl(quizSnap, { pathname: '/', search: '' });
+  assert.equal(quizUrl, '/?section=student-research&tab=quiz');
+  const parsedQuiz = parseNavigationFromLocation('?section=student-research&tab=quiz');
+  assert.equal(parsedQuiz.section, 'student-research');
+  assert.equal(parsedQuiz.tab, 'quiz');
+});
+

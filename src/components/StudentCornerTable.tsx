@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowDownAZ,
+  ArrowLeft,
   ArrowRight,
   ArrowUpZA,
   BookOpenText,
   Bookmark,
   GraduationCap,
+  Home,
   Microscope,
   Search,
   X
@@ -26,6 +28,8 @@ interface StudentCornerTableProps {
   onSelectCrop: (crop: Crop) => void;
   onNavigate: (section: SectionType) => void;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
 
 export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
@@ -34,7 +38,9 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
   isSignedIn = false,
   onSelectCrop,
   onNavigate,
-  onRequestUnlock
+  onRequestUnlock,
+  backSection = 'student-dashboard',
+  backLabel = 'Student Dashboard'
 }) => {
   const [selectedFamily, setSelectedFamily] = useState<string>('All Families');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -74,6 +80,28 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
       data-testid="student-corner-section"
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* Back Navigation Bar */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate(backSection)}
+            data-testid="student-corner-back-dashboard-btn"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4 text-agro-gold" />
+            <span>Back to {backLabel}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            data-testid="student-corner-back-home-btn"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+          >
+            <Home className="w-4 h-4 text-agro-gold" />
+            <span>Home</span>
+          </button>
+        </div>
+
         {/* Page Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Edit3,
+  Home,
   IndianRupee,
   NotebookPen,
   Plus,
@@ -27,6 +28,25 @@ import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 import { useAuthAccess } from '../context/AuthAccessContext';
 import { MODULE_PREVIEW_LIMITS, PendingUnlockTarget, slicePreviewItems } from '../utils/accessControl';
 
+export type SmartTab =
+  | 'diary'
+  | 'expenses'
+  | 'profit'
+  | 'rotation'
+  | 'calendar'
+  | 'varieties'
+  | 'records';
+
+const VALID_SMART_TABS: readonly SmartTab[] = [
+  'diary',
+  'expenses',
+  'profit',
+  'rotation',
+  'calendar',
+  'varieties',
+  'records'
+];
+
 interface SmartFarmingHubProps {
   language: AppLanguage;
   crops: Crop[];
@@ -37,16 +57,11 @@ interface SmartFarmingHubProps {
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
   isSignedIn?: boolean;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
+  initialTab?: string | null;
+  onTabChange?: (tab: SmartTab) => void;
+  backSection?: SectionType;
+  backLabel?: string;
 }
-
-type SmartTab =
-  | 'diary'
-  | 'expenses'
-  | 'profit'
-  | 'rotation'
-  | 'calendar'
-  | 'varieties'
-  | 'records';
 
 export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
   language,
@@ -57,13 +72,27 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
   onNavigate,
   onToast,
   isSignedIn,
-  onRequestUnlock
+  onRequestUnlock,
+  initialTab,
+  onTabChange,
+  backSection = 'dashboard',
+  backLabel = 'Dashboard'
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
   const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
   const t = getTranslations(language);
-  const [activeTab, setActiveTab] = useState<SmartTab>('diary');
+  const resolvedInitialTab: SmartTab =
+    initialTab && (VALID_SMART_TABS as readonly string[]).includes(initialTab)
+      ? (initialTab as SmartTab)
+      : 'diary';
+  const [activeTab, setActiveTab] = useState<SmartTab>(resolvedInitialTab);
+
+  useEffect(() => {
+    if (initialTab && (VALID_SMART_TABS as readonly string[]).includes(initialTab)) {
+      setActiveTab(initialTab as SmartTab);
+    }
+  }, [initialTab]);
 
   // Shared Record CRUD state for Diary, Expense, Calendar, and General Management
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -132,6 +161,7 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
 
   const switchTab = (next: SmartTab) => {
     setActiveTab(next);
+    onTabChange?.(next);
     setEditingId(null);
     if (next === 'diary') {
       setRecordType('diary');
@@ -391,15 +421,27 @@ export const SmartFarmingHub: React.FC<SmartFarmingHubProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <button
-              type="button"
-              onClick={() => onNavigate('dashboard')}
-              className="mt-0.5 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4 text-agro-gold" />
-              <span>Dashboard</span>
-            </button>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate(backSection)}
+                data-testid="smart-back-dashboard-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4 text-agro-gold" />
+                <span>Back to {backLabel}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                data-testid="smart-back-home-btn"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer shrink-0"
+              >
+                <Home className="w-4 h-4 text-agro-gold" />
+                <span>Home</span>
+              </button>
+            </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
                 Farm Operations, Rotation &amp; Economics

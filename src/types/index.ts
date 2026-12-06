@@ -1,6 +1,9 @@
 export type SectionType =
   | 'home'
   | 'dashboard'
+  | 'farmer-dashboard'
+  | 'student-dashboard'
+  | 'researcher-dashboard'
   | 'crops'
   | 'knowledge'
   | 'farmer'
