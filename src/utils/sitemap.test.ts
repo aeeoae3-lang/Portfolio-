@@ -49,9 +49,10 @@ test('generateSitemapXml produces valid XML escaping ampersands and matching pub
   assert.equal(diskSitemap, xml, 'public/sitemap.xml must match generated XML output');
 });
 
-test('public/robots.txt includes exact Netlify Sitemap directive and disallows /api/', () => {
+test('public/robots.txt includes exact official agrovya.online Sitemap directive and disallows /api/', () => {
   const robots = generateRobotsTxt();
-  assert.ok(robots.includes('Sitemap: https://agrovya.netlify.app/sitemap.xml'));
+  assert.ok(robots.includes('Sitemap: https://agrovya.online/sitemap.xml'));
+  assert.ok(!robots.includes('agrovya.netlify.app'));
   assert.ok(robots.includes('Disallow: /api/'));
 
   const diskRobots = fs.readFileSync(path.resolve(process.cwd(), 'public/robots.txt'), 'utf8');

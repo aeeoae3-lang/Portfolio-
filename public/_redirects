@@ -1,0 +1,6 @@
+# Permanent 301 redirect from retired Netlify subdomain to official primary domain (preserves paths and query parameters)
+https://agrovya.netlify.app/*  https://agrovya.online/:splat  301!
+http://agrovya.netlify.app/*   https://agrovya.online/:splat  301!
+
+# SPA fallback on primary domain (existing static files in dist/ are served directly before this rule)
+/*                             /index.html                    200

@@ -391,7 +391,7 @@ export default function App() {
 
   // Sync browser page title and SEO metadata across all sections and crop views
   useEffect(() => {
-    const baseTitle = 'AgroVya – Smart Agriculture Platform';
+    const baseTitle = 'AgroVya – Smart Farming Starts Here!';
     const baseDescription =
       'AgroVya is a smart agriculture platform for farmers and agriculture students, offering crop information, farming guidance, calculators, and agricultural knowledge.';
 
@@ -445,12 +445,16 @@ export default function App() {
 
     const isHomeView = currentSection === 'home' && !selectedCrop && !activeHortiCrop;
     const resolvedCanonicalUrl = isHomeView
-      ? 'https://agrovya.netlify.app/'
-      : `https://agrovya.netlify.app/${window.location.search}`;
+      ? 'https://agrovya.online/'
+      : `https://agrovya.online/${window.location.search}`;
     syncMeta('meta[property="og:url"]', resolvedCanonicalUrl);
-    document
-      .querySelector('link[rel="canonical"]')
-      ?.setAttribute('href', resolvedCanonicalUrl);
+    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', resolvedCanonicalUrl);
   }, [currentSection, selectedCrop, selectedHorticultureCropId, horticultureCrops]);
 
   // Crop category, vegetable subcategory, saved filter, and Crop Library search filters

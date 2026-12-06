@@ -7,7 +7,7 @@ import {
   findHorticultureProfileForLibraryCrop
 } from './horticultureCatalog';
 
-export const PRODUCTION_BASE_URL = 'https://agrovya.netlify.app';
+export const PRODUCTION_BASE_URL = 'https://agrovya.online';
 
 export type SitemapChangeFreq =
   | 'always'

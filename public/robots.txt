@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://agrovya.netlify.app/sitemap.xml
+Sitemap: https://agrovya.online/sitemap.xml
