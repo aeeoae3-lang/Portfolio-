@@ -23,24 +23,51 @@
     <meta property="og:title" content="AgroVya – Smart Farming Starts Here!" />
     <meta property="og:description" content="AgroVya is a smart agriculture platform for farmers and agriculture students, offering crop information, farming guidance, calculators, and agricultural knowledge." />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:url" content="https://agrovya.online/" />
     <meta property="og:image" content="https://agrovya.online/assets/images/hero_young_crops_1794716663417.jpg" />
+    <meta property="og:image:alt" content="AgroVya – Smart Farming Starts Here!" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="AgroVya – Smart Farming Starts Here!" />
     <meta name="twitter:description" content="AgroVya is a smart agriculture platform for farmers and agriculture students, offering crop information, farming guidance, calculators, and agricultural knowledge." />
     <meta name="twitter:image" content="https://agrovya.online/assets/images/hero_young_crops_1794716663417.jpg" />
+    <meta name="twitter:image:alt" content="AgroVya – Smart Farming Starts Here!" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Outfit:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "AgroVya",
-        "alternateName": ["AgroVya Agriculture", "agrovya.online"],
-        "url": "https://agrovya.online/",
-        "description": "AgroVya is a smart agriculture platform for farmers and agriculture students, offering crop information, farming guidance, calculators, and agricultural knowledge.",
-        "inLanguage": ["en", "hi", "mr"]
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://agrovya.online/#organization",
+            "name": "AgroVya",
+            "url": "https://agrovya.online/",
+            "logo": {
+              "@type": "ImageObject",
+              "@id": "https://agrovya.online/#logo",
+              "url": "https://agrovya.online/icon-512.png",
+              "contentUrl": "https://agrovya.online/icon-512.png",
+              "width": 512,
+              "height": 512,
+              "caption": "AgroVya Official Logo"
+            },
+            "description": "AgroVya is a smart agriculture platform for farmers and agriculture students, offering crop information, farming guidance, calculators, and agricultural knowledge."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://agrovya.online/#website",
+            "name": "AgroVya",
+            "alternateName": ["AgroVya Agriculture", "agrovya.online"],
+            "url": "https://agrovya.online/",
+            "description": "AgroVya is a smart agriculture platform for farmers and agriculture students, offering crop information, farming guidance, calculators, and agricultural knowledge.",
+            "publisher": {
+              "@id": "https://agrovya.online/#organization"
+            },
+            "inLanguage": ["en", "hi", "mr"]
+          }
+        ]
       }
     </script>
   </head>

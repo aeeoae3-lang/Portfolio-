@@ -424,11 +424,41 @@ export default function App() {
       calculators: `Farmer Calculator Hub | ${baseTitle}`
     };
 
+    const sectionDescriptions: Record<SectionType, string> = {
+      home: baseDescription,
+      dashboard: 'Access personalized AgroVya tools, saved crops, and field intelligence.',
+      'smart-farming': 'Explore AgroVya smart farming techniques, precision agronomy, and seasonal advisory.',
+      'soil-health': 'Analyze soil nutrients, organic matter, pH balance, and fertilizer recommendations on AgroVya.',
+      marketplace: 'Discover agricultural inputs, seeds, and smart farming equipment insights on AgroVya.',
+      'student-research': 'Explore AgroVya agricultural research notes, taxonomy guides, and study references.',
+      'crop-intelligence': 'Diagnose crop stress, nutrient deficiencies, and field health insights with AgroVya Crop Intelligence.',
+      crops: 'Browse AgroVya Crop Library for botanical profiles, crop production practices, varieties, and field cultivation guides.',
+      knowledge: 'Explore AgroVya Knowledge Hub covering crop production technology, soil health, pests, diseases, and agronomy.',
+      farmer: 'AgroVya Farmer Corner provides practical sowing schedules, irrigation tips, fertilizer planning, and crop calculators.',
+      student: 'AgroVya Student Corner offers structured botany references, taxonomy, glossary terms, and agronomy study resources.',
+      weather: 'Check agricultural weather guidance, seasonal rainfall patterns, and farm advisory on AgroVya.',
+      glossary: 'Search key agricultural, botanical, soil science, and crop protection terms in the AgroVya Glossary.',
+      articles: 'Read agricultural insights, seasonal crop guides, and sustainable farming articles on AgroVya.',
+      pests: 'Identify major crop pests, damage symptoms, and integrated pest management guides on AgroVya.',
+      diseases: 'Review plant disease symptoms, causal organisms, prevention, and crop protection measures on AgroVya.',
+      tips: 'Follow AgroVya farming best practices for land preparation, seed treatment, irrigation, and harvest planning.',
+      about: 'Learn about AgroVya’s mission, verified agricultural editorial standards, and smart farming vision.',
+      'ai-assistant': 'Get agricultural guidance and crop knowledge support with AgroVya.',
+      'crop-doctor': 'Diagnose crop stress, nutrient deficiencies, and field health insights with AgroVya Crop Intelligence.',
+      calculators: 'Calculate seed rate, fertilizer doses, spacing, and crop economics using AgroVya Farmer Calculators.'
+    };
+
     const resolvedTitle = selectedCrop
       ? `${selectedCrop.commonName} | ${baseTitle}`
       : activeHortiCrop
         ? `${activeHortiCrop.commonName} | ${baseTitle}`
         : sectionTitles[currentSection] || baseTitle;
+
+    const resolvedDescription = selectedCrop
+      ? `AgroVya Crop Guide for ${selectedCrop.commonName} (${selectedCrop.scientificName}): crop production, soil & climate requirements, varieties, pest & disease management.`
+      : activeHortiCrop
+        ? `AgroVya Horticulture Guide for ${activeHortiCrop.commonName} (${activeHortiCrop.sections.botanicalName}): cultivation practices, climate, soil, and crop management.`
+        : sectionDescriptions[currentSection] || baseDescription;
 
     document.title = resolvedTitle;
 
@@ -436,12 +466,14 @@ export default function App() {
       document.querySelector(selector)?.setAttribute('content', content);
     };
     syncMeta('meta[name="application-name"]', 'AgroVya');
+    syncMeta('meta[name="robots"]', 'index, follow');
     syncMeta('meta[property="og:site_name"]', 'AgroVya');
     syncMeta('meta[property="og:title"]', resolvedTitle);
     syncMeta('meta[name="twitter:title"]', resolvedTitle);
-    syncMeta('meta[name="description"]', baseDescription);
-    syncMeta('meta[property="og:description"]', baseDescription);
-    syncMeta('meta[name="twitter:description"]', baseDescription);
+    syncMeta('meta[name="description"]', resolvedDescription);
+    syncMeta('meta[property="og:description"]', resolvedDescription);
+    syncMeta('meta[name="twitter:description"]', resolvedDescription);
+    syncMeta('meta[property="og:image:alt"]', resolvedTitle);
 
     const isHomeView = currentSection === 'home' && !selectedCrop && !activeHortiCrop;
     const resolvedCanonicalUrl = isHomeView
