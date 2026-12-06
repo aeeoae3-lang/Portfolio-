@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,12 +19,14 @@ import {
   Lock,
   Microscope,
   NotebookPen,
+  RefreshCw,
   ScanSearch,
   Sprout,
   Tractor,
   TrendingUp,
   Trophy,
-  Wheat
+  Wheat,
+  X
 } from 'lucide-react';
 import type {
   Crop,
@@ -33,7 +35,8 @@ import type {
   SectionType,
   SoilReport,
   StudentRecord,
-  UserProfile
+  UserProfile,
+  UserRole
 } from '../types';
 import type { AppLanguage } from '../utils/i18n';
 import type { PendingUnlockTarget } from '../utils/accessControl';
@@ -56,6 +59,7 @@ import { OFFICIAL_MSP_BENCHMARKS } from '../data/marketplaceData';
 import { BrandLogo } from './BrandLogo';
 import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 import { useAuthAccess } from '../context/AuthAccessContext';
+import { ActiveRoleScope, getRoleDisplayLabel } from '../utils/roleAccess';
 
 interface RoleWorkspacePageProps {
   dashboardId: DashboardSectionId;
@@ -63,6 +67,7 @@ interface RoleWorkspacePageProps {
   user: any | null;
   userProfile: UserProfile | null;
   isOwner: boolean;
+  activeRoleScope?: ActiveRoleScope;
   crops: Crop[];
   farmRecords: FarmRecord[];
   soilReports: SoilReport[];
@@ -71,6 +76,7 @@ interface RoleWorkspacePageProps {
   onNavigate: (section: SectionType) => void;
   onNavigateTarget: (target: DashboardFeatureTarget) => void;
   onSelectCrop: (crop: Crop) => void;
+  onRequestRoleChange?: (role: UserRole) => void;
   isSignedIn?: boolean;
   onRequestUnlock?: (mode: 'signin' | 'register', target?: PendingUnlockTarget) => void;
 }
@@ -109,6 +115,7 @@ export const RoleWorkspacePage: React.FC<RoleWorkspacePageProps> = ({
   user,
   userProfile,
   isOwner,
+  activeRoleScope,
   crops,
   farmRecords,
   soilReports,
@@ -117,12 +124,19 @@ export const RoleWorkspacePage: React.FC<RoleWorkspacePageProps> = ({
   onNavigate,
   onNavigateTarget,
   onSelectCrop,
+  onRequestRoleChange,
   isSignedIn,
   onRequestUnlock
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? (Boolean(user) || authCtx.isAuthenticated);
   const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
+  const effectiveScope = activeRoleScope ?? authCtx.activeRoleScope;
+  const requestRoleChange = onRequestRoleChange ?? authCtx.requestRoleChange;
+  const isRoleLocked =
+    effectiveSignedIn &&
+    (effectiveScope === 'farmer' || effectiveScope === 'student' || effectiveScope === 'researcher');
+  const [roleSwitchModalOpen, setRoleSwitchModalOpen] = useState(false);
 
   const definition = getDashboardDefinition(dashboardId);
   const greeting = getTimeAwareGreeting(new Date().getHours(), language);
@@ -348,19 +362,21 @@ export const RoleWorkspacePage: React.FC<RoleWorkspacePageProps> = ({
       data-testid={`${dashboardId}-section`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        {/* Top Navigation & Dashboard Switcher */}
+        {/* Top Navigation & Role Controls */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('dashboard')}
-              data-testid="workspace-back-dashboard-btn"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 text-agro-gold" />
-              <LayoutDashboard className="w-3.5 h-3.5 text-agro-gold" />
-              <span>Back to Dashboard</span>
-            </button>
+            {!isRoleLocked && (
+              <button
+                type="button"
+                onClick={() => onNavigate('dashboard')}
+                data-testid="workspace-back-dashboard-btn"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4 text-agro-gold" />
+                <LayoutDashboard className="w-3.5 h-3.5 text-agro-gold" />
+                <span>Back to Overview</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('home')}
@@ -372,36 +388,57 @@ export const RoleWorkspacePage: React.FC<RoleWorkspacePageProps> = ({
             </button>
           </div>
 
-          <nav
-            aria-label="Role Dashboard Switcher"
-            className="grid grid-cols-3 sm:inline-flex items-center gap-1 sm:gap-1.5 p-1.5 bg-agro-surface rounded-2xl border border-agro-border w-full sm:w-auto"
-          >
-            {ALL_ROLE_DASHBOARDS.map((dash) => {
-              const Icon = ROLE_ICON_MAP[dash.id];
-              const active = dash.id === dashboardId;
-              return (
-                <button
-                  key={dash.id}
-                  type="button"
-                  onClick={() => onNavigate(dash.id)}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={dash.shortLabel}
-                  data-testid={`dashboard-nav-${dash.role}`}
-                  className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-agro-gold text-agro-bg font-bold shadow-xs'
-                      : 'text-agro-muted hover:text-agro-text hover:bg-agro-hover'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span className="sm:hidden">
-                    {dash.role === 'farmer' ? 'Farmer' : dash.role === 'student' ? 'Student' : 'Researcher'}
-                  </span>
-                  <span className="hidden sm:inline">{dash.shortLabel}</span>
-                </button>
-              );
-            })}
-          </nav>
+          {isRoleLocked ? (
+            <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+              <span
+                data-testid="workspace-active-role-badge"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-agro-surface border border-agro-gold/45 text-xs font-bold text-agro-gold"
+              >
+                <ActiveHeaderIcon className="w-4 h-4" />
+                <span>Active Profile: {getRoleDisplayLabel(effectiveScope)}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setRoleSwitchModalOpen(true)}
+                data-testid="workspace-change-role-btn"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-agro-gold" />
+                <span>Change Role in Profile</span>
+              </button>
+            </div>
+          ) : (
+            <nav
+              aria-label="Role Dashboard Switcher"
+              className="grid grid-cols-3 sm:inline-flex items-center gap-1 sm:gap-1.5 p-1.5 bg-agro-surface rounded-2xl border border-agro-border w-full sm:w-auto"
+            >
+              {ALL_ROLE_DASHBOARDS.map((dash) => {
+                const Icon = ROLE_ICON_MAP[dash.id];
+                const active = dash.id === dashboardId;
+                return (
+                  <button
+                    key={dash.id}
+                    type="button"
+                    onClick={() => onNavigate(dash.id)}
+                    aria-current={active ? 'page' : undefined}
+                    aria-label={dash.shortLabel}
+                    data-testid={`dashboard-nav-${dash.role}`}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-agro-gold text-agro-bg font-bold shadow-xs'
+                        : 'text-agro-muted hover:text-agro-text hover:bg-agro-hover'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <span className="sm:hidden">
+                      {dash.role === 'farmer' ? 'Farmer' : dash.role === 'student' ? 'Student' : 'Researcher'}
+                    </span>
+                    <span className="hidden sm:inline">{dash.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>
 
         {/* Dedicated Dashboard Hero Banner */}
@@ -733,6 +770,110 @@ export const RoleWorkspacePage: React.FC<RoleWorkspacePageProps> = ({
           </div>
         )}
       </div>
+
+      {/* On-Demand Profile Role Change Picker (only mounted when requested) */}
+      {roleSwitchModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="workspace-role-picker-title"
+          data-testid="workspace-role-picker-modal"
+        >
+          <div className="w-full max-w-md bg-agro-card text-agro-text rounded-2xl border border-agro-border shadow-2xl p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="workspace-role-picker-title" className="text-lg font-bold text-agro-text">
+                  Change Profile Role
+                </h2>
+                <p className="text-xs text-agro-muted mt-1 leading-relaxed">
+                  Choose your agricultural profile role. You will be asked to confirm before your dashboard and visible tools switch.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRoleSwitchModalOpen(false)}
+                aria-label="Close role picker"
+                className="p-1.5 rounded-lg text-agro-muted hover:text-agro-text hover:bg-agro-hover cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {(
+                [
+                  {
+                    role: 'farmer' as const,
+                    title: 'Farmer',
+                    desc: 'Shows Farmer Dashboard, AI Crop Doctor, seasonal crops, calculators & smart farming.',
+                    icon: Tractor
+                  },
+                  {
+                    role: 'student' as const,
+                    title: 'Student',
+                    desc: 'Shows Student Dashboard, study notes, MCQs, practicals, plant ID & saved resources.',
+                    icon: GraduationCap
+                  },
+                  {
+                    role: 'researcher' as const,
+                    title: 'Researcher',
+                    desc: 'Shows Researcher Dashboard, research library, papers, experiments & soil/MSP datasets.',
+                    icon: Microscope
+                  }
+                ]
+              ).map((item) => {
+                const Icon = item.icon;
+                const isCurrent = effectiveScope === item.role;
+                return (
+                  <button
+                    key={item.role}
+                    type="button"
+                    disabled={isCurrent}
+                    data-testid={`workspace-pick-role-${item.role}`}
+                    onClick={() => {
+                      setRoleSwitchModalOpen(false);
+                      requestRoleChange(item.role);
+                    }}
+                    className={`w-full p-3.5 rounded-xl border text-left flex items-start gap-3 transition-colors ${
+                      isCurrent
+                        ? 'bg-agro-surface border-agro-gold text-agro-text opacity-85 cursor-default'
+                        : 'bg-agro-bg/70 hover:bg-agro-hover border-agro-border hover:border-agro-gold/70 cursor-pointer'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 text-agro-gold shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-agro-text">{item.title}</span>
+                        {isCurrent && (
+                          <span className="text-[11px] font-bold text-agro-gold uppercase">
+                            Current
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-agro-muted mt-0.5 leading-snug">{item.desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+
+              {isOwner && (
+                <button
+                  type="button"
+                  data-testid="workspace-pick-role-owner"
+                  onClick={() => {
+                    setRoleSwitchModalOpen(false);
+                    requestRoleChange('owner');
+                  }}
+                  className="w-full p-3 rounded-xl border border-agro-gold/40 bg-agro-surface hover:bg-agro-hover text-xs font-bold text-agro-gold text-center transition-colors cursor-pointer"
+                >
+                  Return to Owner (All Dashboards)
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

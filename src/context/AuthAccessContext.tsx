@@ -3,6 +3,8 @@ import type { User } from 'firebase/auth';
 import type { UserProfile, UserRole } from '../types';
 import type { CatalogAccessTier, PendingUnlockTarget } from '../utils/accessControl';
 
+import type { ActiveRoleScope } from '../utils/roleAccess';
+
 export interface AuthAccessContextValue {
   user: User | null;
   userProfile: UserProfile | null;
@@ -11,9 +13,11 @@ export interface AuthAccessContextValue {
   isAuthLoading: boolean;
   isSigningIn: boolean;
   catalogAccessTier: CatalogAccessTier;
+  activeRoleScope: ActiveRoleScope;
   openAuthModal: (mode?: 'signin' | 'register', target?: PendingUnlockTarget) => void;
   signOut: () => Promise<void> | void;
   changeStudyRole: (role: UserRole) => Promise<void> | void;
+  requestRoleChange: (role: UserRole) => void;
 }
 
 const DEFAULT_AUTH_ACCESS_CONTEXT: AuthAccessContextValue = {
@@ -24,9 +28,11 @@ const DEFAULT_AUTH_ACCESS_CONTEXT: AuthAccessContextValue = {
   isAuthLoading: false,
   isSigningIn: false,
   catalogAccessTier: 'public',
+  activeRoleScope: 'guest',
   openAuthModal: () => {},
   signOut: () => {},
-  changeStudyRole: () => {}
+  changeStudyRole: () => {},
+  requestRoleChange: () => {}
 };
 
 const AuthAccessContext = createContext<AuthAccessContextValue>(DEFAULT_AUTH_ACCESS_CONTEXT);

@@ -17,6 +17,12 @@ import {
 } from 'lucide-react';
 import type { SectionType } from '../types';
 import { AppLanguage, getTranslations } from '../utils/i18n';
+import { useAuthAccess } from '../context/AuthAccessContext';
+import {
+  ActiveRoleScope,
+  getDefaultDashboardForScope,
+  isSectionAllowedForScope
+} from '../utils/roleAccess';
 
 export interface AgrovyaModuleItem {
   id: string;
@@ -194,6 +200,69 @@ export function getCanonicalModules(language: AppLanguage): AgrovyaModuleItem[] 
   ];
 }
 
+export function getVisibleModulesForRole(
+  language: AppLanguage,
+  scope: ActiveRoleScope
+): AgrovyaModuleItem[] {
+  const base = getCanonicalModules(language);
+  if (scope === 'guest' || scope === 'owner') {
+    return base;
+  }
+
+  return base
+    .filter((mod) => mod.section === 'dashboard' || isSectionAllowedForScope(mod.section, scope))
+    .map((mod) => {
+      if (mod.section === 'dashboard') {
+        const dashSection = getDefaultDashboardForScope(scope);
+        return {
+          ...mod,
+          section: dashSection,
+          label:
+            scope === 'farmer'
+              ? 'Farmer Dashboard'
+              : scope === 'student'
+                ? 'Student Dashboard'
+                : 'Researcher Dashboard',
+          subtitle:
+            scope === 'farmer'
+              ? 'AI Crop Doctor, Kharif/Rabi/Zaid, calculators & modern practices'
+              : scope === 'student'
+                ? 'Study materials, notes, MCQs, practicals & saved resources'
+                : 'Research papers, field trials, datasets & documentation'
+        };
+      }
+      if (scope === 'researcher' && mod.section === 'student') {
+        return {
+          ...mod,
+          label: 'Crop Research Matrix',
+          subtitle: '13-column botanical taxonomy & agronomy dataset'
+        };
+      }
+      if (scope === 'researcher' && mod.section === 'marketplace') {
+        return {
+          ...mod,
+          label: 'Agri Data & MSP Stats',
+          subtitle: 'Official CACP MSP benchmarks & APMC market data'
+        };
+      }
+      if (scope === 'researcher' && mod.section === 'student-research') {
+        return {
+          ...mod,
+          label: 'Research Papers & Logs',
+          subtitle: 'Institutional ICAR papers, field trials & research notes'
+        };
+      }
+      if (scope === 'student' && mod.section === 'student-research') {
+        return {
+          ...mod,
+          label: 'Study & Research Hub',
+          subtitle: 'ICAR notes, MCQs, lab practicals & student research'
+        };
+      }
+      return mod;
+    });
+}
+
 export function isModuleSelected(mod: AgrovyaModuleItem, currentSection: SectionType): boolean {
   if (mod.section === currentSection) return true;
   return Boolean(mod.matchSections?.includes(currentSection));
@@ -205,6 +274,7 @@ interface UnifiedModulesGridProps {
   onNavigate: (section: SectionType) => void;
   variant?: 'dashboard' | 'drawer' | 'compact';
   testIdPrefix?: string;
+  activeRoleScope?: ActiveRoleScope;
 }
 
 export const UnifiedModulesGrid: React.FC<UnifiedModulesGridProps> = ({
@@ -212,9 +282,12 @@ export const UnifiedModulesGrid: React.FC<UnifiedModulesGridProps> = ({
   language,
   onNavigate,
   variant = 'dashboard',
-  testIdPrefix = 'explore-card'
+  testIdPrefix = 'explore-card',
+  activeRoleScope
 }) => {
-  const modules = getCanonicalModules(language);
+  const authCtx = useAuthAccess();
+  const effectiveScope = activeRoleScope ?? authCtx.activeRoleScope;
+  const modules = getVisibleModulesForRole(language, effectiveScope);
 
   if (variant === 'compact') {
     return (

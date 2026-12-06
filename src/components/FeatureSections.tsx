@@ -4,6 +4,11 @@ import { Crop, SectionType } from '../types';
 import { AppLanguage, getTranslations } from '../utils/i18n';
 import discoverSoybeanImg from '../assets/images/discover_soybean_crop_1794716663927.jpg';
 import { useAuthAccess } from '../context/AuthAccessContext';
+import {
+  ActiveRoleScope,
+  getDefaultDashboardForScope,
+  getHomepageDirectoryCardsForScope
+} from '../utils/roleAccess';
 
 interface FeatureSectionsProps {
   currentSection?: SectionType;
@@ -13,6 +18,7 @@ interface FeatureSectionsProps {
   onSelectCrop: (crop: Crop) => void;
   cropCount: number;
   isSignedIn?: boolean;
+  activeRoleScope?: ActiveRoleScope;
 }
 
 export const FeatureSections: React.FC<FeatureSectionsProps> = ({
@@ -21,42 +27,23 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
   soybeanCrop,
   onSelectCrop,
   cropCount,
-  isSignedIn = false
+  isSignedIn = false,
+  activeRoleScope
 }) => {
-  const { openAuthModal } = useAuthAccess();
+  const { openAuthModal, activeRoleScope: ctxScope } = useAuthAccess();
+  const effectiveScope = activeRoleScope ?? ctxScope;
   const t = getTranslations(language);
 
-  const sectionDestinations: Array<{
-    index: string;
-    title: string;
-    description: string;
-    section: SectionType;
-  }> = [
-    {
-      index: '01',
-      title: 'Crop Library',
-      description: `${cropCount} verified botanical and horticultural crop profiles.`,
-      section: 'crops'
-    },
-    {
-      index: '02',
-      title: 'Farmer Corner',
-      description: 'Seasonal Kharif, Rabi and Zaid schedules, soil health, and calculators.',
-      section: 'farmer'
-    },
-    {
-      index: '03',
-      title: 'Student Corner',
-      description: '13-column taxonomic reference tables, study archives, and ICAR MCQs.',
-      section: 'student'
-    },
-    {
-      index: '04',
-      title: 'Agriculture Intelligence',
-      description: 'Crop Doctor diagnostics, weather advisories, and field insights.',
-      section: 'crop-doctor'
-    }
-  ];
+  const sectionDestinations = getHomepageDirectoryCardsForScope(effectiveScope, cropCount);
+  const workspaceDashboardTarget = getDefaultDashboardForScope(effectiveScope);
+  const workspaceDashboardCta =
+    effectiveScope === 'farmer'
+      ? 'Open Farmer Dashboard'
+      : effectiveScope === 'student'
+        ? 'Open Student Dashboard'
+        : effectiveScope === 'researcher'
+          ? 'Open Researcher Dashboard'
+          : 'Open Workspace Dashboard';
 
   return (
     <>
@@ -73,15 +60,21 @@ export const FeatureSections: React.FC<FeatureSectionsProps> = ({
                 Explore AgroVya
               </p>
               <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-agro-text tracking-tight text-balance">
-                Dedicated Spaces for Growers &amp; Scholars
+                {effectiveScope === 'farmer'
+                  ? 'Dedicated Tools for Farmers'
+                  : effectiveScope === 'student'
+                    ? 'Dedicated Study Space for Agriculture Students'
+                    : effectiveScope === 'researcher'
+                      ? 'Dedicated Research & Data Workspace'
+                      : 'Dedicated Spaces for Growers & Scholars'}
               </h2>
             </div>
             <button
               type="button"
-              onClick={() => onNavigate('dashboard')}
+              onClick={() => onNavigate(workspaceDashboardTarget)}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-agro-gold hover:text-agro-text transition-colors self-start sm:self-auto cursor-pointer whitespace-nowrap"
             >
-              <span>Open Workspace Dashboard</span>
+              <span>{workspaceDashboardCta}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

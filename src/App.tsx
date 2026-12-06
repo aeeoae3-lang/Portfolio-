@@ -122,7 +122,8 @@ import {
   saveTipToFirestore,
   deleteTipFromFirestore,
   isFirestoreQuotaError,
-  getCachedUserProfile
+  getCachedUserProfile,
+  resetProfileSyncCache
 } from './services/firestore';
 import {
   fetchServerCatalog,
@@ -173,9 +174,21 @@ import { RoleDashboardSection } from './components/RoleDashboardSection';
 import { RoleWorkspacePage } from './components/RoleWorkspacePage';
 import {
   DashboardFeatureTarget,
+  DashboardSectionId,
   getDashboardDefinition,
   isDashboardSection
 } from './utils/dashboardConfig';
+import {
+  ActiveRoleScope,
+  OwnerWorkspacePreference,
+  getAuthorizedBackDashboard,
+  getDefaultDashboardForScope,
+  getRoleDisplayLabel,
+  isSectionAllowedForScope,
+  isSelectableUserRole,
+  resolveAuthorizedSection,
+  resolveEffectiveRoleScope
+} from './utils/roleAccess';
 import { SmartFarmingHub } from './components/SmartFarmingHub';
 import { SoilHealthHub } from './components/SoilHealthHub';
 import { MarketplaceSection } from './components/MarketplaceSection';
@@ -313,6 +326,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isOwner, setIsOwner] = useState<boolean>(false);
+  const [ownerWorkspacePref, setOwnerWorkspacePref] = useState<OwnerWorkspacePreference>('owner');
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -321,11 +335,25 @@ export default function App() {
   const [unlockModalTitle, setUnlockModalTitle] = useState<string | null>(null);
   const pendingBookmarkCropRef = React.useRef<Crop | null>(null);
   const pendingUnlockTargetRef = React.useRef<PendingUnlockTarget | null>(null);
+  const pendingRegistrationRoleRef = React.useRef<UserRole | null>(null);
   const authEpochRef = React.useRef<number>(0);
   const activeAuthUidRef = React.useRef<string | null>(null);
   const catalogAccessTierRef = React.useRef<CatalogAccessTier>('public');
   const fullSeedCropsRef = React.useRef<Crop[] | null>(null);
   const hydrationInFlightRef = React.useRef<{ uid: string; epoch: number; promise: Promise<void> } | null>(null);
+
+  const activeRoleScope = React.useMemo<ActiveRoleScope>(
+    () =>
+      resolveEffectiveRoleScope({
+        isAuthenticated: Boolean(user),
+        isOwner,
+        profileRole: userProfile?.role,
+        ownerWorkspacePreference: ownerWorkspacePref
+      }),
+    [user, isOwner, userProfile?.role, ownerWorkspacePref]
+  );
+  const activeRoleScopeRef = React.useRef<ActiveRoleScope>(activeRoleScope);
+  activeRoleScopeRef.current = activeRoleScope;
 
   // User-Scoped Ecosystem Records (Firestore when signed in, empty [] when guest)
   const [farmRecords, setFarmRecords] = useState<FarmRecord[]>([]);
@@ -393,6 +421,8 @@ export default function App() {
     title: string;
     message: string;
     confirmLabel?: string;
+    cancelLabel?: string;
+    isDestructive?: boolean;
     onConfirm: () => void;
   }>({
     isOpen: false,
@@ -532,28 +562,42 @@ export default function App() {
   const activeCategoryTabRef = React.useRef<HTMLButtonElement | null>(null);
 
   const applyNavigationSnapshot = React.useCallback((snap: NavigationSnapshot) => {
-    currentNavRef.current = snap;
-    setCurrentSection(snap.section);
-    setActiveSubTab(snap.tab);
-    if (snap.section === 'dashboard' || isDashboardSection(snap.section)) {
-      setLastDashboardSection(snap.section);
+    const authorizedSection = resolveAuthorizedSection(snap.section, activeRoleScopeRef.current);
+    const normalizedSnap =
+      authorizedSection === snap.section
+        ? snap
+        : createNavigationSnapshot({
+            ...snap,
+            section: authorizedSection,
+            tab: null,
+            cropId: null,
+            horticultureCropId: null,
+            zoomCropId: null,
+            zoomIndex: 0
+          });
+
+    currentNavRef.current = normalizedSnap;
+    setCurrentSection(normalizedSnap.section);
+    setActiveSubTab(normalizedSnap.tab);
+    if (normalizedSnap.section === 'dashboard' || isDashboardSection(normalizedSnap.section)) {
+      setLastDashboardSection(normalizedSnap.section);
     }
-    setSelectedCropCategory(snap.category);
-    setSelectedVegetableSubcategory(snap.vegetableSubcategory);
-    setShowSavedOnly(snap.showSavedOnly);
-    setSelectedHorticultureCropId(snap.horticultureCropId);
+    setSelectedCropCategory(normalizedSnap.category);
+    setSelectedVegetableSubcategory(normalizedSnap.vegetableSubcategory);
+    setShowSavedOnly(normalizedSnap.showSavedOnly);
+    setSelectedHorticultureCropId(normalizedSnap.horticultureCropId);
 
     const currentCrops = cropsRef.current;
-    if (snap.cropId) {
-      const found = currentCrops.find(c => c.id === snap.cropId) || null;
+    if (normalizedSnap.cropId) {
+      const found = currentCrops.find(c => c.id === normalizedSnap.cropId) || null;
       setSelectedCrop(found);
     } else {
       setSelectedCrop(null);
     }
 
-    if (snap.zoomCropId) {
-      const foundZoom = currentCrops.find(c => c.id === snap.zoomCropId) || null;
-      setZoomState(foundZoom ? { crop: foundZoom, initialIndex: snap.zoomIndex } : null);
+    if (normalizedSnap.zoomCropId) {
+      const foundZoom = currentCrops.find(c => c.id === normalizedSnap.zoomCropId) || null;
+      setZoomState(foundZoom ? { crop: foundZoom, initialIndex: normalizedSnap.zoomIndex } : null);
     } else {
       setZoomState(null);
     }
@@ -619,12 +663,21 @@ export default function App() {
 
   const navigateToSection = React.useCallback(
     (section: SectionType) => {
-      if (section === 'calculators') {
+      const scope = activeRoleScopeRef.current;
+      const authorizedSection = resolveAuthorizedSection(section, scope);
+      if (section !== 'dashboard' && authorizedSection !== section) {
+        const roleLabel = getRoleDisplayLabel(scope);
+        showToast(
+          'info',
+          `${roleLabel} profiles only have access to ${roleLabel} tools. Redirected to ${roleLabel} Dashboard.`
+        );
+      }
+      if (authorizedSection === 'calculators') {
         setSelectedCalculatorCategory('all');
       }
       commitNavigation(
         {
-          section,
+          section: authorizedSection,
           tab: null,
           cropId: null,
           horticultureCropId: null,
@@ -640,6 +693,12 @@ export default function App() {
 
   const openCalculatorCategory = React.useCallback(
     (category: CalculatorCategoryId) => {
+      const scope = activeRoleScopeRef.current;
+      const authorizedSection = resolveAuthorizedSection('calculators', scope);
+      if (authorizedSection !== 'calculators') {
+        navigateToSection(authorizedSection);
+        return;
+      }
       setSelectedCalculatorCategory(category);
       commitNavigation(
         {
@@ -654,7 +713,7 @@ export default function App() {
         { mode: 'push', scrollBehavior: 'top' }
       );
     },
-    [commitNavigation]
+    [commitNavigation, navigateToSection]
   );
 
   const handleSubTabChange = React.useCallback(
@@ -667,13 +726,8 @@ export default function App() {
     [commitNavigation]
   );
 
-  const dashboardBackSection: SectionType =
-    lastDashboardSection === 'dashboard' || isDashboardSection(lastDashboardSection)
-      ? lastDashboardSection
-      : 'dashboard';
-  const dashboardBackLabel = isDashboardSection(dashboardBackSection)
-    ? getDashboardDefinition(dashboardBackSection).title
-    : 'Dashboard';
+  const { backSection: dashboardBackSection, backLabel: dashboardBackLabel } =
+    getAuthorizedBackDashboard(lastDashboardSection, activeRoleScope);
 
   const navigateToCropsFilter = React.useCallback(
     (filters: {
@@ -1286,6 +1340,7 @@ export default function App() {
         setIsOwner(verifiedOwner);
         if (!verifiedOwner) {
           setIsFirestoreModalOpen(false);
+          setOwnerWorkspacePref('owner');
         }
       },
       () => {
@@ -1293,10 +1348,13 @@ export default function App() {
         authEpochRef.current += 1;
         activeAuthUidRef.current = null;
         hydrationInFlightRef.current = null;
+        pendingRegistrationRoleRef.current = null;
+        resetProfileSyncCache();
         setIsAuthLoading(false);
         setUser(null);
         setUserProfile(null);
         setIsOwner(false);
+        setOwnerWorkspacePref('owner');
         setIsFirestoreModalOpen(false);
         setShowSavedOnly(false);
         resetCatalogToPublicPreviewsRef.current();
@@ -1309,11 +1367,60 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!user?.uid || !isOwner) {
+      if (!isOwner) setOwnerWorkspacePref('owner');
+      return;
+    }
+    try {
+      const savedPref = localStorage.getItem(`agrovya_owner_workspace_${user.uid}`);
+      if (isSelectableUserRole(savedPref) || savedPref === 'owner') {
+        setOwnerWorkspacePref(savedPref);
+      } else {
+        setOwnerWorkspacePref('owner');
+      }
+    } catch {
+      setOwnerWorkspacePref('owner');
+    }
+  }, [user?.uid, isOwner]);
+
+  // Enforce strict role-based dashboard & section visibility whenever role or URL section updates
+  useEffect(() => {
+    if (!user?.uid) return;
+    const authorized = resolveAuthorizedSection(currentSection, activeRoleScope);
+    if (authorized !== currentSection) {
+      const isCrossRoleAttempt =
+        currentSection !== 'dashboard' &&
+        !isSectionAllowedForScope(currentSection, activeRoleScope);
+      commitNavigation(
+        {
+          section: authorized,
+          tab: null,
+          cropId: null,
+          horticultureCropId: null,
+          zoomCropId: null,
+          zoomIndex: 0,
+          showSavedOnly: false
+        },
+        { mode: 'replace', scrollBehavior: 'top' }
+      );
+      if (isCrossRoleAttempt) {
+        const roleLabel = getRoleDisplayLabel(activeRoleScope);
+        showToast(
+          'info',
+          `Showing ${roleLabel} Dashboard — only ${roleLabel.toLowerCase()} tools and resources are enabled for your profile.`
+        );
+      }
+    }
+  }, [user?.uid, activeRoleScope, currentSection, commitNavigation]);
+
+  useEffect(() => {
     if (!user?.uid || !auth.currentUser || auth.currentUser.uid !== user.uid) {
       return;
     }
     const currentAuthUser = auth.currentUser;
     const ownerCheck = checkIsOwner(currentAuthUser.email, currentAuthUser.emailVerified);
+    const pendingRegRole = !ownerCheck ? pendingRegistrationRoleRef.current ?? undefined : undefined;
+    pendingRegistrationRoleRef.current = null;
     let active = true;
 
     // Seed immediate local profile state from persistent cache, then sync/subscribe to `/users/{uid}` in Firestore
@@ -1321,10 +1428,15 @@ export default function App() {
     setUserProfile(prev =>
       prev && prev.userId === currentAuthUser.uid
         ? prev
-        : buildUserProfilePayload(currentAuthUser, cachedProfile, ownerCheck)
+        : buildUserProfilePayload(
+            currentAuthUser,
+            cachedProfile,
+            ownerCheck,
+            cachedProfile?.role ? undefined : pendingRegRole
+          )
     );
 
-    ensureUserProfileInFirestore(currentAuthUser)
+    ensureUserProfileInFirestore(currentAuthUser, pendingRegRole)
       .then((syncedProfile) => {
         if (active && syncedProfile) {
           setUserProfile(syncedProfile);
@@ -1626,10 +1738,15 @@ export default function App() {
       return;
     }
 
+    const authorizedTargetSection = resolveAuthorizedSection(
+      target.section,
+      activeRoleScopeRef.current
+    );
+
     commitNavigation(
       {
-        section: target.section,
-        tab: target.tab ?? null,
+        section: authorizedTargetSection,
+        tab: authorizedTargetSection === target.section ? (target.tab ?? null) : null,
         cropId: null,
         horticultureCropId: null,
         zoomCropId: null,
@@ -1650,6 +1767,7 @@ export default function App() {
       authEpochRef.current += 1;
       activeAuthUidRef.current = authUser.uid;
     }
+    pendingRegistrationRoleRef.current = !clientOwnerCheck && preferredRole ? preferredRole : null;
     setIsAuthLoading(false);
     setUser(authUser);
     setIsOwner(clientOwnerCheck);
@@ -1660,13 +1778,16 @@ export default function App() {
 
     let latestProfile: UserProfile | null = null;
     try {
-      latestProfile = await ensureUserProfileInFirestore(authUser);
+      latestProfile = await ensureUserProfileInFirestore(
+        authUser,
+        !clientOwnerCheck ? preferredRole : undefined
+      );
       setUserProfile(latestProfile);
     } catch (profileErr: any) {
       console.warn('User profile sync note:', profileErr?.message || profileErr);
     }
 
-    if (!clientOwnerCheck && preferredRole) {
+    if (!clientOwnerCheck && preferredRole && !latestProfile?.role) {
       const safeRole: UserRole =
         preferredRole === 'student' || preferredRole === 'researcher' ? preferredRole : 'farmer';
       try {
@@ -1790,6 +1911,8 @@ export default function App() {
   const handleSignOut = async () => {
     authEpochRef.current += 1;
     activeAuthUidRef.current = null;
+    pendingRegistrationRoleRef.current = null;
+    resetProfileSyncCache();
     await logoutUser();
     pendingUnlockTargetRef.current = null;
     pendingBookmarkCropRef.current = null;
@@ -1797,6 +1920,7 @@ export default function App() {
     setUser(null);
     setUserProfile(null);
     setIsOwner(false);
+    setOwnerWorkspacePref('owner');
     setIsFirestoreModalOpen(false);
     setShowSavedOnly(false);
     resetCatalogToPublicPreviews();
@@ -1837,7 +1961,39 @@ export default function App() {
   };
 
   const handleChangeStudyRole = async (preferredRole: UserRole) => {
-    if (!auth.currentUser || isOwner) return;
+    if (!auth.currentUser) return;
+
+    if (isOwner) {
+      const nextOwnerPref: OwnerWorkspacePreference = isSelectableUserRole(preferredRole)
+        ? preferredRole
+        : 'owner';
+      try {
+        localStorage.setItem(`agrovya_owner_workspace_${auth.currentUser.uid}`, nextOwnerPref);
+      } catch {}
+      setOwnerWorkspacePref(nextOwnerPref);
+      activeRoleScopeRef.current = nextOwnerPref;
+      const targetDash = getDefaultDashboardForScope(nextOwnerPref);
+      commitNavigation(
+        {
+          section: targetDash,
+          tab: null,
+          cropId: null,
+          horticultureCropId: null,
+          zoomCropId: null,
+          zoomIndex: 0,
+          showSavedOnly: false
+        },
+        { mode: 'push', scrollBehavior: 'top' }
+      );
+      showToast(
+        'success',
+        nextOwnerPref === 'owner'
+          ? 'Switched to Owner workspace (all dashboards visible).'
+          : `Switched Profile view to ${getRoleDisplayLabel(nextOwnerPref)}. Now showing ${getRoleDisplayLabel(nextOwnerPref)} Dashboard.`
+      );
+      return;
+    }
+
     const safeRole: UserRole =
       preferredRole === 'student' || preferredRole === 'researcher' ? preferredRole : 'farmer';
     const optimistic = buildUserProfilePayload(
@@ -1847,17 +2003,73 @@ export default function App() {
       safeRole
     );
     setUserProfile(optimistic);
+    activeRoleScopeRef.current = safeRole;
+
+    const nextDashboard = getDefaultDashboardForScope(safeRole);
+    commitNavigation(
+      {
+        section: nextDashboard,
+        tab: null,
+        cropId: null,
+        horticultureCropId: null,
+        zoomCropId: null,
+        zoomIndex: 0,
+        showSavedOnly: false
+      },
+      { mode: 'push', scrollBehavior: 'top' }
+    );
+
     try {
       await updateServerStudyRole(safeRole).catch(() => {});
       const saved = await saveUserStudyRoleToFirestore(auth.currentUser, safeRole, userProfile);
       setUserProfile(saved);
-      const label =
-        safeRole === 'student' ? 'Student' : safeRole === 'researcher' ? 'Researcher' : 'Farmer';
-      showToast('success', `Updated your AgroVya profile focus to ${label}.`);
+      const label = getRoleDisplayLabel(safeRole);
+      showToast(
+        'success',
+        `Saved Profile role as ${label}. Now displaying ${label} Dashboard and ${label.toLowerCase()} resources.`
+      );
     } catch (err: any) {
       console.warn('Firestore role update note:', err?.message || err);
-      showToast('error', 'Could not update your profile focus in Firestore.');
+      showToast('error', 'Could not update your profile role in Firestore.');
     }
+  };
+
+  const requestRoleChange = (targetRole: UserRole) => {
+    if (!auth.currentUser) {
+      openAuthModal('signin');
+      return;
+    }
+    const normalizedTarget: UserRole =
+      targetRole === 'owner' && isOwner
+        ? 'owner'
+        : targetRole === 'student' || targetRole === 'researcher'
+          ? targetRole
+          : 'farmer';
+
+    const currentScope = activeRoleScopeRef.current;
+    if (normalizedTarget === currentScope) {
+      navigateToSection(getDefaultDashboardForScope(currentScope));
+      return;
+    }
+
+    const currentLabel = getRoleDisplayLabel(currentScope);
+    const targetLabel = getRoleDisplayLabel(normalizedTarget);
+
+    setConfirmDialog({
+      isOpen: true,
+      title: `Change Profile Role to ${targetLabel}?`,
+      message:
+        normalizedTarget === 'owner'
+          ? 'Switch back to full Owner Workspace mode with access to Farmer, Student, and Researcher dashboards?'
+          : `Switching your AgroVya Profile role from ${currentLabel} to ${targetLabel} will save ${targetLabel} to your account, show only the ${targetLabel} Dashboard, and update visible tools to ${targetLabel.toLowerCase()} resources.`,
+      confirmLabel: `Switch to ${targetLabel}`,
+      cancelLabel: `Keep ${currentLabel}`,
+      isDestructive: false,
+      onConfirm: () => {
+        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        void handleChangeStudyRole(normalizedTarget);
+      }
+    });
   };
 
   // Save handler from EditModal
@@ -2520,9 +2732,11 @@ export default function App() {
         isAuthLoading,
         isSigningIn,
         catalogAccessTier,
+        activeRoleScope,
         openAuthModal,
         signOut: handleSignOut,
-        changeStudyRole: handleChangeStudyRole
+        changeStudyRole: handleChangeStudyRole,
+        requestRoleChange
       }}
     >
       <div className="min-h-screen flex flex-col overflow-x-hidden bg-agro-bg text-agro-text font-sans antialiased selection:bg-agro-gold/25 selection:text-agro-text">
@@ -2540,6 +2754,7 @@ export default function App() {
           user={user}
           userProfile={userProfile}
           isOwner={isOwner}
+          activeRoleScope={activeRoleScope}
           onSignIn={() => openAuthModal('signin')}
           onCreateAccount={() => openAuthModal('register')}
           onSignOut={handleSignOut}
@@ -2552,7 +2767,7 @@ export default function App() {
               scrollBehavior: 'top'
             });
           }}
-          onChangeStudyRole={handleChangeStudyRole}
+          onChangeStudyRole={requestRoleChange}
           isSigningIn={isSigningIn}
         />
 
@@ -2594,6 +2809,7 @@ export default function App() {
               onSelectCrop={(c) => openCropDetail(c)}
               cropCount={crops.length}
               isSignedIn={Boolean(user)}
+              activeRoleScope={activeRoleScope}
             />
           </div>
         )}
@@ -3029,7 +3245,7 @@ export default function App() {
         )}
 
         {/* FARMER CORNER VIEW */}
-        {currentSection === 'farmer' && (
+        {currentSection === 'farmer' && isSectionAllowedForScope('farmer', activeRoleScope) && (
           <FarmerCornerSection
             crops={crops}
             bookmarkedIds={bookmarkedCropIds}
@@ -3041,7 +3257,7 @@ export default function App() {
         )}
 
         {/* STUDENT CORNER VIEW */}
-        {currentSection === 'student' && (
+        {currentSection === 'student' && isSectionAllowedForScope('student', activeRoleScope) && (
           <StudentCornerSection
             crops={crops}
             bookmarkedIds={bookmarkedCropIds}
@@ -3149,8 +3365,8 @@ export default function App() {
           />
         )}
 
-        {/* ROLE DASHBOARD VIEW */}
-        {currentSection === 'dashboard' && (
+        {/* ROLE DASHBOARD VIEW (Guest / Owner overview only; locked role users route directly to their dedicated dashboard) */}
+        {currentSection === 'dashboard' && (activeRoleScope === 'guest' || activeRoleScope === 'owner') && (
           <RoleDashboardSection
             language={language}
             user={user}
@@ -3163,7 +3379,7 @@ export default function App() {
             researchNotes={researchNotes}
             onNavigate={navigateToSection}
             onSelectCrop={(c) => openCropDetail(c)}
-            onChangeStudyRole={handleChangeStudyRole}
+            onChangeStudyRole={requestRoleChange}
             onOpenCalculatorCategory={openCalculatorCategory}
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
@@ -3171,13 +3387,14 @@ export default function App() {
         )}
 
         {/* DEDICATED ROLE WORKSPACE PAGES (FARMER / STUDENT / RESEARCHER) */}
-        {isDashboardSection(currentSection) && (
+        {isDashboardSection(currentSection) && isSectionAllowedForScope(currentSection, activeRoleScope) && (
           <RoleWorkspacePage
             dashboardId={currentSection}
             language={language}
             user={user}
             userProfile={userProfile}
             isOwner={isOwner}
+            activeRoleScope={activeRoleScope}
             crops={crops}
             farmRecords={farmRecords}
             soilReports={soilReports}
@@ -3186,13 +3403,14 @@ export default function App() {
             onNavigate={navigateToSection}
             onNavigateTarget={navigateToDashboardTarget}
             onSelectCrop={(c) => openCropDetail(c)}
+            onRequestRoleChange={requestRoleChange}
             isSignedIn={Boolean(user)}
             onRequestUnlock={openAuthModal}
           />
         )}
 
         {/* SMART FARMING HUB VIEW */}
-        {currentSection === 'smart-farming' && (
+        {currentSection === 'smart-farming' && isSectionAllowedForScope('smart-farming', activeRoleScope) && (
           <SmartFarmingHub
             language={language}
             crops={crops}
@@ -3211,7 +3429,7 @@ export default function App() {
         )}
 
         {/* SOIL HEALTH HUB VIEW */}
-        {currentSection === 'soil-health' && (
+        {currentSection === 'soil-health' && isSectionAllowedForScope('soil-health', activeRoleScope) && (
           <SoilHealthHub
             language={language}
             soilReports={soilReports}
@@ -3229,7 +3447,7 @@ export default function App() {
         )}
 
         {/* AGRICULTURAL MARKETPLACE VIEW */}
-        {currentSection === 'marketplace' && (
+        {currentSection === 'marketplace' && isSectionAllowedForScope('marketplace', activeRoleScope) && (
           <MarketplaceSection
             language={language}
             farmRecords={farmRecords}
@@ -3245,7 +3463,7 @@ export default function App() {
         )}
 
         {/* STUDENT & RESEARCH HUB VIEW */}
-        {currentSection === 'student-research' && (
+        {currentSection === 'student-research' && isSectionAllowedForScope('student-research', activeRoleScope) && (
           <StudentResearchHub
             language={language}
             studentRecords={studentRecords}
@@ -3262,6 +3480,7 @@ export default function App() {
             onTabChange={handleSubTabChange}
             backSection={dashboardBackSection}
             backLabel={dashboardBackLabel}
+            activeRoleScope={activeRoleScope}
           />
         )}
 
@@ -3279,7 +3498,8 @@ export default function App() {
         )}
 
         {/* AI CROP DOCTOR & CROP INTELLIGENCE VIEW */}
-        {(currentSection === 'crop-doctor' || currentSection === 'crop-intelligence') && (
+        {(currentSection === 'crop-doctor' || currentSection === 'crop-intelligence') &&
+          isSectionAllowedForScope(currentSection, activeRoleScope) && (
           <AiCropDoctorSection
             crops={crops}
             language={language}
@@ -3292,7 +3512,7 @@ export default function App() {
         )}
 
         {/* FARMER CALCULATOR HUB VIEW */}
-        {currentSection === 'calculators' && (
+        {currentSection === 'calculators' && isSectionAllowedForScope('calculators', activeRoleScope) && (
           <FarmerCalculatorHub
             crops={crops}
             language={language}
@@ -3576,12 +3796,14 @@ export default function App() {
         onSave={handleSaveEntity}
       />
 
-      {/* 5. User Confirmation Dialog for Destructive Operations */}
+      {/* 5. User Confirmation Dialog for Destructive Operations & Profile Role Changes */}
       <ConfirmModal
         isOpen={confirmDialog.isOpen}
         title={confirmDialog.title}
         message={confirmDialog.message}
         confirmLabel={confirmDialog.confirmLabel}
+        cancelLabel={confirmDialog.cancelLabel}
+        isDestructive={confirmDialog.isDestructive}
         onConfirm={confirmDialog.onConfirm}
         onCancel={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
       />

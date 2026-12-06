@@ -31,17 +31,13 @@ import {
 import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
 import { useAuthAccess } from '../context/AuthAccessContext';
 import { MODULE_PREVIEW_LIMITS, PendingUnlockTarget, slicePreviewItems } from '../utils/accessControl';
+import {
+  ActiveRoleScope,
+  getAllowedStudentResearchTabsForScope,
+  resolveAuthorizedStudentResearchTab
+} from '../utils/roleAccess';
 
 export type HubTab = 'notes' | 'practicals' | 'quiz' | 'research' | 'terminology' | 'internships';
-
-const VALID_HUB_TABS: readonly HubTab[] = [
-  'notes',
-  'practicals',
-  'quiz',
-  'research',
-  'terminology',
-  'internships'
-];
 
 interface StudentResearchHubProps {
   language: AppLanguage;
@@ -59,6 +55,7 @@ interface StudentResearchHubProps {
   onTabChange?: (tab: HubTab) => void;
   backSection?: SectionType;
   backLabel?: string;
+  activeRoleScope?: ActiveRoleScope;
 }
 
 export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
@@ -76,28 +73,30 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
   initialTab,
   onTabChange,
   backSection = 'dashboard',
-  backLabel = 'Dashboard'
+  backLabel = 'Dashboard',
+  activeRoleScope
 }) => {
   const authCtx = useAuthAccess();
   const effectiveSignedIn = isSignedIn ?? authCtx.isAuthenticated;
   const requestUnlock = onRequestUnlock ?? authCtx.openAuthModal;
+  const effectiveScope = activeRoleScope ?? authCtx.activeRoleScope;
+  const allowedTabs = useMemo(
+    () => getAllowedStudentResearchTabsForScope(effectiveScope),
+    [effectiveScope]
+  );
   const t = getTranslations(language);
-  const resolvedInitialTab: HubTab =
-    initialTab && (VALID_HUB_TABS as readonly string[]).includes(initialTab)
-      ? (initialTab as HubTab)
-      : 'notes';
+  const resolvedInitialTab: HubTab = resolveAuthorizedStudentResearchTab(initialTab, effectiveScope);
   const [activeTab, setActiveTab] = useState<HubTab>(resolvedInitialTab);
   const [noteSubjectFilter, setNoteSubjectFilter] = useState<string>('All');
 
   useEffect(() => {
-    if (initialTab && (VALID_HUB_TABS as readonly string[]).includes(initialTab)) {
-      setActiveTab(initialTab as HubTab);
-    }
-  }, [initialTab]);
+    setActiveTab(resolveAuthorizedStudentResearchTab(initialTab, effectiveScope));
+  }, [initialTab, effectiveScope]);
 
   const handleSelectTab = (tab: HubTab) => {
-    setActiveTab(tab);
-    onTabChange?.(tab);
+    const safeTab = resolveAuthorizedStudentResearchTab(tab, effectiveScope);
+    setActiveTab(safeTab);
+    onTabChange?.(safeTab);
   };
 
   const openStudentUnlock = (mode: 'signin' | 'register' = 'signin') => {
@@ -316,16 +315,28 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
-                Academic Study, Lab Practicals &amp; Research Workbench
+                {effectiveScope === 'researcher'
+                  ? 'Agricultural Research Library, Field Trials & Technical Reference'
+                  : effectiveScope === 'student'
+                    ? 'Agriculture Study Materials, Practicals & Practice Hub'
+                    : 'Academic Study, Lab Practicals & Research Workbench'}
               </p>
               <h1
                 id="student-research-heading"
                 className="font-display text-2xl sm:text-4xl font-bold text-agro-text"
               >
-                {t.ecosystemHeaders.studentResearchTitle}
+                {effectiveScope === 'researcher'
+                  ? 'Agricultural Research & Documentation Hub'
+                  : effectiveScope === 'student'
+                    ? 'Student Study & Practical Knowledge Hub'
+                    : t.ecosystemHeaders.studentResearchTitle}
               </h1>
               <p className="mt-1 text-xs sm:text-sm text-agro-muted max-w-2xl">
-                {t.ecosystemHeaders.studentResearchSubtitle}
+                {effectiveScope === 'researcher'
+                  ? 'Peer-reviewed research logs, field experiment documentation, and scientific terminology references.'
+                  : effectiveScope === 'student'
+                    ? 'Subject-wise agriculture notes, MCQ practice quizzes, practical records, and plant identification keys.'
+                    : t.ecosystemHeaders.studentResearchSubtitle}
               </p>
             </div>
           </div>
@@ -336,7 +347,11 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold transition-colors cursor-pointer self-start md:self-auto shrink-0"
           >
             <GraduationCap className="w-4 h-4 text-agro-gold" />
-            <span>Open 13-Col Student Taxonomy Table</span>
+            <span>
+              {effectiveScope === 'researcher'
+                ? 'Open 13-Col Botanical Crop Research Matrix'
+                : 'Open 13-Col Student Taxonomy Table'}
+            </span>
           </button>
         </div>
 
@@ -345,13 +360,22 @@ export const StudentResearchHub: React.FC<StudentResearchHubProps> = ({
           {(
             [
               { id: 'notes', label: 'Agriculture Notes', icon: BookOpenText },
-              { id: 'practicals', label: 'Practical Records & Logs', icon: FlaskConical },
+              {
+                id: 'practicals',
+                label:
+                  effectiveScope === 'researcher'
+                    ? 'Field Experiment Records'
+                    : 'Practical Records & Logs',
+                icon: FlaskConical
+              },
               { id: 'quiz', label: 'Agriculture Quiz', icon: Trophy },
               { id: 'research', label: 'Research Papers & Notes', icon: Microscope },
               { id: 'terminology', label: 'Terminology & Crop ID Keys', icon: Sprout },
               { id: 'internships', label: 'Internships & RAWE', icon: Briefcase }
             ] as const
-          ).map((tab) => {
+          )
+            .filter((tab) => allowedTabs.includes(tab.id))
+            .map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (

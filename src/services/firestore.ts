@@ -712,7 +712,18 @@ async function waitForMatchingAuthUser(uid: string): Promise<User | null> {
   return current;
 }
 
-export async function ensureUserProfileInFirestore(authUser: User): Promise<UserProfile> {
+export function resetProfileSyncCache(uid?: string): void {
+  if (uid) {
+    recentProfileSyncs.delete(uid);
+  } else {
+    recentProfileSyncs.clear();
+  }
+}
+
+export async function ensureUserProfileInFirestore(
+  authUser: User,
+  initialPreferredRole?: UserRole
+): Promise<UserProfile> {
   const inFlight = profileSyncInFlight.get(authUser.uid);
   if (inFlight) return inFlight;
 
@@ -735,7 +746,8 @@ export async function ensureUserProfileInFirestore(authUser: User): Promise<User
           emailVerified: authUser.emailVerified
         },
         cached,
-        isVerifiedOwner
+        isVerifiedOwner,
+        cached?.role ? undefined : initialPreferredRole
       );
 
     if (quotaExhaustedForSession) {
@@ -762,6 +774,8 @@ export async function ensureUserProfileInFirestore(authUser: User): Promise<User
       }
 
       const existing = snap.exists() ? (snap.data() as Partial<UserProfile>) : cached;
+      // Preserve saved Firestore role for returning accounts; only apply initialPreferredRole for brand-new accounts without a saved role
+      const roleForNewAccount = existing?.role ? undefined : initialPreferredRole;
       const payload = buildUserProfilePayload(
         {
           uid: activeUser.uid,
@@ -771,7 +785,8 @@ export async function ensureUserProfileInFirestore(authUser: User): Promise<User
           emailVerified: activeUser.emailVerified
         },
         existing,
-        checkIsOwner(activeUser.email, activeUser.emailVerified)
+        checkIsOwner(activeUser.email, activeUser.emailVerified),
+        roleForNewAccount
       );
       await setDoc(userRef, payload);
       writeCachedUserProfile(payload);

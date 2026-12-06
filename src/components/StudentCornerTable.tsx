@@ -20,6 +20,7 @@ import {
 import { PendingUnlockTarget } from '../utils/accessControl';
 import { BrandLogo } from './BrandLogo';
 import { UnlockKnowledgePrompt } from './UnlockKnowledgePrompt';
+import { useAuthAccess } from '../context/AuthAccessContext';
 
 interface StudentCornerTableProps {
   crops: Crop[];
@@ -42,6 +43,8 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
   backSection = 'student-dashboard',
   backLabel = 'Student Dashboard'
 }) => {
+  const { activeRoleScope } = useAuthAccess();
+  const isResearcherView = activeRoleScope === 'researcher';
   const [selectedFamily, setSelectedFamily] = useState<string>('All Families');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
@@ -115,7 +118,7 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
               id="student-corner-heading"
               className="font-display text-3xl sm:text-4xl font-bold text-agro-text"
             >
-              Student Corner
+              {isResearcherView ? 'Crop Research Matrix' : 'Student Corner'}
             </h1>
             <p className="mt-1.5 text-sm sm:text-base text-agro-muted max-w-2xl">
               {isSignedIn
@@ -132,7 +135,7 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
               className="px-4 py-2 rounded-xl bg-agro-gold hover:bg-agro-gold-hover text-agro-bg text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Microscope className="w-4 h-4 text-agro-bg" />
-              <span>Student &amp; Research Hub</span>
+              <span>{isResearcherView ? 'Research Papers & Logs' : 'Student & Research Hub'}</span>
             </button>
             <button
               type="button"
@@ -148,7 +151,7 @@ export const StudentCornerTable: React.FC<StudentCornerTableProps> = ({
               className="px-4 py-2 rounded-xl bg-agro-card hover:bg-agro-hover text-agro-text border border-agro-border hover:border-agro-gold/60 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <GraduationCap className="w-4 h-4 text-agro-gold" />
-              <span>Study Briefs</span>
+              <span>{isResearcherView ? 'Research Library' : 'Study Briefs'}</span>
             </button>
           </div>
         </div>

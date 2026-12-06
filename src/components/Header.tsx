@@ -17,9 +17,14 @@ import {
 } from 'lucide-react';
 import { SectionType, UserProfile, UserRole } from '../types';
 import { AppLanguage, SUPPORTED_LANGUAGES, getTranslations } from '../utils/i18n';
-import { UnifiedModulesGrid } from './UnifiedModulesGrid';
+import { UnifiedModulesGrid, getVisibleModulesForRole } from './UnifiedModulesGrid';
 import { BrandLogo } from './BrandLogo';
 import { useAuthAccess } from '../context/AuthAccessContext';
+import {
+  ActiveRoleScope,
+  getPrimaryNavLinksForScope,
+  getRoleDisplayLabel
+} from '../utils/roleAccess';
 
 interface HeaderProps {
   currentSection: SectionType;
@@ -31,6 +36,7 @@ interface HeaderProps {
   user: any | null;
   userProfile?: UserProfile | null;
   isOwner: boolean;
+  activeRoleScope?: ActiveRoleScope;
   onSignIn: () => void;
   onCreateAccount?: () => void;
   onSignOut: () => void;
@@ -49,6 +55,7 @@ export const Header: React.FC<HeaderProps> = ({
   user,
   userProfile,
   isOwner,
+  activeRoleScope,
   onSignIn,
   onCreateAccount,
   onSignOut,
@@ -57,26 +64,16 @@ export const Header: React.FC<HeaderProps> = ({
   isSigningIn
 }) => {
   const authCtx = useAuthAccess();
+  const effectiveScope = activeRoleScope ?? authCtx.activeRoleScope;
   const handleCreateAccount = onCreateAccount ?? (() => authCtx.openAuthModal('register'));
   const [modulesDrawerOpen, setModulesDrawerOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
+  const [roleEditorOpen, setRoleEditorOpen] = useState(false);
   const savedCount = userProfile?.bookmarkedCrops?.length || 0;
   const t = getTranslations(language);
 
-  const isKnowledgeActive = (section: SectionType) =>
-    ['knowledge', 'pests', 'diseases', 'tips', 'glossary', 'articles', 'weather'].includes(section);
-
-  const isDashboardActive = (section: SectionType) =>
-    ['dashboard', 'farmer-dashboard', 'student-dashboard', 'researcher-dashboard'].includes(section);
-
-  const primaryBarLinks: { label: string; section: SectionType; matchFn?: (s: SectionType) => boolean }[] = [
-    { label: t.nav.home, section: 'home' },
-    { label: t.nav.dashboard, section: 'dashboard', matchFn: isDashboardActive },
-    { label: t.nav.cropLibrary, section: 'crops' },
-    { label: t.nav.knowledge, section: 'knowledge', matchFn: isKnowledgeActive },
-    { label: t.nav.farmerCorner, section: 'farmer' },
-    { label: t.nav.studentCorner, section: 'student' }
-  ];
+  const primaryBarLinks = getPrimaryNavLinksForScope(effectiveScope, language);
+  const visibleModulesCount = getVisibleModulesForRole(language, effectiveScope).length;
 
   const handleNavClick = (section: SectionType) => {
     onNavigate(section);
@@ -110,14 +107,17 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Zone 2: Clean Desktop Primary Links */}
           <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0" aria-label="Main navigation">
             {primaryBarLinks.map((link) => {
-              const active = link.matchFn ? link.matchFn(currentSection) : currentSection === link.section;
+              const active = link.matchSections
+                ? link.matchSections.includes(currentSection)
+                : currentSection === link.section;
               const isCropLibrary = link.section === 'crops';
 
               return (
                 <button
-                  key={link.section}
+                  key={link.id}
                   type="button"
                   onClick={() => handleNavClick(link.section)}
+                  data-testid={`header-nav-${link.id}`}
                   aria-current={active ? 'page' : undefined}
                   className={`px-2.5 2xl:px-3 py-1.5 2xl:py-2 rounded-xl text-[13px] 2xl:text-sm whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                     active
@@ -215,7 +215,13 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setUserDropdownOpen(!userDropdownOpen)}
+                  onClick={() => {
+                    setUserDropdownOpen(prev => {
+                      const next = !prev;
+                      if (!next) setRoleEditorOpen(false);
+                      return next;
+                    });
+                  }}
                   data-testid="header-user-menu-btn"
                   className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
                     isOwner
@@ -227,16 +233,23 @@ export const Header: React.FC<HeaderProps> = ({
                   {isOwner ? (
                     <span className="flex items-center gap-1 font-bold">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>{t.auth.ownerRole}</span>
+                      <span>
+                        {effectiveScope === 'owner'
+                          ? t.auth.ownerRole
+                          : `${t.auth.ownerRole} · ${getRoleDisplayLabel(effectiveScope)}`}
+                      </span>
                     </span>
                   ) : (
-                    <span className="capitalize">{userProfile?.role || 'Account'}</span>
+                    <span className="capitalize">{getRoleDisplayLabel(effectiveScope)}</span>
                   )}
                   <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-80" />
                 </button>
 
                 {userDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-72 bg-agro-card text-agro-text rounded-2xl shadow-xl border border-agro-border py-2 z-50">
+                  <div
+                    className="absolute right-0 mt-2 w-72 bg-agro-card text-agro-text rounded-2xl shadow-xl border border-agro-border py-2 z-50"
+                    data-testid="profile-dropdown-menu"
+                  >
                     <div className="px-4 py-2.5 border-b border-agro-border">
                       <div className="flex items-center gap-2 mb-1">
                         <BrandLogo size="xs" alt="AgroVya official brand logo" />
@@ -246,62 +259,121 @@ export const Header: React.FC<HeaderProps> = ({
                         <p className="text-sm font-bold text-agro-text truncate">{user.displayName}</p>
                       )}
                       <p className="text-xs font-medium text-agro-muted truncate">{user.email}</p>
-                      <div className="mt-1.5">
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
                         {isOwner ? (
                           <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-bold bg-agro-gold/15 text-agro-gold border border-agro-gold/30 rounded-md">
-                            Verified Owner (Full Edit Rights)
+                            Verified Owner {effectiveScope !== 'owner' ? `· ${getRoleDisplayLabel(effectiveScope)} View` : '(All Access)'}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold bg-agro-surface text-agro-text border border-agro-border rounded-md capitalize">
-                            {userProfile?.role || 'Farmer'} Profile
+                          <span
+                            data-testid="profile-current-role-badge"
+                            className="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold bg-agro-surface text-agro-text border border-agro-border rounded-md capitalize"
+                          >
+                            {getRoleDisplayLabel(effectiveScope)} Profile
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {!isOwner && onChangeStudyRole && (
-                      <div className="px-4 py-2 border-b border-agro-border">
-                        <p className="text-[11px] font-bold text-agro-muted uppercase tracking-wider mb-1.5">
-                          {t.auth.switchRoleLabel}
-                        </p>
-                        <div className="grid grid-cols-3 gap-1.5">
+                    {onChangeStudyRole && (
+                      <div className="px-4 py-2.5 border-b border-agro-border space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[11px] font-bold text-agro-muted uppercase tracking-wider">
+                            Profile Role
+                          </p>
                           <button
                             type="button"
-                            onClick={() => onChangeStudyRole('farmer')}
-                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
-                              (userProfile?.role || 'farmer') === 'farmer'
-                                ? 'bg-agro-gold text-agro-bg border-agro-gold'
-                                : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
-                            }`}
+                            onClick={() => setRoleEditorOpen((prev) => !prev)}
+                            data-testid="profile-change-role-btn"
+                            aria-expanded={roleEditorOpen}
+                            className="text-[11px] font-bold text-agro-gold hover:underline cursor-pointer"
                           >
-                            <Tractor className="w-3 h-3" />
-                            <span>{t.auth.farmerRole}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onChangeStudyRole('student')}
-                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
-                              userProfile?.role === 'student'
-                                ? 'bg-agro-gold text-agro-bg border-agro-gold'
-                                : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
-                            }`}
-                          >
-                            <GraduationCap className="w-3 h-3" />
-                            <span>{t.auth.studentRole}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onChangeStudyRole('researcher')}
-                            className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
-                              userProfile?.role === 'researcher'
-                                ? 'bg-agro-gold text-agro-bg border-agro-gold'
-                                : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
-                            }`}
-                          >
-                            <Microscope className="w-3 h-3" />
-                            <span>{t.auth.researcherRole}</span>
+                            {roleEditorOpen ? 'Hide Options' : 'Change Role'}
                           </button>
                         </div>
+
+                        {roleEditorOpen ? (
+                          <div className="space-y-1.5" data-testid="profile-role-options">
+                            <p className="text-[11px] text-agro-muted leading-snug">
+                              Select a role below (requires confirmation). Only that role&apos;s dashboard &amp; tools will be visible.
+                            </p>
+                            <div className="grid grid-cols-3 gap-1.5">
+                              <button
+                                type="button"
+                                data-testid="profile-role-select-farmer"
+                                onClick={() => {
+                                  setUserDropdownOpen(false);
+                                  setRoleEditorOpen(false);
+                                  onChangeStudyRole('farmer');
+                                }}
+                                className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
+                                  effectiveScope === 'farmer'
+                                    ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                                    : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
+                                }`}
+                              >
+                                <Tractor className="w-3 h-3" />
+                                <span>{t.auth.farmerRole}</span>
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="profile-role-select-student"
+                                onClick={() => {
+                                  setUserDropdownOpen(false);
+                                  setRoleEditorOpen(false);
+                                  onChangeStudyRole('student');
+                                }}
+                                className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
+                                  effectiveScope === 'student'
+                                    ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                                    : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
+                                }`}
+                              >
+                                <GraduationCap className="w-3 h-3" />
+                                <span>{t.auth.studentRole}</span>
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="profile-role-select-researcher"
+                                onClick={() => {
+                                  setUserDropdownOpen(false);
+                                  setRoleEditorOpen(false);
+                                  onChangeStudyRole('researcher');
+                                }}
+                                className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 border cursor-pointer transition-colors ${
+                                  effectiveScope === 'researcher'
+                                    ? 'bg-agro-gold text-agro-bg border-agro-gold'
+                                    : 'bg-agro-surface text-agro-text border-agro-border hover:bg-agro-hover'
+                                }`}
+                              >
+                                <Microscope className="w-3 h-3" />
+                                <span>{t.auth.researcherRole}</span>
+                              </button>
+                            </div>
+                            {isOwner && effectiveScope !== 'owner' && (
+                              <button
+                                type="button"
+                                data-testid="profile-role-select-owner"
+                                onClick={() => {
+                                  setUserDropdownOpen(false);
+                                  setRoleEditorOpen(false);
+                                  onChangeStudyRole('owner');
+                                }}
+                                className="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-agro-surface hover:bg-agro-hover text-agro-gold border border-agro-gold/40 transition-colors cursor-pointer"
+                              >
+                                Return to Owner (All Dashboards)
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-between text-xs text-agro-text bg-agro-surface px-2.5 py-1.5 rounded-xl border border-agro-border">
+                            <span className="font-semibold">
+                              {effectiveScope === 'owner'
+                                ? 'Owner (All Dashboards)'
+                                : `${getRoleDisplayLabel(effectiveScope)} Dashboard Only`}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -374,10 +446,12 @@ export const Header: React.FC<HeaderProps> = ({
                 <BrandLogo size="md" alt="AgroVya official brand logo" />
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.12em] text-agro-gold">
-                    Agrovya Navigation Menu · All 13 Modules
+                    Agrovya Navigation Menu · {visibleModulesCount} Modules
                   </p>
                   <p className="text-xs text-agro-muted mt-0.5">
-                    Access any Agrovya workspace, knowledge archive, field calculator, or AI intelligence module.
+                    {effectiveScope === 'farmer' || effectiveScope === 'student' || effectiveScope === 'researcher'
+                      ? `Showing ${getRoleDisplayLabel(effectiveScope)} workspace tools and shared agricultural knowledge.`
+                      : 'Access any Agrovya workspace, knowledge archive, field calculator, or AI intelligence module.'}
                   </p>
                 </div>
               </div>
@@ -410,6 +484,7 @@ export const Header: React.FC<HeaderProps> = ({
               onNavigate={handleNavClick}
               variant="drawer"
               testIdPrefix="header-nav-card"
+              activeRoleScope={effectiveScope}
             />
 
             {/* Responsive Language & Owner Controls Row */}
